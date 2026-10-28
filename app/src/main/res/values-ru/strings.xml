@@ -1067,42 +1067,7 @@
     <string name="patch_dialog_import_message">Пакет патчей имеет возможность загружать исполняемые файлы.\nУстановка пакета патчей, содержащего вредоносный код, может привести к:\n- Утечке личных данных и конфиденциальной информации\n- Повреждению устройства\nПеред установкой убедитесь, что:\n- Вы доверяете источнику этого пакета патчей\n- Вы понимаете конкретные функции пакета патчей\n- Вы создали резервную копию важных данных\nПродолжение установки означает, что вы понимаете и принимаете связанные риски.</string>
     
     <!-- Control Pack Download -->
-    <string name="pack_category_all">Все</string>
-    <string name="pack_store">Магазин элементов управления</string>
-    <string name="pack_download_title">Магазин элементов управления</string>
-    <string name="pack_search_hint">Поиск пакетов элементов управления...</string>
-    <string name="pack_loading">Загрузка списка пакетов элементов управления...</string>
-    <string name="pack_empty">Нет пакетов элементов управления</string>
-    <string name="pack_empty_hint">Проверьте позже или потяните вниз для обновления</string>
-    <string name="pack_load_failed">Загрузка не удалась</string>
-    <string name="pack_retry">Повторить</string>
-    <string name="pack_author_format">Автор: %s</string>
-    <string name="pack_version_format">Версия: %s</string>
-    <string name="pack_download">Загрузить</string>
-    <string name="pack_installed">Установлено</string>
-    <string name="pack_update_available">Доступно обновление</string>
-    <string name="pack_downloading">Загрузка</string>
-    <string name="pack_installing">Установка</string>
-    <string name="pack_apply">Применить</string>
-    <string name="pack_update">Обновить</string>
-    <string name="pack_delete">Удалить</string>
-    <string name="pack_delete_title">Удалить пакет элементов управления</string>
-    <string name="pack_delete_confirm">Вы уверены, что хотите удалить пакет элементов управления \"%s\"?</string>
-    <string name="pack_author_label">Автор</string>
-    <string name="pack_version_label">Версия</string>
-    <string name="pack_installed_version">Установленная версия</string>
-    <string name="pack_tags_label">Теги</string>
-    <string name="pack_size_label">Размер</string>
-    <string name="pack_download_failed">Загрузка не удалась: %s</string>
-    <string name="pack_installed_success">Пакет элементов управления \"%s\" успешно установлен</string>
-    <string name="pack_applied_success">Пакет элементов управления \"%s\" применен к раскладке</string>
-    <string name="pack_apply_failed">Не удалось применить пакет элементов управления</string>
-    <string name="pack_deleted_success">Пакет элементов управления \"%s\" удален</string>
-    <string name="pack_delete_failed">Не удалось удалить пакет элементов управления</string>
     <string name="pack_no_preview">Нет превью</string>
-    <string name="pack_preview_title">Превью пакета элементов управления</string>
-    <string name="pack_unknown_author">Неизвестный автор</string>
-    <string name="pack_preview_image">Превью %d</string>
     
     <!-- Control Pack Export -->
     <string name="pack_export_title">Экспортировать пакет элементов управления</string>
@@ -1325,7 +1290,6 @@
     <string name="key_gamepad_dpad_left">D-Pad ←</string>
     <string name="key_gamepad_dpad_right">D-Pad →</string>
     <string name="pack_version_short">v%1$s</string>
-    <string name="pack_author_version_compact">%1$s • v%2$s</string>
     <string name="about_build_label">Строить</string>
     <string name="init_component_runtime_libs_desc">Библиотеки времени выполнения (рендерер и т. д.)</string>
     <string name="init_extracting_runtime_libs">Извлечение библиотек времени выполнения...</string>
@@ -1688,7 +1652,6 @@
     <string name="main_dotnet_runtime_override">Переопределение среды выполнения .NET</string>
     <string name="main_control_editor_placeholder">Редактор макетов</string>
     <string name="main_import_game">Импортировать игру</string>
-    <string name="main_control_store">Контрольный магазин</string>
     <string name="main_file_browser">Файловый браузер</string>
     <string name="main_update_download_service_unavailable">Системная служба загрузки недоступна</string>
     <string name="main_update_download_dir_unavailable">Не удается получить доступ к каталогу загрузок</string>

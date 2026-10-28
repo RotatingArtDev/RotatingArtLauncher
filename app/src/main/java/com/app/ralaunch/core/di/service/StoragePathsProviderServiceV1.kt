@@ -1,6 +1,7 @@
 package com.app.ralaunch.core.di.service
 
 import android.content.Context
+import android.os.Environment
 import com.app.ralaunch.core.platform.AppConstants
 import kotlin.io.path.Path
 import kotlin.io.path.absolutePathString
@@ -17,11 +18,14 @@ class StoragePathsProviderServiceV1(
     fun modulesDirPathFull(): String =
         externalFilesDirPath().resolve(AppConstants.Dirs.MODULES).absolutePathString()
 
+    fun controlPacksDirPathFull(): String =
+        Path(Environment.getExternalStorageDirectory().absolutePath)
+            .resolve(AppConstants.Dirs.EXT_DIR)
+            .resolve(AppConstants.Dirs.CONTROL_PACKS)
+            .absolutePathString()
+
     fun logsDirPathFull(): String =
         externalFilesDirPath().resolve(AppConstants.Dirs.LOGS).absolutePathString()
-
-    fun settingsFilePathFull(): String =
-        Path(context.filesDir.absolutePath).resolve(AppConstants.Files.SETTINGS).absolutePathString()
 
     private fun externalFilesDirPath() = run {
         val externalFilesDir = requireNotNull(context.getExternalFilesDir(null)) {

@@ -1157,45 +1157,8 @@
     <string name="view">View</string>
     <string name="sponsors_tip_gesture">Double tap to reset · Pinch to zoom · Drag to explore</string>
     
-    <!-- Control Pack Store -->
-    <string name="pack_category_all">All</string>
-    <string name="pack_store">Control Store</string>
-    <string name="pack_download_title">Control Store</string>
-    <string name="pack_search_hint">Search control packs...</string>
-    <string name="pack_loading">Loading control packs...</string>
-    <string name="pack_empty">No Control Packs</string>
-    <string name="pack_empty_hint">Check back later or pull to refresh</string>
-    <string name="pack_load_failed">Load Failed</string>
-    <string name="pack_retry">Retry</string>
-    <string name="pack_author_format">Author: %s</string>
-    <string name="pack_version_format">Version: %s</string>
     <string name="pack_version_short">v%1$s</string>
-    <string name="pack_author_version_compact">%1$s • v%2$s</string>
-    <string name="pack_download">Download</string>
-    <string name="pack_installed">Installed</string>
-    <string name="pack_update_available">Update Available</string>
-    <string name="pack_downloading">Downloading</string>
-    <string name="pack_installing">Installing</string>
-    <string name="pack_apply">Apply</string>
-    <string name="pack_update">Update</string>
-    <string name="pack_delete">Delete</string>
-    <string name="pack_delete_title">Delete Control Pack</string>
-    <string name="pack_delete_confirm">Are you sure you want to delete control pack \"%s\"?</string>
-    <string name="pack_author_label">Author</string>
-    <string name="pack_version_label">Version</string>
-    <string name="pack_installed_version">Installed Version</string>
-    <string name="pack_tags_label">Tags</string>
-    <string name="pack_size_label">Size</string>
-    <string name="pack_download_failed">Download failed: %s</string>
-    <string name="pack_installed_success">Control pack \"%s\" installed successfully</string>
-    <string name="pack_applied_success">Control pack \"%s\" applied to layout</string>
-    <string name="pack_apply_failed">Failed to apply control pack</string>
-    <string name="pack_deleted_success">Control pack \"%s\" deleted</string>
-    <string name="pack_delete_failed">Failed to delete control pack</string>
     <string name="pack_no_preview">No Preview Available</string>
-    <string name="pack_preview_title">Control Pack Preview</string>
-    <string name="pack_unknown_author">Unknown Author</string>
-    <string name="pack_preview_image">Preview %d</string>
     
     <!-- Control Pack Export -->
     <string name="pack_export_title">Export Control Pack</string>
@@ -1712,9 +1675,7 @@
     <string name="main_renderer_override">Renderer Override</string>
     <string name="main_dotnet_runtime_optional">.NET Runtime (Optional)</string>
     <string name="main_dotnet_runtime_override">.NET Runtime Override</string>
-    <string name="main_control_editor_placeholder">Layout Editor</string>
     <string name="main_import_game">Import Game</string>
-    <string name="main_control_store">Control Store</string>
     <string name="main_file_browser">File Browser</string>
     <string name="main_update_download_service_unavailable">System download service is unavailable</string>
     <string name="main_update_download_dir_unavailable">Cannot access download directory</string>

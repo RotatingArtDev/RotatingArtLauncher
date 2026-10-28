@@ -1064,42 +1064,7 @@
     <string name="patch_dialog_import_message">Los paquetes de parches tienen la capacidad de cargar archivos ejecutables.\nInstalar paquetes de parches con código malicioso puede resultar en:\n- Fuga de datos personales e información de privacidad\n- Daño al dispositivo\nAntes de la instalación, por favor confirma que:\n- Confías en la fuente de este paquete de parches\n- Entiendes la funcionalidad específica del paquete de parches\n- Has respaldado datos importantes\nContinuar con la instalación indica que entiendes y aceptas los riesgos asociados.</string>
     
     <!-- Descarga de paquetes de control -->
-    <string name="pack_category_all">Todos</string>
-    <string name="pack_store">Tienda de controles</string>
-    <string name="pack_download_title">Tienda de controles</string>
-    <string name="pack_search_hint">Buscar paquetes de control...</string>
-    <string name="pack_loading">Cargando lista de paquetes de control...</string>
-    <string name="pack_empty">Sin paquetes de control</string>
-    <string name="pack_empty_hint">Vuelve más tarde o desliza hacia abajo para actualizar</string>
-    <string name="pack_load_failed">Error al cargar</string>
-    <string name="pack_retry">Reintentar</string>
-    <string name="pack_author_format">Autor: %s</string>
-    <string name="pack_version_format">Versión: %s</string>
-    <string name="pack_download">Descargar</string>
-    <string name="pack_installed">Instalado</string>
-    <string name="pack_update_available">Actualización disponible</string>
-    <string name="pack_downloading">Descargando</string>
-    <string name="pack_installing">Instalando</string>
-    <string name="pack_apply">Aplicar</string>
-    <string name="pack_update">Actualizar</string>
-    <string name="pack_delete">Eliminar</string>
-    <string name="pack_delete_title">Eliminar paquete de control</string>
-    <string name="pack_delete_confirm">¿Estás seguro de que quieres eliminar el paquete de control \"%s\"?</string>
-    <string name="pack_author_label">Autor</string>
-    <string name="pack_version_label">Versión</string>
-    <string name="pack_installed_version">Versión instalada</string>
-    <string name="pack_tags_label">Etiquetas</string>
-    <string name="pack_size_label">Tamaño</string>
-    <string name="pack_download_failed">Error al descargar: %s</string>
-    <string name="pack_installed_success">Paquete de control \"%s\" instalado con éxito</string>
-    <string name="pack_applied_success">Paquete de control \"%s\" aplicado al diseño</string>
-    <string name="pack_apply_failed">Error al aplicar paquete de control</string>
-    <string name="pack_deleted_success">Paquete de control \"%s\" eliminado</string>
-    <string name="pack_delete_failed">Error al eliminar paquete de control</string>
     <string name="pack_no_preview">Sin vista previa disponible</string>
-    <string name="pack_preview_title">Vista previa del paquete de control</string>
-    <string name="pack_unknown_author">Autor desconocido</string>
-    <string name="pack_preview_image">Vista previa %d</string>
     
     <!-- Exportación de paquetes de control -->
     <string name="pack_export_title">Exportar paquete de control</string>
@@ -1326,7 +1291,6 @@
     <string name="key_gamepad_dpad_left">D-Pad ←</string>
     <string name="key_gamepad_dpad_right">D-Pad →</string>
     <string name="pack_version_short">v%1$s</string>
-    <string name="pack_author_version_compact">%1$s • v%2$s</string>
     <string name="about_build_label">Compilación</string>
     <string name="init_component_runtime_libs_desc">Bibliotecas de runtime (renderizador, etc.)</string>
     <string name="init_extracting_runtime_libs">Extrayendo bibliotecas de runtime...</string>
@@ -1692,9 +1656,7 @@ Invitado: resultado=%3$d%4$s</string>
     <string name="main_renderer_override">Sobrescribir renderizador</string>
     <string name="main_dotnet_runtime_optional">.NET Runtime (Opcional)</string>
     <string name="main_dotnet_runtime_override">Sobrescribir .NET Runtime</string>
-    <string name="main_control_editor_placeholder">Editor de diseño</string>
     <string name="main_import_game">Importar juego</string>
-    <string name="main_control_store">Tienda de controles</string>
     <string name="main_file_browser">Explorador de archivos</string>
     <string name="main_update_download_service_unavailable">El servicio de descargas del sistema no está disponible</string>
     <string name="main_update_download_dir_unavailable">No se puede acceder al directorio de descargas</string>

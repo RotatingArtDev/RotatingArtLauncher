@@ -1,7 +1,6 @@
 package com.app.ralaunch.ui.screen
 
 import android.annotation.SuppressLint
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,7 +34,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
@@ -53,6 +51,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.controls.layouts.ControlLayoutsScreen
 
 /*******************************************************************************
  * RotatingArtLauncher - MainScreen
@@ -232,67 +231,14 @@ fun MainScreen(
             ) {
                 composable("games") { GameListScreen() }
                 composable("import") { GameInstallScreen() }
-                composable("controls") { ControlScreen() }
+                composable("controls") {
+                    ControlLayoutsScreen(
+                        onBack = { navController.popBackStack() }
+                    )
+                }
                 composable("plugins") { PluginsScreen() }
                 composable("announcements") { AnnouncementScreen() }
                 composable("settings") { SettingsScreen() }
-            }
-        }
-    }
-}
-
-/**
- * 占位屏幕
- */
-@Composable
-fun PlaceholderScreen(
-    title: String,
-    subtitle: String? = null
-) {
-    val colorScheme = MaterialTheme.colorScheme
-
-    Surface(
-        modifier = Modifier
-            .fillMaxSize(),
-        tonalElevation = 2.dp
-    ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            val iconSize = 120.dp
-            Box(
-                modifier = Modifier
-                    .size(iconSize)
-                    .background(
-                        colorScheme.primaryContainer.copy(alpha = 0.3f),
-                        shape = MaterialTheme.shapes.large
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = title.take(1),
-                    style = MaterialTheme.typography.displayLarge,
-                    color = colorScheme.primary.copy(alpha = 0.2f),
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.displayMedium,
-                color = colorScheme.onSurface.copy(alpha = 0.4f),
-                fontWeight = FontWeight.Medium
-            )
-
-            subtitle?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
             }
         }
     }
@@ -306,11 +252,3 @@ fun PlaceholderScreen(
 fun PreviewMainScreen() {
     MainScreen()
 }
-
-// ==================== 各页面屏幕函数 ====================
-
-@Composable
-private fun ControlScreen() = PlaceholderScreen(
-    title = "控制台",
-    subtitle = "管理游戏和系统设置"
-)

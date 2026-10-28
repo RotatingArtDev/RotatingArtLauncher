@@ -1,0 +1,100 @@
+package com.app.ralaunch.ui.controls.editor
+
+import android.content.Context
+import android.net.Uri
+import timber.log.Timber
+import com.app.ralaunch.models.ControlData
+import com.app.ralaunch.utils.controls.ControlPackManager
+import com.app.ralaunch.utils.controls.textures.TextureConfig
+import com.app.ralaunch.utils.controls.textures.TextureLoader
+import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
+import java.nio.file.Files
+
+/**
+ * 处理图片选择结果，将图片复制到控件包资源目录并更新纹理配置
+ */
+internal fun handleImagePicked(
+    context: Context,
+    uri: Uri,
+    control: ControlData,
+    textureType: String,
+    controlLayoutView: ControlLayoutView,
+    onControlUpdated: (ControlData) -> Unit
+) {
+    try {
+        val layout = controlLayoutView.currentLayout ?: return
+        val packId = layout.id
+        
+        val assetsDir = ControlPackManager.createAssetsDirectory(packId) ?: return
+
+        val fileName = "texture_${System.currentTimeMillis()}.png"
+        val targetFile = assetsDir.resolve(fileName)
+
+        context.contentResolver.openInputStream(uri)?.use { inputStream ->
+            Files.newOutputStream(targetFile).use { outputStream ->
+                inputStream.copyTo(outputStream)
+            }
+        }
+
+        val relativePath = targetFile.fileName.toString()
+
+        val textureLoader = TextureLoader.getInstance(context)
+        textureLoader.evictFromCache(targetFile.toString())
+        
+        val updated = when (control) {
+            is ControlData.Button -> {
+                val btn = control.deepCopy() as ControlData.Button
+                val newConfig = TextureConfig(path = relativePath, enabled = true)
+                btn.texture = when (textureType) {
+                    "normal" -> btn.texture.copy(normal = newConfig)
+                    "pressed" -> btn.texture.copy(pressed = newConfig)
+                    "toggled" -> btn.texture.copy(toggled = newConfig)
+                    else -> btn.texture
+                }
+                btn
+            }
+            is ControlData.Joystick -> {
+                val js = control.deepCopy() as ControlData.Joystick
+                val newConfig = TextureConfig(path = relativePath, enabled = true)
+                js.texture = when (textureType) {
+                    "background" -> js.texture.copy(background = newConfig)
+                    "knob" -> js.texture.copy(knob = newConfig)
+                    "backgroundPressed" -> js.texture.copy(backgroundPressed = newConfig)
+                    "knobPressed" -> js.texture.copy(knobPressed = newConfig)
+                    else -> js.texture
+                }
+                js
+            }
+            is ControlData.TouchPad -> {
+                val tp = control.deepCopy() as ControlData.TouchPad
+                val newConfig = TextureConfig(path = relativePath, enabled = true)
+                tp.texture = tp.texture.copy(background = newConfig)
+                tp
+            }
+            is ControlData.MouseWheel -> {
+                val mw = control.deepCopy() as ControlData.MouseWheel
+                val newConfig = TextureConfig(path = relativePath, enabled = true)
+                mw.texture = mw.texture.copy(background = newConfig)
+                mw
+            }
+            is ControlData.Text -> {
+                val txt = control.deepCopy() as ControlData.Text
+                val newConfig = TextureConfig(path = relativePath, enabled = true)
+                txt.texture = txt.texture.copy(background = newConfig)
+                txt
+            }
+            else -> return
+        }
+        
+        val index = layout.controls.indexOfFirst { it.id == control.id }
+        if (index >= 0) {
+            layout.controls[index] = updated
+            controlLayoutView.setPackAssetsDir(assetsDir.toFile())
+            controlLayoutView.loadLayout(layout)
+            controlLayoutView.invalidate()
+            onControlUpdated(updated)
+        }
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to apply imported texture")
+    }
+}

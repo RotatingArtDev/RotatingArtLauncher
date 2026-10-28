@@ -8,14 +8,8 @@ import com.app.ralaunch.core.di.contract.IThemeManagerServiceV1
 import com.app.ralaunch.core.di.service.PermissionManagerServiceV1
 import com.app.ralaunch.core.di.service.StoragePathsProviderServiceV1
 import com.app.ralaunch.core.di.service.ThemeManagerServiceV1
-import com.app.ralaunch.core.di.service.VibrationManagerServiceV1
 import com.app.ralaunch.core.logging.service.LogExportHelper
 import com.app.ralaunch.core.platform.AppConstants
-import com.app.ralaunch.feature.controls.editors.vm.ControlEditorViewModel
-import com.app.ralaunch.feature.controls.packs.ControlPackManager
-import com.app.ralaunch.feature.controls.packs.ControlPackRepositoryService
-import com.app.ralaunch.feature.controls.packs.vm.ControlPackViewModel
-import com.app.ralaunch.feature.controls.vm.ControlLayoutViewModel
 import com.app.ralaunch.feature.filebrowser.vm.FileBrowserViewModel
 import com.app.ralaunch.feature.init.vm.InitializationViewModel
 import com.app.ralaunch.feature.installer.vm.InstallerViewModel
@@ -69,21 +63,9 @@ val appModule = module {
 
     // ==================== Managers ====================
 
-    single {
-        VibrationManagerServiceV1(androidContext())
-    }
-
-    single {
-        ControlPackManager(androidContext())
-    }
-
     /*single {
         LauncherUpdateChecker(androidContext())
     }*/
-
-    single {
-        ControlPackRepositoryService(androidContext())
-    }
 
     single {
         JavaScriptExecutor()
@@ -113,21 +95,6 @@ val appModule = module {
     }
 
     viewModel {
-        ControlPackViewModel(
-            packManager = get(),
-            repoService = get(),
-            context = androidContext()
-        )
-    }
-
-    viewModel {
-        ControlEditorViewModel(
-            appContext = androidContext(),
-            packManager = get()
-        )
-    }
-
-    viewModel {
         FileBrowserViewModel()
     }
 
@@ -135,13 +102,6 @@ val appModule = module {
         InitializationViewModel(
             appContext = androidContext(),
             prefs = get()
-        )
-    }
-
-    viewModel {
-        ControlLayoutViewModel(
-            appContext = androidContext(),
-            packManager = get()
         )
     }
 

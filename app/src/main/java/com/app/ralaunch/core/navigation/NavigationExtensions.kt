@@ -28,11 +28,6 @@ fun NavState.navigateToImport() = navigateTo(NavDestination.IMPORT)
 fun NavState.navigateToSettings() = navigateTo(NavDestination.SETTINGS)
 
 /**
- * NavState 导航扩展：导航到控制包商店
- */
-fun NavState.navigateToControlStore() = navigateTo(Screen.ControlStore, addToBackStack = true)
-
-/**
  * NavState 导航扩展：导航到文件浏览器
  */
 fun NavState.navigateToFileBrowser(initialPath: String = "") = 
@@ -49,12 +44,6 @@ fun NavState.navigateToGameDetail(storageId: String) =
  */
 fun NavState.navigateToLogViewer() =
     navigateTo(Screen.LogViewer, addToBackStack = true)
-
-/**
- * NavState 导航扩展：导航到控制布局编辑器
- */
-fun NavState.navigateToControlEditor(layoutId: String? = null) = 
-    navigateTo(Screen.ControlEditor(layoutId), addToBackStack = true)
 
 /**
  * NavState 导航扩展：导航到初始化页面

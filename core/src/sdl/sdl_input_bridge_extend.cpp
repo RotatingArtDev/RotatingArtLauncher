@@ -34,7 +34,7 @@ static SDL_Window* get_sdl_window(void) {
  * @param scrollY 滚轮滚动量（正数=向上，负数=向下）
  */
 extern "C" JNIEXPORT void JNICALL
-Java_com_app_ralaunch_feature_controls_bridges_SDLInputBridge_nativeSendMouseWheelSDL(
+Java_com_app_ralaunch_utils_controls_bridges_SDLInputBridge_nativeSendMouseWheelSDL(
         JNIEnv *env, jclass clazz, jfloat scrollY) {
 
     // 创建 SDL 鼠标滚轮事件
@@ -53,13 +53,13 @@ Java_com_app_ralaunch_feature_controls_bridges_SDLInputBridge_nativeSendMouseWhe
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_app_ralaunch_feature_controls_bridges_SDLInputBridge_nativeStartTextInput(
+Java_com_app_ralaunch_utils_controls_bridges_SDLInputBridge_nativeStartTextInput(
         JNIEnv *env, jclass clazz) {
     SDL_StartTextInput();
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_app_ralaunch_feature_controls_bridges_SDLInputBridge_nativeStopTextInput(
+Java_com_app_ralaunch_utils_controls_bridges_SDLInputBridge_nativeStopTextInput(
         JNIEnv *env, jclass clazz) {
     SDL_StopTextInput();
 }

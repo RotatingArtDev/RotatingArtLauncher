@@ -21,8 +21,6 @@ import android.view.WindowManager;
 import android.os.Handler;
 import android.os.Looper;
 
-import com.app.ralaunch.feature.controls.TouchPointerTracker;
-
 /**
     SDLSurface. This is what we draw on, so we need to know when it's created
     in order to do anything useful.

@@ -85,7 +85,6 @@ import com.app.ralaunch.core.navigation.NavState
 import com.app.ralaunch.core.navigation.Screen
 import com.app.ralaunch.core.navigation.handleBackPress
 import com.app.ralaunch.core.navigation.handleEvent
-import com.app.ralaunch.core.navigation.navigateToControlStore
 import com.app.ralaunch.core.navigation.navigateToControls
 import com.app.ralaunch.core.navigation.navigateToGameDetail
 import com.app.ralaunch.core.navigation.navigateToGames
@@ -95,8 +94,7 @@ import com.app.ralaunch.core.platform.android.provider.RaLaunchFileProvider
 import com.app.ralaunch.core.theme.AppThemeState
 import com.app.ralaunch.core.theme.RaLaunchTheme
 import com.app.ralaunch.core.ui.BaseActivity
-import com.app.ralaunch.feature.controls.packs.ui.ControlStoreScreenWrapper
-import com.app.ralaunch.feature.controls.ui.ControlLayoutScreenWrapper
+import com.app.ralaunch.ui.controls.layouts.ControlLayoutsScreen
 import com.app.ralaunch.feature.filebrowser.ui.FileBrowserScreenWrapper
 import com.app.ralaunch.feature.installer.ui.InstallerScreenWrapper
 import com.app.ralaunch.feature.installer.ui.rememberInstallerRouteActions
@@ -680,9 +678,8 @@ class MainActivityCompose : BaseActivity() {
                             )
                         }
                         is Screen.Controls -> {
-                            ControlLayoutScreenWrapper(
-                                onBack = { navState.navigateToGames() },
-                                onOpenStore = { navState.navigateToControlStore() }
+                            ControlLayoutsScreen(
+                                onBack = { navState.navigateToGames() }
                             )
                         }
                         is Screen.Settings -> {
@@ -695,11 +692,6 @@ class MainActivityCompose : BaseActivity() {
                         }
                         is Screen.Import -> {
                             InstallerScreenWrapper(navState = navState)
-                        }
-                        is Screen.ControlStore -> {
-                            ControlStoreScreenWrapper(
-                                onBack = { navState.navigateToControls() }
-                            )
                         }
                         is Screen.FileBrowser -> {
                             FileBrowserScreenWrapper(
@@ -742,9 +734,6 @@ class MainActivityCompose : BaseActivity() {
                             LogViewerSubScreen(
                                 onBack = { navState.goBack() }
                             )
-                        }
-                        is Screen.ControlEditor -> {
-                            PlaceholderScreen(stringResource(R.string.main_control_editor_placeholder))
                         }
                         is Screen.Initialization -> Unit
                     }

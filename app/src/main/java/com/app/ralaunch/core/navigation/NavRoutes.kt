@@ -28,10 +28,7 @@ sealed class Screen(
     data object Settings : Screen("settings")
     
     // ===== 子页面/全屏页面 =====
-    
-    /** 控制包商店 */
-    data object ControlStore : Screen("control_store")
-    
+
     /** 初始化页面 */
     data object Initialization : Screen("initialization")
     
@@ -51,11 +48,6 @@ sealed class Screen(
 
     /** 日志查看器 */
     data object LogViewer : Screen("log_viewer")
-    
-    /** 控制布局编辑器 */
-    data class ControlEditor(val layoutId: String? = null) : Screen(
-        route = if (layoutId == null) "control_editor" else "control_editor/$layoutId"
-    )
 
     companion object {
         /** 从路由字符串解析 Screen */
@@ -66,12 +58,10 @@ sealed class Screen(
                 "controls" -> Controls
                 "import" -> Import
                 "settings" -> Settings
-                "control_store" -> ControlStore
                 "initialization" -> Initialization
                 "file_browser" -> FileBrowser(parts.getOrNull(1) ?: "")
                 "game_detail" -> parts.getOrNull(1)?.let { GameDetail(it) }
                 "log_viewer" -> LogViewer
-                "control_editor" -> ControlEditor(parts.getOrNull(1))
                 else -> null
             }
         }

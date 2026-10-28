@@ -38,7 +38,6 @@ import kotlin.system.exitProcess
 class GameActivity : SDLActivity(), GameContract.View {
 
     companion object {
-        private const val CONTROL_EDITOR_REQUEST_CODE = 2001
         const val EXTRA_GAME_EXE_PATH = "GAME_EXE_PATH"
         const val EXTRA_GAME_ARGS = "GAME_ARGS"
         const val EXTRA_GAME_ID = "GAME_ID"
@@ -188,14 +187,6 @@ class GameActivity : SDLActivity(), GameContract.View {
     override fun onResume() {
         super.onResume()
         requestHighRefreshRate("onResume")
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == CONTROL_EDITOR_REQUEST_CODE && resultCode == RESULT_OK) {
-            virtualControlsManager.onActivityResultReload()
-        }
     }
 
     @SuppressLint("MissingSuperCall")

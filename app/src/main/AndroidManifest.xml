@@ -106,7 +106,7 @@
 
         <!-- 控制布局编辑器 -->
         <activity
-            android:name=".feature.controls.editors.ui.ControlEditorActivity"
+            android:name=".ui.controls.editor.ControlEditorActivity"
             android:exported="false"
             android:label="@string/control_editor_activity_label"
             android:screenOrientation="sensorLandscape"

@@ -10,14 +10,12 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.app.ralaunch.R
 import com.app.ralaunch.core.theme.RaLaunchTheme
-import com.app.ralaunch.feature.controls.bridges.SDLInputBridge
-import com.app.ralaunch.feature.controls.editors.ui.GameControlsOverlay
-import com.app.ralaunch.feature.controls.packs.ControlPackManager
-import com.app.ralaunch.feature.controls.ui.ControlLayout
+import com.app.ralaunch.utils.controls.bridges.SDLInputBridge
+import com.app.ralaunch.ui.controls.overlay.GameControlsOverlay
+import com.app.ralaunch.ui.controls.views.ControlLayout
 import com.app.ralaunch.feature.main.ui.background.FPSDisplayView
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import org.koin.java.KoinJavaComponent
 import org.libsdl.app.SDLSurface
 import timber.log.Timber
 
@@ -91,7 +89,6 @@ class GameVirtualControlsManager {
     }
 
     private fun setupComposeOverlay(activity: Activity, parentLayout: ViewGroup) {
-        val packManager: ControlPackManager = KoinJavaComponent.get(ControlPackManager::class.java)
         val control = controlLayout ?: return
 
         // 追踪编辑模式状态
@@ -112,7 +109,6 @@ class GameVirtualControlsManager {
                 RaLaunchTheme {
                     GameControlsOverlay(
                         controlLayoutView = control,
-                        packManager = packManager,
                         toggleFloatingBallEvent = toggleFloatingBallEvent,
                         onExitGame = { onExitGameCallback?.invoke() },
                         onEditModeChanged = { inEditMode -> 
@@ -193,13 +189,6 @@ class GameVirtualControlsManager {
             ViewGroup.LayoutParams.MATCH_PARENT
         )
         parentLayout.addView(wrapperLayout, params)
-    }
-
-    fun onActivityResultReload() {
-        controlLayout?.apply {
-            loadLayoutFromPackManager()
-            disableClippingRecursive(this)
-        }
     }
 
     fun toggle(activity: Activity) {

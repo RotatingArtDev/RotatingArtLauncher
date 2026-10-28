@@ -33,6 +33,10 @@ object AppConstants {
         const val PATCHES = "patches"
         /** 模块目录 */
         const val MODULES = "modules"
+        /** 控件包目录 */
+        const val CONTROL_PACKS = "ControlPacks"
+        /** 外部数据存储目录 */
+        const val EXT_DIR = "RALauncher"
     }
     
     // ==================== 文件名称 ====================
@@ -46,6 +50,8 @@ object AppConstants {
         const val SETTINGS = "settings.json"
         /** 模块列表 JSON（modules 根目录，包含有序模块 id 与启用状态） */
         const val MODULE_MANAGER = "module_manager.json"
+        /** 控件包管理器状态 JSON（ControlPacks 根目录，包含选中包与快速切换列表） */
+        const val CONTROL_PACK_MANAGER = "pack_manager.json"
         /** 单个模块元数据 JSON */
         const val MODULE_META = "meta.json"
     }

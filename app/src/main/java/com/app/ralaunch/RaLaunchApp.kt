@@ -13,13 +13,13 @@ import com.app.ralaunch.core.common.util.DensityAdapter
 import com.app.ralaunch.core.common.util.LocaleManager
 import com.app.ralaunch.core.di.KoinInitializer
 import com.app.ralaunch.core.di.service.StoragePathsProviderServiceV1
-import com.app.ralaunch.core.di.service.VibrationManagerServiceV1
 import timber.log.Timber
 import com.app.ralaunch.core.model.ThemeMode
-import com.app.ralaunch.feature.controls.packs.ControlPackManager
 import com.app.ralaunch.utils.AppLogger
+import com.app.ralaunch.utils.VibrationManager
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
+import com.app.ralaunch.utils.controls.ControlPackManager
 import com.app.ralaunch.utils.modules.PatchModuleHandler
 import com.app.ralaunch.utils.modules.StaticPatchModuleHandler
 import com.app.ralaunch.utils.RuntimeManager
@@ -57,10 +57,6 @@ class RaLaunchApp : Application(), KoinComponent {
         fun getAppContext(): Context = getInstance().applicationContext
     }
 
-    // 延迟注入（在 Koin 初始化后才能使用）
-    private val _vibrationManager: VibrationManagerServiceV1 by inject()
-    private val _controlPackManager: ControlPackManager by inject()
-
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -77,6 +73,9 @@ class RaLaunchApp : Application(), KoinComponent {
         // 4. 初始化日志系统（Timber：Logcat + 文件日志）
         AppLogger.init(this)
 
+        // 初始化震动管理器（虚拟控件反馈）
+        VibrationManager.initialize(this)
+
         // 5. 初始化运行时管理器（runtimes 目录固定后才能被各组件直接使用）
         RuntimeManager.initialize(this.filesDir)
 
@@ -88,19 +87,22 @@ class RaLaunchApp : Application(), KoinComponent {
         ModuleManager.registerHandler(PatchModuleHandler)
         ModuleManager.registerHandler(StaticPatchModuleHandler)
 
-        // 8. 应用主题设置
+        // 8. 初始化控件包管理器（ControlPacks 目录固定后才能被各组件直接使用）
+        ControlPackManager.initialize(Path(StoragePathsProviderServiceV1(this).controlPacksDirPathFull()))
+
+        // 9. 应用主题设置
         applyThemeFromSettings()
 
-        // 9. 初始化崩溃捕获
+        // 10. 初始化崩溃捕获
         initCrashHandler()
 
-        // 10. 部署 Bootstrap 程序集（补丁系统统一启动钩子，游戏启动前必须就位）
+        // 11. 部署 Bootstrap 程序集（补丁系统统一启动钩子，游戏启动前必须就位）
         PatchModuleHandler.deployBootstrapAssembly()
 
-        // 11. 后台安装补丁
+        // 12. 后台安装补丁
         installPatchesInBackground()
 
-        // 12. 设置环境变量
+        // 13. 设置环境变量
         setupEnvironmentVariables()
 
         applyIconAlias()
@@ -248,14 +250,4 @@ class RaLaunchApp : Application(), KoinComponent {
     }
 
     // ==================== 兼容旧代码的访问方法 ====================
-
-    /**
-     * 获取 VibrationManagerServiceV1
-     */
-    fun getVibrationManager(): VibrationManagerServiceV1 = _vibrationManager
-
-    /**
-     * 获取 ControlPackManager
-     */
-    fun getControlPackManager(): ControlPackManager = _controlPackManager
 }
