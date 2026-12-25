@@ -21,7 +21,6 @@
     <string name="game_path_empty">程序集路径不能为空</string>
     <string name="game_path_not_exist">警告: 文件不存在，但已保存路径</string>
     <string name="game_file_not_exist">程序集文件不存在: %s</string>
-    <string name="game_added_success">游戏添加成功！</string>
     <string name="game_deleted_with_files">游戏及文件已删除</string>
     <string name="game_deleted_partial">游戏已从列表删除，但部分文件可能未删除</string>
 
@@ -40,10 +39,7 @@
     <!-- 导入游戏 -->
     <string name="import_select_game_file">选择游戏文件</string>
     <string name="import_select_modloader">选择 ModLoader</string>
-    <string name="import_game_file">游戏文件</string>
-    <string name="import_modloader_file">ModLoader 文件</string>
     <string name="import_optional">(可选)</string>
-    <string name="import_start">开始导入</string>
     <string name="import_extracting">正在解压游戏文件...</string>
     <string name="import_extracting_file">正在解压: %s</string>
     <string name="import_extraction_complete">解压完成</string>
@@ -371,12 +367,9 @@
     <string name="import_file_selected">已选择: %s</string>
     <string name="import_game_detected">检测到游戏: %1$s %2$s</string>
     <string name="import_cannot_read_info">无法读取游戏信息，使用默认名称</string>
-    <string name="import_select_game_first">请先选择游戏文件</string>
     <string name="import_cannot_read_info_failed">无法读取游戏信息，导入失败</string>
     <string name="import_reading_info">正在读取游戏信息...</string>
     <string name="import_applying_patches">正在应用补丁...</string>
-    <string name="import_complete_exclamation">导入完成！</string>
-    <string name="import_failed_colon">导入失败: %s</string>
     <string name="import_unknown_game">未知游戏</string>
 
     <!-- InitializationFragment 消息 -->
@@ -1255,7 +1248,6 @@
     <string name="import_online_download">在线下载</string>
     <string name="import_online_download_hint">从网络下载模组加载器</string>
     <string name="import_summary">导入摘要</string>
-    <string name="import_progress_title">导入进度</string>
     <string name="init_component_rootfs_desc">Box64以及Debian rootfs</string>
     <string name="init_component_x64lib_desc">Box64 x86_64 库 (libstdc++, libssl 等)</string>
     <string name="init_component_runtime_libs_desc">运行时库 (Box64, 渲染器等)</string>
@@ -1451,37 +1443,6 @@
     <string name="multiplayer_disclaimer_intro">联机功能使用 EasyTier (LGPL-3.0) 第三方开源组件，在使用过程中所遇到的问题请通过相关渠道进行反馈。</string>
     <string name="multiplayer_disclaimer_p2p">联机功能使用 P2P 技术，联机成功后房间内用户之间将直接连接。不会使用第三方服务器对您的流量进行转发。最终联机体验和参与联机者的网络情况有较大关系。</string>
     <string name="multiplayer_disclaimer_legal">在多人联机全过程中，您必须严格遵守您所在国家与地区的全部法律法规。</string>
-    <string name="import_new_game_title">导入新游戏</string>
-    <string name="import_detected_modloader_label">检测到模组加载器</string>
-    <string name="import_detected_game_label">检测到游戏</string>
-    <string name="import_guide_step1_title">第一步：购买游戏</string>
-    <string name="import_guide_step1_item1">前往 GOG.com 注册并登录账号</string>
-    <string name="import_guide_step1_item2">搜索并购买游戏（如 Terraria、Stardew Valley）</string>
-    <string name="import_guide_step1_item3">如已拥有游戏，跳过此步骤</string>
-    <string name="import_guide_step2_title">第二步：下载游戏安装包</string>
-    <string name="import_guide_step2_item1">在 GOG.com 点击头像进入「我的游戏」</string>
-    <string name="import_guide_step2_item2">找到游戏，点击进入下载页面</string>
-    <string name="import_guide_step2_item3">System 选择「Linux」版本</string>
-    <string name="import_guide_step2_item4">下载 .sh 安装包（如 terraria_v1_4_5_4_88511.sh）</string>
-    <string name="import_guide_step3_title">第三步：下载模组加载器（可选）</string>
-    <string name="import_guide_step3_item1">tModLoader（Terraria 模组）：</string>
-    <string name="import_guide_step3_item2">  前往 github.com/tModLoader/tModLoader/releases</string>
-    <string name="import_guide_step3_item3">  下载最新 stable 版本的 tModLoader.zip</string>
-    <string name="import_guide_step3_item4">SMAPI（Stardew Valley 模组）：</string>
-    <string name="import_guide_step3_item5">  前往 smapi.io 点击 Download</string>
-    <string name="import_guide_step3_item6">  下载 SMAPI Linux 版本安装包</string>
-    <string name="import_guide_step4_title">第四步：导入到启动器</string>
-    <string name="import_guide_step4_item1">点击右侧「游戏文件」→ 选择下载的 .sh 或 .zip 文件</string>
-    <string name="import_guide_step4_item2">如需模组加载器，点击「模组加载器」→ 选择对应文件</string>
-    <string name="import_guide_step4_item3">确认上方识别结果无误</string>
-    <string name="import_guide_step4_item4">点击「开始导入」等待安装完成</string>
-    <string name="import_guide_step4_item5">返回游戏列表即可启动游戏</string>
-    <string name="import_game_file_subtitle_hint">选择 .sh 或 .zip 安装包</string>
-    <string name="import_modloader_subtitle_hint">tModLoader / SMAPI 等（可选）</string>
-    <string name="import_optional_badge">可选</string>
-    <string name="import_in_progress_percent">导入中... %1$d%%</string>
-    <string name="import_preparing_import">正在准备导入...</string>
-    <string name="import_reference_screenshot">参考截图</string>
     <string name="settings_controls_touch_section">触控</string>
     <string name="settings_controls_multitouch_title">多点触控</string>
     <string name="settings_controls_multitouch_subtitle">允许同时多个触控点</string>

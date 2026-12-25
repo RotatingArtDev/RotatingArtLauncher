@@ -105,7 +105,7 @@ class GogShFileExtractorTest {
     fun extractsFromSafUri() {
         val gogSh = createGogSh("saf-game.sh")
         val context = RuntimeEnvironment.getApplication()
-        val uri = SafUriSources.register(context, gogSh.toFile())
+        val uri = SafUriSources.register(context, gogSh)
 
         val result = GogShFileExtractor.builder()
             .id("gog-install-saf")

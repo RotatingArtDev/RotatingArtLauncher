@@ -103,7 +103,7 @@ class ArchiveExtractorTest {
     fun extractsZipFromSafUri() {
         val archive = createZip("nested/file.txt" to "content")
         val context = RuntimeEnvironment.getApplication()
-        val uri = SafUriSources.register(context, archive.toFile())
+        val uri = SafUriSources.register(context, archive)
         val destination = tempDir / "destination"
 
         val result = ArchiveExtractor.builder()
@@ -123,7 +123,7 @@ class ArchiveExtractorTest {
             "second.txt" to "second"
         )
         val context = RuntimeEnvironment.getApplication()
-        val uri = SafUriSources.register(context, archive.toFile())
+        val uri = SafUriSources.register(context, archive)
         val destination = tempDir / "destination"
 
         val result = ArchiveExtractor.builder()

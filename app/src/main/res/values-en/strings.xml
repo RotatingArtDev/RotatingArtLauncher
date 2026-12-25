@@ -22,7 +22,6 @@
     <string name="game_path_empty">Assembly path cannot be empty</string>
     <string name="game_path_not_exist">Warning: File does not exist, but path saved</string>
     <string name="game_file_not_exist">Assembly file not found: %s</string>
-    <string name="game_added_success">Game added successfully!</string>
     <string name="game_deleted_with_files">Game and files deleted</string>
     <string name="game_deleted_partial">Game removed from list, but some files may remain</string>
 
@@ -41,10 +40,7 @@
     <!-- Import Game -->
     <string name="import_select_game_file">Select Game File</string>
     <string name="import_select_modloader">Select ModLoader</string>
-    <string name="import_game_file">Game File</string>
-    <string name="import_modloader_file">ModLoader File</string>
     <string name="import_optional">(Optional)</string>
-    <string name="import_start">Start Import</string>
     <string name="import_extracting">Extracting game files...</string>
     <string name="import_extracting_file">Extracting: %s</string>
     <string name="import_extraction_complete">Extraction complete</string>
@@ -380,13 +376,10 @@
     <string name="import_file_selected">Selected: %s</string>
     <string name="import_game_detected">Detected game: %1$s %2$s</string>
     <string name="import_cannot_read_info">Cannot read game info, using default name</string>
-    <string name="import_select_game_first">Please select a game file first</string>
     <string name="import_storage_init_failed">Failed to initialize game storage</string>
     <string name="import_cannot_read_info_failed">Cannot read game info, import failed</string>
     <string name="import_reading_info">Reading game info...</string>
     <string name="import_applying_patches">Applying patches...</string>
-    <string name="import_complete_exclamation">Import complete!</string>
-    <string name="import_failed_colon">Import failed: %s</string>
     <string name="import_unknown_game">Unknown Game</string>
 
     <!-- InitializationFragment Messages -->
@@ -1290,7 +1283,6 @@
     <string name="import_online_download">Online Download</string>
     <string name="import_online_download_hint">Download mod loader from network</string>
     <string name="import_summary">Import Summary</string>
-    <string name="import_progress_title">Import Progress</string>
 
     <!-- Init component descriptions -->
     <string name="init_component_runtime_libs_desc">Runtime libraries (renderer, etc.)</string>
@@ -1614,37 +1606,6 @@
     <string name="multiplayer_disclaimer_p2p">Multiplayer uses P2P technology. After connecting, players connect directly. No third-party relay servers are used for your traffic.</string>
     <string name="multiplayer_disclaimer_legal">During multiplayer sessions, you must comply with all laws and regulations in your country or region.</string>
 
-    <string name="import_new_game_title">Import New Game</string>
-    <string name="import_detected_modloader_label">Detected ModLoader</string>
-    <string name="import_detected_game_label">Detected Game</string>
-    <string name="import_guide_step1_title">Step 1: Buy the Game</string>
-    <string name="import_guide_step1_item1">Create and sign in to your account on GOG.com</string>
-    <string name="import_guide_step1_item2">Search and purchase your game (for example Terraria, Stardew Valley)</string>
-    <string name="import_guide_step1_item3">If you already own the game, skip this step</string>
-    <string name="import_guide_step2_title">Step 2: Download the Installer</string>
-    <string name="import_guide_step2_item1">Click your avatar on GOG.com and open My Games</string>
-    <string name="import_guide_step2_item2">Find your game and open its download page</string>
-    <string name="import_guide_step2_item3">Set System to Linux</string>
-    <string name="import_guide_step2_item4">Download the .sh installer (for example terraria_v1_4_5_4_88511.sh)</string>
-    <string name="import_guide_step3_title">Step 3: Download ModLoader (Optional)</string>
-    <string name="import_guide_step3_item1">tModLoader (Terraria mods):</string>
-    <string name="import_guide_step3_item2">  Visit github.com/tModLoader/tModLoader/releases</string>
-    <string name="import_guide_step3_item3">  Download the latest stable tModLoader.zip</string>
-    <string name="import_guide_step3_item4">SMAPI (Stardew Valley mods):</string>
-    <string name="import_guide_step3_item5">  Visit smapi.io and click Download</string>
-    <string name="import_guide_step3_item6">  Download the SMAPI Linux installer package</string>
-    <string name="import_guide_step4_title">Step 4: Import into Launcher</string>
-    <string name="import_guide_step4_item1">Tap Game File on the right and choose the downloaded .sh or .zip file</string>
-    <string name="import_guide_step4_item2">If needed, tap ModLoader and select the corresponding file</string>
-    <string name="import_guide_step4_item3">Confirm the detection result above is correct</string>
-    <string name="import_guide_step4_item4">Tap Start Import and wait for installation to finish</string>
-    <string name="import_guide_step4_item5">Return to game list to launch the game</string>
-    <string name="import_game_file_subtitle_hint">Select a .sh or .zip installer package</string>
-    <string name="import_modloader_subtitle_hint">tModLoader / SMAPI (optional)</string>
-    <string name="import_optional_badge">Optional</string>
-    <string name="import_in_progress_percent">Importing... %1$d%%</string>
-    <string name="import_preparing_import">Preparing import...</string>
-    <string name="import_reference_screenshot">Reference Screenshot</string>
 
     <string name="settings_controls_touch_section">Touch</string>
     <string name="settings_controls_multitouch_title">Multi-touch</string>

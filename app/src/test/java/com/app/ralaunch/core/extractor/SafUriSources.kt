@@ -8,14 +8,16 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import org.robolectric.shadows.ShadowContentResolver
-import java.io.File
+import java.nio.file.Path
+import kotlin.io.path.name
+import kotlin.io.path.nameWithoutExtension
 
 /**
  * 为本地文件注册一个可通过 content:// URI 访问的 ContentProvider，
  * 模拟 SAF 文件选择器返回的 Uri（openInputStream / openFileDescriptor 均可用）。
  */
 object SafUriSources {
-    fun register(context: Context, file: File): Uri {
+    fun register(context: Context, file: Path): Uri {
         val authority = "ralaunch.test.${file.nameWithoutExtension}-${file.name.hashCode()}"
         val provider = FileContentProvider(file).apply {
             attachInfo(
@@ -31,11 +33,11 @@ object SafUriSources {
         return Uri.parse("content://$authority/file")
     }
 
-    private class FileContentProvider(private val file: File) : ContentProvider() {
+    private class FileContentProvider(private val file: Path) : ContentProvider() {
         override fun onCreate(): Boolean = true
 
         override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? =
-            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+            ParcelFileDescriptor.open(file.toFile(), ParcelFileDescriptor.MODE_READ_ONLY)
 
         override fun query(
             uri: Uri,

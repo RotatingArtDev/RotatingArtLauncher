@@ -21,7 +21,6 @@
     <string name="game_path_empty">La ruta del ensamblado no puede estar vacía</string>
     <string name="game_path_not_exist">Advertencia: El archivo no existe, pero la ruta se ha guardado</string>
     <string name="game_file_not_exist">Archivo de ensamblado no encontrado: %s</string>
-    <string name="game_added_success">¡Juego añadido con éxito!</string>
     <string name="game_deleted_with_files">Juego y archivos eliminados</string>
     <string name="game_deleted_partial">Juego eliminado de la lista, pero algunos archivos pueden permanecer</string>
 
@@ -40,10 +39,7 @@
     <!-- Importar Juego -->
     <string name="import_select_game_file">Seleccionar archivo de juego</string>
     <string name="import_select_modloader">Seleccionar ModLoader</string>
-    <string name="import_game_file">Archivo de juego</string>
-    <string name="import_modloader_file">Archivo ModLoader</string>
     <string name="import_optional">(Opcional)</string>
-    <string name="import_start">Iniciar importación</string>
     <string name="import_extracting">Extrayendo archivos del juego...</string>
     <string name="import_extracting_file">Extrayendo: %s</string>
     <string name="import_extraction_complete">Extracción completa</string>
@@ -339,12 +335,9 @@
     <string name="import_file_selected">Seleccionado: %s</string>
     <string name="import_game_detected">Juego detectado: %1$s %2$s</string>
     <string name="import_cannot_read_info">No se puede leer la información del juego, usando nombre predeterminado</string>
-    <string name="import_select_game_first">Por favor selecciona un archivo de juego primero</string>
     <string name="import_cannot_read_info_failed">No se puede leer la información del juego, importación fallida</string>
     <string name="import_reading_info">Leyendo información del juego...</string>
     <string name="import_applying_patches">Aplicando parches...</string>
-    <string name="import_complete_exclamation">¡Importación completa!</string>
-    <string name="import_failed_colon">Importación fallida: %s</string>
     <string name="import_unknown_game">Juego desconocido</string>
 
     <!-- Mensajes de InitializationFragment -->
@@ -1187,7 +1180,6 @@
     <string name="import_online_download">Descarga en línea</string>
     <string name="import_online_download_hint">Descargar cargador de mods desde la red</string>
     <string name="import_summary">Resumen de importación</string>
-    <string name="import_progress_title">Progreso de importación</string>
     <string name="init_component_rootfs_desc">Box64 y Debian rootfs</string>
     <string name="init_component_x64lib_desc">Bibliotecas Box64 x86_64 (libstdc++, libssl, etc.)</string>
     
@@ -1598,37 +1590,6 @@ Invitado: resultado=%3$d%4$s</string>
     <string name="multiplayer_disclaimer_intro">El multijugador usa EasyTier (LGPL-3.0), un componente de código abierto de terceros. Reporta problemas por los canales correspondientes.</string>
     <string name="multiplayer_disclaimer_p2p">El multijugador usa tecnología P2P. Tras conectar, los jugadores se conectan directamente. No se usan servidores de retransmisión de terceros para tu tráfico.</string>
     <string name="multiplayer_disclaimer_legal">Durante las sesiones multijugador, debes cumplir todas las leyes y normativas de tu país o región.</string>
-    <string name="import_new_game_title">Importar nuevo juego</string>
-    <string name="import_detected_modloader_label">ModLoader detectado</string>
-    <string name="import_detected_game_label">Juego detectado</string>
-    <string name="import_guide_step1_title">Paso 1: Compra el juego</string>
-    <string name="import_guide_step1_item1">Crea e inicia sesión en tu cuenta de GOG.com</string>
-    <string name="import_guide_step1_item2">Busca y compra tu juego (por ejemplo Terraria, Stardew Valley)</string>
-    <string name="import_guide_step1_item3">Si ya tienes el juego, omite este paso</string>
-    <string name="import_guide_step2_title">Paso 2: Descarga el instalador</string>
-    <string name="import_guide_step2_item1">Haz clic en tu avatar en GOG.com y abre Mis juegos</string>
-    <string name="import_guide_step2_item2">Encuentra tu juego y abre su página de descarga</string>
-    <string name="import_guide_step2_item3">Configura Sistema en Linux</string>
-    <string name="import_guide_step2_item4">Descarga el instalador .sh (por ejemplo terraria_v1_4_5_4_88511.sh)</string>
-    <string name="import_guide_step3_title">Paso 3: Descargar ModLoader (Opcional)</string>
-    <string name="import_guide_step3_item1">tModLoader (mods de Terraria):</string>
-    <string name="import_guide_step3_item2">  Visita github.com/tModLoader/tModLoader/releases</string>
-    <string name="import_guide_step3_item3">  Descarga el tModLoader.zip estable más reciente</string>
-    <string name="import_guide_step3_item4">SMAPI (mods de Stardew Valley):</string>
-    <string name="import_guide_step3_item5">  Visita smapi.io y haz clic en Descargar</string>
-    <string name="import_guide_step3_item6">  Descarga el paquete instalador de SMAPI para Linux</string>
-    <string name="import_guide_step4_title">Paso 4: Importar en el launcher</string>
-    <string name="import_guide_step4_item1">Toca Archivo de juego a la derecha y elige el archivo .sh o .zip descargado</string>
-    <string name="import_guide_step4_item2">Si es necesario, toca ModLoader y selecciona el archivo correspondiente</string>
-    <string name="import_guide_step4_item3">Confirma que el resultado de detección de arriba es correcto</string>
-    <string name="import_guide_step4_item4">Toca Iniciar importación y espera a que termine la instalación</string>
-    <string name="import_guide_step4_item5">Vuelve a la lista de juegos para iniciar el juego</string>
-    <string name="import_game_file_subtitle_hint">Selecciona un paquete instalador .sh o .zip</string>
-    <string name="import_modloader_subtitle_hint">tModLoader / SMAPI (opcional)</string>
-    <string name="import_optional_badge">Opcional</string>
-    <string name="import_in_progress_percent">Importando... %1$d%%</string>
-    <string name="import_preparing_import">Preparando importación...</string>
-    <string name="import_reference_screenshot">Captura de referencia</string>
     <string name="settings_controls_touch_section">Táctil</string>
     <string name="settings_controls_multitouch_title">Multitáctil</string>
     <string name="settings_controls_multitouch_subtitle">Permite múltiples puntos táctiles simultáneos</string>

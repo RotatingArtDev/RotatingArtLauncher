@@ -1,15 +1,20 @@
-package com.app.ralaunch.feature.installer.plugins
+package com.app.ralaunch.utils.installer.plugins
 
-import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.feature.installer.*
-import com.app.ralaunch.feature.installer.GameInstallPlugin.Event
-import com.app.ralaunch.feature.installer.GameInstallPlugin.Result
-import com.app.ralaunch.utils.modules.PatchModuleHandler
 import com.app.ralaunch.utils.env.patchEnvironment
+import com.app.ralaunch.utils.extractor.ArchiveExtractor
+import com.app.ralaunch.utils.installer.BaseInstallPlugin
+import com.app.ralaunch.utils.installer.GameDefinition
+import com.app.ralaunch.utils.installer.GameDetectResult
+import com.app.ralaunch.utils.installer.GameFile
+import com.app.ralaunch.utils.installer.GameFileInspector
+import com.app.ralaunch.utils.installer.InstallProgress
+import com.app.ralaunch.utils.installer.ModLoaderDetectResult
+import com.app.ralaunch.utils.modules.PatchModuleHandler
 import com.app.ralaunch.utils.runtime.RuntimeLauncher
-import java.io.File
+import java.nio.file.Path
 import kotlin.io.path.Path
+import kotlin.io.path.writeText
 
 /**
  * Celeste/Everest 安装插件
@@ -34,94 +39,40 @@ class CelesteInstallPlugin : BaseInstallPlugin() {
     override fun detectModLoader(modLoaderFile: GameFile): ModLoaderDetectResult? {
         // ZIP：Everest 发行包特征（main/everest-lib 目录）
         val zip = modLoaderFile.container as? GameFileInspector.Container.Zip ?: return null
-        return if (zip.hasPath("main/everest-lib")) {
+        return if (zip.hasPath(Path("main", "everest-lib"))) {
             ModLoaderDetectResult(GameDefinition.EVEREST)
         } else {
             null
         }
     }
 
-    override suspend fun performInstall(
-        gameFile: GameFile?,
-        modLoaderFile: GameFile?,
-        callback: ((Event) -> Unit)?
-    ): Result {
-        callback?.invoke(
-            Event.Progress(
-                Strings.installer.starting,
-                0
+    override suspend fun installModLoader(
+        modLoaderFile: GameFile,
+        gameDir: Path,
+        storageRoot: Path,
+        callback: (InstallProgress) -> Unit
+    ): Path {
+        callback(
+            InstallProgress(
+                Strings.installer.celeste.everest.installing,
+                55
             )
         )
-
-        val gameFile = gameFile ?: throw Exception(Strings.installer.extractGameFailed)
-
-        // 创建存储根目录
-        val gameStorageRoot = createStorageRoot(gameFile, modLoaderFile)
-
-        // 解压游戏本体
-        when (
-            val extractResult = ArchiveExtractor.builder()
-                .from(gameFile.source)
-                .to(gameStorageRoot.toPath())
-                .callback { event ->
-                    if (event is ArchiveExtractor.Event.Progress && !isCancelled) {
-                        val progressInt = (event.progress * 45).toInt().coerceIn(0, 45)
-                        callback?.invoke(Event.Progress(event.message, progressInt))
-                    }
-                }
-                .build()
-                .extract()
-        ) {
-            is ArchiveExtractor.Result.Failure -> throw Exception(extractResult.message)
-            is ArchiveExtractor.Result.Success -> { /* 继续 */ }
-        }
-
-        if (isCancelled) return cancelledInstall(callback)
-
-        var definition = GameDefinition.CELESTE
-
-        // 安装 Everest
-        if (modLoaderFile != null) {
-            callback?.invoke(
-                Event.Progress(
-                    Strings.installer.celeste.everest.installing,
-                    55
-                )
-            )
-            installEverest(modLoaderFile, gameStorageRoot, callback)
-            definition = GameDefinition.EVEREST
-        }
-
-        // 提取图标
-        callback?.invoke(
-            Event.Progress(
-                Strings.installer.extractIcon,
-                92
-            )
-        )
-        val iconPath = extractIcon(gameStorageRoot, definition)
-
-        // 创建 GameItem，由基类保存并发出完成事件
-        val gameItem = createGameItem(
-            definition = definition,
-            gameDir = gameStorageRoot,
-            iconPath = iconPath
-        )
-
-        return finishInstall(gameItem, callback)
+        installEverest(modLoaderFile, gameDir, callback)
+        return gameDir
     }
 
-    private suspend fun installEverest(modLoaderFile: GameFile, outputDir: File, callback: ((Event) -> Unit)?) {
+    private suspend fun installEverest(modLoaderFile: GameFile, outputDir: Path, callback: (InstallProgress) -> Unit) {
         when (
             val extractResult = ArchiveExtractor.builder()
                 .from(modLoaderFile.source)
                 .prefix(Path("main"))
-                .to(outputDir.toPath())
+                .to(outputDir)
                 .callback { event ->
-                    if (event is ArchiveExtractor.Event.Progress && !isCancelled) {
+                    if (event is ArchiveExtractor.Event.Progress) {
                         val progressInt = 55 + (event.progress * 25).toInt().coerceIn(0, 25)
-                        callback?.invoke(
-                            Event.Progress(
+                        callback(
+                            InstallProgress(
                                 Strings.installer.celeste.everest.withDetail(event.message),
                                 progressInt
                             )
@@ -136,8 +87,8 @@ class CelesteInstallPlugin : BaseInstallPlugin() {
         }
 
         // 执行 Everest MiniInstaller
-        callback?.invoke(
-            Event.Progress(
+        callback(
+            InstallProgress(
                 Strings.installer.celeste.everest.miniInstaller,
                 90
             )
@@ -154,7 +105,7 @@ class CelesteInstallPlugin : BaseInstallPlugin() {
         }
 
         val patchResult = RuntimeLauncher.launch(
-            executable = outputDir.resolve("MiniInstaller.dll").toPath(),
+            executable = outputDir.resolve("MiniInstaller.dll"),
             environment = patchEnvironment(patches)
         )
         if (patchResult.exitCode != 0) {

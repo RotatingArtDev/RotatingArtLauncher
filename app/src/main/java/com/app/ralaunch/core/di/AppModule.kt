@@ -11,7 +11,6 @@ import com.app.ralaunch.core.di.service.ThemeManagerServiceV1
 import com.app.ralaunch.core.logging.service.LogExportHelper
 import com.app.ralaunch.core.platform.AppConstants
 import com.app.ralaunch.feature.filebrowser.vm.FileBrowserViewModel
-import com.app.ralaunch.feature.installer.vm.InstallerViewModel
 import com.app.ralaunch.utils.LauncherUpdateChecker
 import com.app.ralaunch.feature.script.JavaScriptExecutor
 import com.app.ralaunch.core.model.AppInfo
@@ -73,12 +72,6 @@ val appModule = module {
     }
 
     // ==================== ViewModels ====================
-
-    viewModel {
-        InstallerViewModel(
-            appContext = androidContext()
-        )
-    }
 
     viewModel {
         FileBrowserViewModel()

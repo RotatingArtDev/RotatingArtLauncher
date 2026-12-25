@@ -1,4 +1,4 @@
-package com.app.ralaunch.feature.installer
+package com.app.ralaunch.utils.installer
 
 import android.content.Context
 import android.net.Uri
@@ -19,6 +19,10 @@ class GameFile private constructor(
     val container: GameFileInspector.Container? by lazy {
         GameFileInspector.inspect(source)
     }
+
+    // 同一个选择在预览与安装时复用识别结果，包括未匹配的情况。
+    internal val gameMatch by lazy { InstallPluginRegistry.detectGame(this) }
+    internal val modLoaderMatch by lazy { InstallPluginRegistry.detectModLoader(this) }
 
     override fun toString(): String = source.toString()
 

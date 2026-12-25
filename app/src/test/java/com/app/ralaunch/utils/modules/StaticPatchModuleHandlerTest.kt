@@ -1,14 +1,9 @@
 package com.app.ralaunch.utils.modules
 
 import android.app.Application
-import com.app.ralaunch.core.model.GameItem
 import com.app.ralaunch.core.platform.AppConstants
-import com.app.ralaunch.feature.installer.BaseInstallPlugin
-import com.app.ralaunch.feature.installer.GameDefinition
-import com.app.ralaunch.feature.installer.GameDetectResult
-import com.app.ralaunch.feature.installer.GameFile
-import com.app.ralaunch.feature.installer.GameInstallPlugin
-import com.app.ralaunch.feature.installer.ModLoaderDetectResult
+import com.app.ralaunch.utils.installer.GameFile
+import com.app.ralaunch.utils.installer.GameInstaller
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
 import kotlinx.coroutines.runBlocking
@@ -388,76 +383,44 @@ class StaticPatchModuleHandlerTest {
         assertEquals("**/F.dll", patch.manifest.files.single().target)
     }
 
-    /** 最小安装插件：落一个 exe 并走 finishInstall，用于验证安装收尾接线。 */
-    private class FakeInstallPlugin : BaseInstallPlugin() {
-        override val pluginId = "fake"
-        override val displayName = "Fake"
-        override val supportedGames: List<GameDefinition> = emptyList()
-        override fun detectGame(gameFile: GameFile): GameDetectResult? = null
-        override fun detectModLoader(modLoaderFile: GameFile): ModLoaderDetectResult? = null
-
-        var gameDir: Path? = null
-            private set
-
-        override suspend fun performInstall(
-            gameFile: GameFile?,
-            modLoaderFile: GameFile?,
-            callback: ((GameInstallPlugin.Event) -> Unit)?
-        ): GameInstallPlugin.Result {
-            val root = GameManager.createDirectory("celeste")
-            gameDir = root
-            Files.write(root.resolve("Celeste.exe"), "original".toByteArray())
-            return finishInstall(
-                GameItem(
-                    id = root.fileName.toString(),
-                    displayedName = "Celeste",
-                    gameId = "celeste",
-                    gameExePathRelative = "Celeste.exe"
-                ),
-                callback
-            )
-        }
+    private suspend fun installCeleste(): Path {
+        val zip = temporaryFolder.newFile().toPath()
+        writeZip(zip, "Celeste.exe" to "original", "icon.png" to "icon")
+        val result = GameInstaller.install(GameFile.of(zip))
+        assertTrue(result.toString(), result is GameInstaller.Result.Success)
+        return GameManager.directory((result as GameInstaller.Result.Success).gameItem.id)
     }
 
     @Test
     fun `install finish applies applicable static patches to game directory`() = runBlocking {
         val moduleId = "com.example.static.celeste"
-        writeStaticModule(moduleId, listOf("celeste"), files = listOf("new.exe" to "Celeste.exe"))
+        writeStaticModule(moduleId, listOf("Celeste"), files = listOf("new.exe" to "Celeste.exe"))
         ModuleManager.initialize(modulesRoot)
 
-        val plugin = FakeInstallPlugin()
-        val result = plugin.install(null, null)
-
-        assertTrue(result is GameInstallPlugin.Result.Success)
+        val gameDir = installCeleste()
         assertEquals(
             sourceContent(moduleId, "new.exe"),
-            plugin.gameDir!!.resolve("Celeste.exe").readText()
+            gameDir.resolve("Celeste.exe").readText()
         )
 
         // 模块总开关关闭后重装：不应用静态补丁，游戏保持原始文件
         ModuleManager.setEnabled(moduleId, false)
-        val reinstallPlugin = FakeInstallPlugin()
-        val reinstalled = reinstallPlugin.install(null, null)
-
-        assertTrue(reinstalled is GameInstallPlugin.Result.Success)
-        assertEquals("original", reinstallPlugin.gameDir!!.resolve("Celeste.exe").readText())
+        val reinstalled = installCeleste()
+        assertEquals("original", reinstalled.resolve("Celeste.exe").readText())
     }
 
     @Test
     fun `install finish auto-registers all applicable patch modules as enabled`() = runBlocking {
-        writePatchModuleMeta("com.example.patch.celeste", listOf("celeste"))
+        writePatchModuleMeta("com.example.patch.celeste", listOf("Celeste"))
         writePatchModuleMeta("com.example.patch.any", listOf("*"))
         writePatchModuleMeta("com.example.patch.terraria", listOf("terraria"))
-        writePatchModuleMeta("com.example.patch.disabled", listOf("celeste"))
-        writeStaticModule("com.example.static.celeste", listOf("celeste"), files = listOf("s.dll" to "s.dll"))
+        writePatchModuleMeta("com.example.patch.disabled", listOf("Celeste"))
+        writeStaticModule("com.example.static.celeste", listOf("Celeste"), files = listOf("s.dll" to "s.dll"))
         ModuleManager.initialize(modulesRoot)
         ModuleManager.setEnabled("com.example.patch.disabled", false)
 
-        val plugin = FakeInstallPlugin()
-        val result = plugin.install(null, null)
-
-        assertTrue(result is GameInstallPlugin.Result.Success)
-        val saved = GameManager.get(plugin.gameDir!!.fileName.toString())!!
+        val gameDir = installCeleste()
+        val saved = GameManager.get(gameDir.fileName.toString())!!
         // 适用（含 "*"）即注册为启用；总开关关闭的仍登记（启动链路按总开关过滤），
         // 不适用的与其余类型（static_patch）不进入按游戏启用列表
         assertEquals(

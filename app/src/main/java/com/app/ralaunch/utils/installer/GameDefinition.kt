@@ -1,4 +1,4 @@
-package com.app.ralaunch.feature.installer
+package com.app.ralaunch.utils.installer
 
 import kotlinx.serialization.Serializable
 
@@ -21,7 +21,10 @@ data class GameDefinition(
     val isModLoader: Boolean = false,
 
     /** 游戏类型ID（用于唯一标识游戏类型） */
-    val gameId: String
+    val gameId: String,
+
+    /** 安装时写入游戏配置的默认环境变量 */
+    val gameEnvVars: Map<String, String?> = emptyMap()
 ) {
     companion object {
         // Celeste 游戏定义
@@ -75,7 +78,8 @@ data class GameDefinition(
             launchTarget = "StardewModdingAPI.dll",
             iconPatterns = listOf("Stardew Valley", "StardewValley", "SMAPI"),
             isModLoader = true,
-            gameId = "SMAPI"
+            gameId = "SMAPI",
+            gameEnvVars = mapOf("SMAPI_MODS_PATH" to "{XDG_DATA_HOME}/Stardew Valley/Mods")
         )
     }
 }

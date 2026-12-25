@@ -1,7 +1,10 @@
-package com.app.ralaunch.feature.installer
+package com.app.ralaunch.utils.installer
 
 import com.app.ralaunch.utils.extractor.ArchiveSource
 import com.app.ralaunch.utils.extractor.GogShFileExtractor
+import java.nio.file.Path
+import kotlin.io.path.Path
+import kotlin.io.path.name
 import org.apache.commons.compress.archivers.zip.ZipFile
 import timber.log.Timber
 
@@ -26,27 +29,15 @@ object GameFileInspector {
          *
          * @param entryPaths 规范化后的条目路径（目录条目已去掉尾部 '/'，保留原始大小写）
          */
-        data class Zip(val entryPaths: List<String>) : Container {
-
-            /**
-             * 是否存在完整路径为 [path] 的条目（大小写不敏感；[path] 尾部 '/' 可省略）
-             */
-            fun hasPath(path: String): Boolean {
-                val normalized = path.trimEnd('/')
-                if (normalized.isEmpty()) return false
-                return entryPaths.any { it.equals(normalized, ignoreCase = true) }
+        data class Zip(val entryPaths: List<Path>) : Container {
+            /** 仅按路径结构匹配，不访问本地文件系统。 */
+            fun hasPath(path: Path): Boolean {
+                val expected = path.toString()
+                return entryPaths.any { it.toString().equals(expected, ignoreCase = true) }
             }
 
-            /**
-             * 返回文件名（路径最后一段）为 [fileName] 的首个条目完整路径；不存在返回 null
-             */
-            fun findEntryNamed(fileName: String): String? =
-                entryPaths.firstOrNull { it.substringAfterLast('/').equals(fileName, ignoreCase = true) }
-
-            /**
-             * 是否存在文件名为 [fileName] 的条目（任意层级，大小写不敏感）
-             */
-            fun hasEntryNamed(fileName: String): Boolean = findEntryNamed(fileName) != null
+            fun hasEntryNamed(fileName: String): Boolean =
+                entryPaths.any { it.name.equals(fileName, ignoreCase = true) }
         }
 
         /**
@@ -111,9 +102,10 @@ object GameFileInspector {
             .get()
             .use { zip ->
                 Container.Zip(
-                    zip.entriesInPhysicalOrder.toList()
-                        .map { it.name.trimEnd('/') }
-                        .filter { it.isNotEmpty() }
+                    zip.entriesInPhysicalOrder.asSequence()
+                        .map { Path(it.name) }
+                        .filter { it.nameCount > 0 && it.name.isNotEmpty() }
+                        .toList()
                 )
             }
     }

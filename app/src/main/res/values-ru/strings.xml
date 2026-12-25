@@ -21,7 +21,6 @@
     <string name="game_path_empty">Путь к сборке не может быть пустым</string>
     <string name="game_path_not_exist">Предупреждение: Файл не существует, но путь сохранен</string>
     <string name="game_file_not_exist">Файл сборки не найден: %s</string>
-    <string name="game_added_success">Игра успешно добавлена!</string>
     <string name="game_deleted_with_files">Игра и файлы удалены</string>
     <string name="game_deleted_partial">Игра удалена из списка, но некоторые файлы могут остаться</string>
 
@@ -40,10 +39,7 @@
     <!-- Import Game -->
     <string name="import_select_game_file">Выбрать файл игры</string>
     <string name="import_select_modloader">Выбрать ModLoader</string>
-    <string name="import_game_file">Файл игры</string>
-    <string name="import_modloader_file">Файл ModLoader</string>
     <string name="import_optional">(Необязательно)</string>
-    <string name="import_start">Начать импорт</string>
     <string name="import_extracting">Извлечение файлов игры...</string>
     <string name="import_extracting_file">Извлечение: %s</string>
     <string name="import_extraction_complete">Извлечение завершено</string>
@@ -362,12 +358,9 @@
     <string name="import_file_selected">Выбрано: %s</string>
     <string name="import_game_detected">Обнаружена игра: %1$s %2$s</string>
     <string name="import_cannot_read_info">Не удалось прочитать информацию об игре, используется имя по умолчанию</string>
-    <string name="import_select_game_first">Пожалуйста, сначала выберите файл игры</string>
     <string name="import_cannot_read_info_failed">Не удалось прочитать информацию об игре, импорт не удался</string>
     <string name="import_reading_info">Чтение информации об игре...</string>
     <string name="import_applying_patches">Применение патчей...</string>
-    <string name="import_complete_exclamation">Импорт завершен!</string>
-    <string name="import_failed_colon">Импорт не удался: %s</string>
     <string name="import_unknown_game">Неизвестная игра</string>
 
     <!-- InitializationFragment Messages -->
@@ -1190,7 +1183,6 @@
     <string name="import_online_download">Онлайн-загрузка</string>
     <string name="import_online_download_hint">Загрузить загрузчик модов из сети</string>
     <string name="import_summary">Сводка импорта</string>
-    <string name="import_progress_title">Прогресс импорта</string>
     <string name="init_component_rootfs_desc">Box64 и Debian rootfs</string>
     <string name="init_component_x64lib_desc">Библиотеки Box64 x86_64 (libstdc++, libssl и т.д.)</string>
     
@@ -1592,37 +1584,6 @@
     <string name="multiplayer_disclaimer_intro">В многопользовательской игре используется EasyTier (LGPL-3.0), сторонний компонент с открытым исходным кодом. Пожалуйста, сообщайте о проблемах по соответствующим каналам.</string>
     <string name="multiplayer_disclaimer_p2p">Мультиплеер использует технологию P2P. После подключения игроки подключаются напрямую. Для вашего трафика не используются сторонние серверы ретрансляции.</string>
     <string name="multiplayer_disclaimer_legal">Во время многопользовательских сессий вы должны соблюдать все законы и правила вашей страны или региона.</string>
-    <string name="import_new_game_title">Импортировать новую игру</string>
-    <string name="import_detected_modloader_label">Обнаружен ModLoader</string>
-    <string name="import_detected_game_label">Обнаруженная игра</string>
-    <string name="import_guide_step1_title">Шаг 1. Купите игру</string>
-    <string name="import_guide_step1_item1">Создайте и войдите в свою учетную запись на GOG.com.</string>
-    <string name="import_guide_step1_item2">Найдите и купите свою игру (например, Terraria, Stardew Valley)</string>
-    <string name="import_guide_step1_item3">Если у вас уже есть игра, пропустите этот шаг.</string>
-    <string name="import_guide_step2_title">Шаг 2. Загрузите установщик</string>
-    <string name="import_guide_step2_item1">Нажмите на свой аватар на GOG.com и откройте «Мои игры».</string>
-    <string name="import_guide_step2_item2">Найдите свою игру и откройте страницу ее загрузки.</string>
-    <string name="import_guide_step2_item3">Установите систему на Linux</string>
-    <string name="import_guide_step2_item4">Загрузите установщик .sh (например, terraria_v1_4_5_4_88511.sh)</string>
-    <string name="import_guide_step3_title">Шаг 3. Загрузите ModLoader (необязательно)</string>
-    <string name="import_guide_step3_item1">tModLoader (моды Террарии):</string>
-    <string name="import_guide_step3_item2">Посетите github.com/tModLoader/tModLoader/releases.</string>
-    <string name="import_guide_step3_item3">Загрузите последнюю стабильную версию tModLoader.zip.</string>
-    <string name="import_guide_step3_item4">SMAPI (моды Stardew Valley):</string>
-    <string name="import_guide_step3_item5">Посетите smapi.io и нажмите «Загрузить».</string>
-    <string name="import_guide_step3_item6">Загрузите установочный пакет SMAPI Linux.</string>
-    <string name="import_guide_step4_title">Шаг 4. Импортируйте в лаунчер.</string>
-    <string name="import_guide_step4_item1">Нажмите «Файл игры» справа и выберите загруженный файл .sh или .zip.</string>
-    <string name="import_guide_step4_item2">При необходимости нажмите ModLoader и выберите соответствующий файл.</string>
-    <string name="import_guide_step4_item3">Подтвердите, что приведенный выше результат обнаружения верен</string>
-    <string name="import_guide_step4_item4">Нажмите «Начать импорт» и дождитесь завершения установки.</string>
-    <string name="import_guide_step4_item5">Вернитесь к списку игр, чтобы запустить игру.</string>
-    <string name="import_game_file_subtitle_hint">Выберите установочный пакет .sh или .zip.</string>
-    <string name="import_modloader_subtitle_hint">tModLoader/SMAPI (необязательно)</string>
-    <string name="import_optional_badge">Необязательный</string>
-    <string name="import_in_progress_percent">Импорт... %1$d%%</string>
-    <string name="import_preparing_import">Подготовка импорта...</string>
-    <string name="import_reference_screenshot">Справочный снимок экрана</string>
     <string name="settings_controls_touch_section">Трогать</string>
     <string name="settings_controls_multitouch_title">Мультитач</string>
     <string name="settings_controls_multitouch_subtitle">Разрешить несколько одновременных точек касания</string>
