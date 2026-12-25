@@ -24,25 +24,20 @@ import kotlin.io.path.listDirectoryEntries
  * 补丁模块处理器：无状态的补丁查询/安装门面（单例，直接调用）。
  *
  * 安装、登记、启停（总开关）与删除统一走 [ModuleManager]；本 handler 只从
- * [ModuleItem.meta] 解析补丁专属字段并提供查询。补丁按游戏的启用状态存于各游戏
+ * [ModuleItem.typeConfigs] 解析补丁专属字段并提供查询。补丁按游戏的启用状态存于各游戏
  * [com.app.ralaunch.core.model.GameItem.enabledModules]（显式开启模型，默认空 = 未启用），
  * handler 不持有任何自有配置文件。
  *
  * 补丁生效条件 = targetGames 匹配 ∧ id ∈ 游戏 enabledModules ∧ [ModuleItem.enabled]。
  */
-object PatchModuleHandler : ModuleHandler {
-
-    override val type = TYPE
-    const val TYPE = "patch"
+object PatchModuleHandler : ModuleHandler<Patch>("patch", { module, config ->
+    PatchManifest.fromMeta(config)?.let { Patch(module, it) }
+}) {
     private const val BUILT_IN_PATCH_ASSET_DIR = "patches"
-
-    /** 全部已安装补丁（无法解码清单的模块跳过）。 */
-    fun patches(): List<Patch> =
-        ModuleManager.currentModules.filter { it.type == TYPE }.mapNotNull(Patch::fromModule)
 
     /** 对指定游戏适用的补丁（targetGames 含 "*" 或该 gameId），按 priority 降序。 */
     fun getApplicablePatches(gameId: String): List<Patch> =
-        patches()
+        all()
             .filter { it.manifest.targetGames.any { g -> g == "*" || g == gameId } }
             .sortedByDescending { it.manifest.priority }
 
@@ -63,7 +58,7 @@ object PatchModuleHandler : ModuleHandler {
 
     /** 返回 id 命中的补丁，顺序跟随 [patchIds]。 */
     fun getPatchesByIds(patchIds: List<String>): List<Patch> =
-        patches().filter { patchIds.contains(it.id) }.sortedBy { patchIds.indexOf(it.id) }
+        all().filter { patchIds.contains(it.id) }.sortedBy { patchIds.indexOf(it.id) }
 
     /**
      * 从 APK assets/patches 抽取内置补丁 zip 并逐个经 [ModuleManager.install] 安装

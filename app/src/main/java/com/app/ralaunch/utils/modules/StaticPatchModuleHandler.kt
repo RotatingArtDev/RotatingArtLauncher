@@ -12,28 +12,23 @@ import kotlin.io.path.isRegularFile
 /**
  * 静态补丁模块处理器：无状态的静态补丁查询/文件替换门面（单例，直接调用）。
  *
- * 静态补丁（type [TYPE]）只在游戏安装阶段执行：安装收尾时把模块携带的一组文件
+ * 静态补丁（type [type]）只在游戏安装阶段执行：安装收尾时把模块携带的一组文件
  * 直接覆盖到游戏目录（覆盖式替换），启动阶段不再执行。
  * 安装、登记、启停（总开关）与删除统一走 [ModuleManager]；本 handler 只从
- * [com.app.ralaunch.models.ModuleItem.meta] 解析专属字段并提供查询与应用。
+ * [com.app.ralaunch.models.ModuleItem.typeConfigs] 解析专属字段并提供查询与应用。
  *
  * 应用条件 = targetGames 匹配 ∧ [com.app.ralaunch.models.ModuleItem.enabled]。
  *
  * 覆盖是纯覆盖、不可还原：禁用/卸载后已替换文件保持现状，需重装游戏还原；
  * 重新安装游戏会重新解压游戏文件并再次应用当时适用的静态补丁。
  */
-object StaticPatchModuleHandler : ModuleHandler {
-
-    override val type = TYPE
-    const val TYPE = "static_patch"
-
-    /** 全部已安装静态补丁（无法解码清单的模块跳过）。 */
-    fun staticPatches(): List<StaticPatch> =
-        ModuleManager.currentModules.filter { it.type == TYPE }.mapNotNull(StaticPatch::fromModule)
+object StaticPatchModuleHandler : ModuleHandler<StaticPatch>("static_patch", { module, config ->
+    StaticPatchManifest.fromMeta(config)?.let { StaticPatch(module, it) }
+}) {
 
     /** 对指定游戏适用的静态补丁（targetGames 含 "*" 或该 gameId），按 priority 降序。 */
     fun getApplicableStaticPatches(gameId: String): List<StaticPatch> =
-        staticPatches()
+        all()
             .filter { it.manifest.targetGames.any { g -> g == "*" || g == gameId } }
             .sortedByDescending { it.manifest.priority }
 

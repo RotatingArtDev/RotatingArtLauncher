@@ -49,7 +49,6 @@ class StaticPatchModuleHandlerTest {
         modulesRoot = temporaryFolder.newFolder("modules").toPath()
         GameManager.initialize(gamesRoot)
         ModuleManager.initialize(modulesRoot)
-        ModuleManager.registerHandler(handler)
     }
 
     /** 在 modules 根写入一个静态补丁模块目录（meta.json 含专属字段）及其全部 source 文件。 */
@@ -73,30 +72,36 @@ class StaticPatchModuleHandlerTest {
         dir.resolve(AppConstants.Files.MODULE_META).writeText(
             """
             {
-              "type": "static_patch",
               "id": "$id",
               "name": "Static $id",
               "version": "1.0.0",
-              "targetGames": [${targetGames.joinToString(",") { "\"$it\"" }}],
-              "priority": $priority,
-              "files": [${files.joinToString(",") { (s, t) -> """{"source":"${jsonEscape(s)}","target":"${jsonEscape(t)}"}""" }}]
+              "types": {
+                "static_patch": {
+                  "targetGames": [${targetGames.joinToString(",") { "\"$it\"" }}],
+                  "priority": $priority,
+                  "files": [${files.joinToString(",") { (s, t) -> """{"source":"${jsonEscape(s)}","target":"${jsonEscape(t)}"}""" }}]
+                }
+              }
             }
             """.trimIndent()
         )
     }
 
-    /** 在 modules 根写入一个补丁模块目录（meta.json 声明 type "patch"）。 */
+    /** 在 modules 根写入一个补丁模块目录（meta.json 声明 patch 类型）。 */
     private fun writePatchModuleMeta(id: String, targetGames: List<String>): Path =
         modulesRoot.resolve(id).createDirectories().also { dir ->
             dir.resolve(AppConstants.Files.MODULE_META).writeText(
                 """
                 {
-                  "type": "patch",
                   "id": "$id",
                   "name": "Patch $id",
                   "version": "1.0.0",
-                  "targetGames": [${targetGames.joinToString(",") { "\"$it\"" }}],
-                  "dllFileName": "$id.dll"
+                  "types": {
+                    "patch": {
+                      "targetGames": [${targetGames.joinToString(",") { "\"$it\"" }}],
+                      "dllFileName": "$id.dll"
+                    }
+                  }
                 }
                 """.trimIndent()
             )
@@ -142,10 +147,10 @@ class StaticPatchModuleHandlerTest {
         // type 非 static_patch 的模块不会进入静态补丁列表
         val theme = modulesRoot.resolve("com.example.theme").createDirectories()
         theme.resolve(AppConstants.Files.MODULE_META).writeText(
-            """{"type":"theme","id":"com.example.theme"}"""
+            """{"id":"com.example.theme","types":{"theme":{}}}"""
         )
         ModuleManager.initialize(modulesRoot)
-        assertTrue(handler.staticPatches().none { it.id == "com.example.theme" })
+        assertTrue(handler.all().none { it.id == "com.example.theme" })
     }
 
     @Test
@@ -368,7 +373,7 @@ class StaticPatchModuleHandlerTest {
         writeZip(
             zip,
             AppConstants.Files.MODULE_META to
-                """{"type":"static_patch","id":"com.example.imported","version":"1.0.0","targetGames":["celeste"],"priority":7,"files":[{"source":"F.dll","target":"**/F.dll"}]}""",
+                """{"id":"com.example.imported","version":"1.0.0","types":{"static_patch":{"targetGames":["celeste"],"priority":7,"files":[{"source":"F.dll","target":"**/F.dll"}]}}}""",
             "F.dll" to "binary"
         )
 
@@ -376,7 +381,7 @@ class StaticPatchModuleHandlerTest {
 
         assertEquals("com.example.imported", module.id)
         assertTrue(module.enabled)
-        val patch = handler.staticPatches().single { it.id == "com.example.imported" }
+        val patch = handler.all().single { it.id == "com.example.imported" }
         assertEquals(listOf("celeste"), patch.manifest.targetGames)
         assertEquals(7, patch.manifest.priority)
         assertEquals("F.dll", patch.manifest.files.single().source)

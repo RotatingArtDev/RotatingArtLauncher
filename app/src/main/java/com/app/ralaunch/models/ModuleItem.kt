@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonObject
  * 全字段不可变，Flow 分发浅拷贝列表即可。
  *
  * @property id 模块 id（安卓包名格式），等于 modules 下的目录名
- * @property type 模块类型标识符（由 meta.json 声明）
+ * @property typeConfigs types 中每种类型对应的清单
  * @property name 模块显示名称
  * @property description 模块描述
  * @property version 模块版本号（"." 分段数字，供更新比较）
@@ -22,7 +22,7 @@ import kotlinx.serialization.json.JsonObject
  */
 data class ModuleItem(
     val id: String,
-    val type: String,
+    val typeConfigs: Map<String, JsonObject>,
     val name: String = "",
     val description: String = "",
     val version: String = "",
@@ -30,6 +30,8 @@ data class ModuleItem(
     val meta: JsonObject,
     val enabled: Boolean
 ) {
+    val types: Set<String> get() = typeConfigs.keys
+
     /**
      * 模块存储根目录的绝对路径
      *

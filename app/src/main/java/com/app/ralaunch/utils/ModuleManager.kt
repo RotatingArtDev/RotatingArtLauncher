@@ -7,6 +7,8 @@ import com.app.ralaunch.models.ModuleList
 import com.app.ralaunch.core.platform.AppConstants
 import com.app.ralaunch.jsonconfig.ModuleListFlowJsonConfigGenerated
 import com.app.ralaunch.utils.modules.ModuleHandler
+import com.app.ralaunch.utils.modules.ModuleHandlers
+import com.app.ralaunch.utils.modules.builtIns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +17,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.apache.commons.compress.archivers.zip.ZipFile
@@ -23,7 +26,6 @@ import java.io.InputStreamReader
 import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.Path
 import kotlin.io.path.copyToRecursively
@@ -37,13 +39,13 @@ import kotlin.io.path.readText
 /**
  * 模块管理单例；应用启动时经 [initialize] 固定受管理目录，进程内共享同一份状态。
  * 与 [GameManager] 同构：直接管理 modules/module_manager.json，每个直属子目录是一个模块，
- * 目录内 meta.json 声明 id（安卓包名格式，必须等于目录名）与 type，其余字段由消费方按 type 解码。
+ * 目录内 meta.json 声明 id（安卓包名格式，必须等于目录名）与 types，其余字段由消费方按 type 解码。
  *
  * 管理器只持有/透传 meta 原始 [kotlinx.serialization.json.JsonObject]，永不回写 meta.json；
  * [ModuleItem.enabled] 是管理器状态，只存在于 module_manager.json。
  * 磁盘上的坏模块目录（meta 缺失/非法、id 不符）一律跳过并 Timber.w，不使 initialize/refresh 失败。
  *
- * 类型语义由 [ModuleHandler] 消费方承载：handler 按 type 经 [registerHandler] 注册，
+ * 类型语义由 [ModuleHandler] 消费方承载：handler 在 [initialize] 中注册，
  * ModuleManager 只登记模块与透传 meta，不解析类型专属字段。
  *
  * ```
@@ -77,26 +79,29 @@ object ModuleManager {
     private val mutex = Mutex()
     private val moduleState = MutableStateFlow<List<ModuleItem>>(emptyList())
 
-    private val handlers = ConcurrentHashMap<String, ModuleHandler>()
+    @Volatile
+    private var handlers: Map<String, ModuleHandler<*>> = emptyMap()
 
-    /** 注册类型处理器；同 type 再次注册覆盖旧实例（应用启动接线或测试替换）。 */
-    fun registerHandler(handler: ModuleHandler) {
-        val previous = handlers.put(handler.type, handler)
-        if (previous != null && previous !== handler) {
-            Timber.i("Replaced module handler for type: %s", handler.type)
+    fun handler(type: String): ModuleHandler<*>? = handlers[type]
+
+    /** 按模块顺序查询已注册的类型；多个类型共享同一份包状态。 */
+    operator fun <T : Any> get(handler: ModuleHandler<T>): List<T> {
+        if (handlers[handler.type] !== handler) return emptyList()
+        return moduleState.value.mapNotNull { module ->
+            module.typeConfigs[handler.type]?.let { handler.decode(module, it) }
         }
     }
 
-    fun handler(type: String): ModuleHandler? = handlers[type]
-
-    /** 固定受管理目录并从磁盘重建内存状态；应用启动或测试准备时调用，可重复调用。 */
+    /** 默认注册内置类型；可通过 initialize(root) { +MyHandler } 指定完整的处理器集合。 */
     @Synchronized
-    fun initialize(modulesDirectory: Path) {
+    fun initialize(modulesDirectory: Path, register: ModuleHandlers.() -> Unit = ModuleHandlers::builtIns) {
+        val registered = ModuleHandlers().apply(register).snapshot()
         val root = modulesDirectory.createDirectories().toRealPath()
         modulesDirectoryValue = root
         indexConfigValue = object : ModuleListFlowJsonConfigGenerated() {
             override val configPath = root.resolve(AppConstants.Files.MODULE_MANAGER).toString()
         }
+        handlers = registered
         moduleState.value = scanLocked()
     }
 
@@ -240,12 +245,11 @@ object ModuleManager {
 
     /**
      * 解析目录内 meta.json 为 [ModuleItem]；[enabled] 占位 false，由调用方按索引合并。
-     * meta 缺失、非法 JSON、id 非包名格式或不等于目录名、type 非非空白字符串 → 记录并返回 null。
+     * meta 缺失、非法 JSON、id 非包名格式或不等于目录名、类型声明非法 → 记录并返回 null。
      */
     private fun parseMeta(dir: Path): ModuleItem? {
-        val metaFile = dir.resolve(AppConstants.Files.MODULE_META)
-        val meta = runCatching { Json.parseToJsonElement(metaFile.readText()) }.getOrNull()
-        if (meta !is JsonObject) {
+        val meta = readDirectoryMeta(dir)
+        if (meta == null) {
             Timber.w("Skipping module directory with missing or invalid meta: %s", dir)
             return null
         }
@@ -256,6 +260,10 @@ object ModuleManager {
         }
         return item
     }
+
+    private fun readDirectoryMeta(dir: Path): JsonObject? = runCatching {
+        Json.parseToJsonElement(dir.resolve(AppConstants.Files.MODULE_META).readText()) as? JsonObject
+    }.getOrNull()
 
     /**
      * 读取 zip 压缩包根层 meta.json 并解析；
@@ -281,14 +289,14 @@ object ModuleManager {
         }
     }
 
-    /** 校验并构造 [ModuleItem]（不校验目录名）；id 非包名格式或 type 非非空白字符串时返回 null。 */
+    /** 校验并构造 [ModuleItem]（不校验目录名）；id 非包名格式或类型声明非法时返回 null。 */
     private fun metaItem(meta: JsonObject): ModuleItem? {
         val id = (meta["id"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        val type = (meta["type"] as? JsonPrimitive)?.takeIf { it.isString }?.content
-        if (id == null || !MODULE_ID_REGEX.matches(id) || type.isNullOrBlank()) return null
+        if (id == null || !MODULE_ID_REGEX.matches(id)) return null
+        val configs = parseTypes(meta) ?: return null
         return ModuleItem(
             id = id,
-            type = type,
+            typeConfigs = configs,
             name = meta.metaString("name"),
             description = meta.metaString("description"),
             version = meta.metaString("version"),
@@ -296,6 +304,26 @@ object ModuleManager {
             meta = meta,
             enabled = false
         )
+    }
+
+    /**
+     * types 对象为各类型提供独立配置；数组形式共享顶层字段。
+     * 忽略旧字段 type，保留未知类型；拒绝空列表和非法类型名。
+     */
+    private fun parseTypes(meta: JsonObject): Map<String, JsonObject>? {
+        return buildMap<String, JsonObject> {
+            when (val types = meta["types"]) {
+                is JsonObject -> types.forEach { (name, config) ->
+                    if (name.isBlank() || config !is JsonObject) return null
+                    put(name, config)
+                }
+                is JsonArray -> for (name in types) {
+                    if (name !is JsonPrimitive || !name.isString || name.content.isBlank()) return null
+                    put(name.content, meta)
+                }
+                else -> return null
+            }
+        }.ifEmpty { null }
     }
 
     /** meta 通用字段：仅接受字符串原始值，缺失或非字符串（null/数字/对象/数组）时回退空字符串。 */
@@ -313,9 +341,18 @@ object ModuleManager {
         return when {
             current == null -> {
                 val target = modulesDirectory.resolve(parsed.id)
-                require(!target.exists()) { "Module already registered: ${parsed.id}" }
+                val previous = if (target.exists()) {
+                    // 缺少 types 的已安装目录不会进入扫描结果。仅覆盖同 id 的旧目录。
+                    require(!Files.isSymbolicLink(target)) { "Invalid module directory: $target" }
+                    val meta = readDirectoryMeta(target)
+                    require(meta?.metaString("id") == parsed.id && "types" !in meta) {
+                        "Module directory already exists: $target"
+                    }
+                    target.deleteRecursively()
+                    indexConfig.value.modules.firstOrNull { it.id == parsed.id }
+                } else null
                 replaceInto(target)
-                val installed = parsed.copy(enabled = true)
+                val installed = parsed.copy(enabled = previous?.enabled ?: true)
                 persist(moduleState.value + installed)
                 installed
             }
@@ -367,7 +404,15 @@ object ModuleManager {
 
     /** 文件写入成功后才发布状态；异常传给变更操作的调用方。 */
     private fun persist(modules: List<ModuleItem>) {
-        indexConfig.update { ModuleList(modules.map { ModuleEntry(id = it.id, enabled = it.enabled) }) }
+        val entries = modules.map { ModuleEntry(id = it.id, enabled = it.enabled) }
+        val ids = entries.mapTo(hashSetOf()) { it.id }
+        // 内置包逐个安装，保留尚未重装的磁盘目录对应的启用状态。
+        indexConfig.update { index ->
+            val pending = index.modules.filter { entry ->
+                entry.id !in ids && MODULE_ID_REGEX.matches(entry.id) && modulesDirectory.resolve(entry.id).isDirectory()
+            }
+            ModuleList(entries + pending)
+        }
         check(indexConfig.save()) { "Failed to save module list" }
         moduleState.value = modules
     }

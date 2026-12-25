@@ -1,25 +1,28 @@
 {
-  "type": "patch",
   "id": "ral.tmodloader.hostandplaypatch",
   "name": "Host & Play (多人服务器支持)",
   "description": "通过新的dotnet进程开启服务器",
   "version": "1.1.0",
   "author": "RAL",
-  "dllFileName": "HostAndPlayPatch.dll",
-  "entryPoint": {
-    "typeName": "HostAndPlayPatch.PatchEntry",
-    "methodName": "Initialize"
-  },
-  "targetGames": [
-    "tModLoader",
-    "Terraria"
-  ],
-  "priority": 50,
-  "environmentVariables": {
-    "HOSTANDPLAY_ENABLED": "1"
-  },
-  "features": [
-    "支持本地回环TCP连接（可选）",
-    "支持最多8个玩家（可配置）"
-  ]
+  "types": {
+    "patch": {
+      "dllFileName": "HostAndPlayPatch.dll",
+      "entryPoint": {
+        "typeName": "HostAndPlayPatch.PatchEntry",
+        "methodName": "Initialize"
+      },
+      "targetGames": [
+        "tModLoader",
+        "Terraria"
+      ],
+      "priority": 50,
+      "environmentVariables": {
+        "HOSTANDPLAY_ENABLED": "1"
+      },
+      "features": [
+        "支持本地回环TCP连接（可选）",
+        "支持最多8个玩家（可配置）"
+      ]
+    }
+  }
 }

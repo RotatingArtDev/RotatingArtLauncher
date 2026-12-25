@@ -6,9 +6,9 @@ import kotlinx.serialization.json.JsonObject
 import timber.log.Timber
 
 /**
- * 静态补丁模块专属清单字段（meta.json 中除 ModuleItem 通用字段外的部分）。
+ * 静态补丁模块专属清单字段（meta.json 的 types.static_patch）。
  * id/name/description/version/author 由 [com.app.ralaunch.models.ModuleItem] 承载，
- * 此处只声明静态补丁语义；从模块 meta 原始 [JsonObject] 解码。
+ * 此处只声明静态补丁语义；从类型对应的 [JsonObject] 解码。
  *
  * [files] 单列表统一两种操作（[FileEntry.target] 支持 glob）：
  * - target 不含通配符（无 `*`/`?`）→ 定点替换：字面相对路径，目标可以原本不存在（覆盖 = 创建）；

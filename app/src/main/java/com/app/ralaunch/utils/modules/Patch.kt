@@ -14,10 +14,4 @@ data class Patch(val module: ModuleItem, val manifest: PatchManifest) {
     /** 补丁入口程序集（dllFileName）的绝对路径。 */
     fun getEntryAssemblyAbsolutePath(): Path =
         ModuleManager.directory(module.id).resolve(manifest.dllFileName).toAbsolutePath().normalize()
-
-    companion object {
-        /** 由模块登记项构造；meta 无法解码为补丁清单时返回 null。 */
-        fun fromModule(module: ModuleItem): Patch? =
-            PatchManifest.fromMeta(module.meta)?.let { Patch(module, it) }
-    }
 }

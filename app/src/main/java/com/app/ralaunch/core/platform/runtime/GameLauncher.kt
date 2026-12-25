@@ -22,12 +22,10 @@ import org.koin.java.KoinJavaComponent
 import com.app.ralaunch.core.platform.runtime.dotnet.DotNetLauncher
 import timber.log.Timber
 import com.app.ralaunch.core.common.util.NativeMethods
-import com.app.ralaunch.core.platform.runtime.RendererEnvironmentConfigurator
 import com.app.ralaunch.utils.modules.Patch
 import com.app.ralaunch.utils.modules.PatchModuleHandler
 import com.app.ralaunch.core.platform.android.ProcessLauncherService
-import com.app.ralaunch.utils.ModuleManager
-import org.libsdl.app.SDL
+import com.app.ralaunch.utils.modules.LibraryProviderModuleHandler
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
@@ -248,8 +246,7 @@ object GameLauncher {
                 // null unsets to avoid stale values from a previous patched launch in-process)
                 "DOTNET_STARTUP_HOOKS" to bootstrapAssemblyPath?.toString(),
                 "RAL_PATCHES" to patchesEnvVar,
-                // TODO: 去除硬编码 module id
-                "MONOMOD_PATH" to ModuleManager.directory("ral.monomod.libs").toString(),
+                "MONOMOD_PATH" to LibraryProviderModuleHandler.directory("monomod")?.toString(),
 
                 // 触摸输入配置
                 // Touch input configuration

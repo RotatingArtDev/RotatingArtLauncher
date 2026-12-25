@@ -106,7 +106,7 @@ internal class LogExportHelper(
 
     fun buildPatchManagementInfo(): String {
         return try {
-            val installedPatches = PatchModuleHandler.patches()
+            val installedPatches = PatchModuleHandler.all()
             val games = GameManager.currentGames
 
             buildDiagnosticSection("Patch Management Information") {

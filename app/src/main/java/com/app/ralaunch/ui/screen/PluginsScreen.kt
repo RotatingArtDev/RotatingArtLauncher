@@ -351,7 +351,7 @@ private fun ModuleCard(
 /** 元信息行：类型 / 版本 / 作者，空白字段跳过 */
 private fun ModuleItem.metaLine(): String =
     listOfNotNull(
-        type.takeIf { it.isNotBlank() },
+        types.joinToString(", "),
         version.takeIf { it.isNotBlank() }?.let { "v$it" },
         author.takeIf { it.isNotBlank() }
     ).joinToString(" • ")
@@ -391,7 +391,7 @@ fun PreviewPluginsContent() {
     val sampleModules = listOf(
         ModuleItem(
             id = "com.example.patchpack",
-            type = "patch",
+            typeConfigs = mapOf("patch" to buildJsonObject { }),
             name = "Example Patch Pack",
             description = "Bundle of community patches",
             version = "1.2.0",
@@ -401,7 +401,7 @@ fun PreviewPluginsContent() {
         ),
         ModuleItem(
             id = "com.example.staticpatch",
-            type = "static_patch",
+            typeConfigs = mapOf("static_patch" to buildJsonObject { }, "library_provider" to buildJsonObject { }),
             version = "0.3.1",
             meta = buildJsonObject { },
             enabled = false

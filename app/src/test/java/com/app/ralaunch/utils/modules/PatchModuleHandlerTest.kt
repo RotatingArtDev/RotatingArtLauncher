@@ -6,6 +6,8 @@ import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -42,7 +44,6 @@ class PatchModuleHandlerTest {
         modulesRoot = temporaryFolder.newFolder("modules").toPath()
         GameManager.initialize(gamesRoot)
         ModuleManager.initialize(modulesRoot)
-        ModuleManager.registerHandler(handler)
     }
 
     /** 在 modules 根写入一个补丁模块目录（meta.json 含补丁专属字段）。 */
@@ -56,13 +57,16 @@ class PatchModuleHandlerTest {
         dir.resolve(AppConstants.Files.MODULE_META).writeText(
             """
             {
-              "type": "patch",
               "id": "$id",
               "name": "Patch $id",
               "version": "$version",
-              "targetGames": [${targetGames.joinToString(",") { "\"$it\"" }}],
-              "dllFileName": "$dllFileName",
-              "priority": $priority
+              "types": {
+                "patch": {
+                  "targetGames": [${targetGames.joinToString(",") { "\"$it\"" }}],
+                  "dllFileName": "$dllFileName",
+                  "priority": $priority
+                }
+              }
             }
             """.trimIndent()
         )
@@ -93,10 +97,10 @@ class PatchModuleHandlerTest {
         // 空补丁（type 非 patch 的模块不会进入补丁列表）
         val theme = modulesRoot.resolve("com.example.theme").createDirectories()
         theme.resolve(AppConstants.Files.MODULE_META).writeText(
-            """{"type":"theme","id":"com.example.theme"}"""
+            """{"id":"com.example.theme","types":{"theme":{}}}"""
         )
         ModuleManager.initialize(modulesRoot)
-        assertTrue(handler.patches().none { it.id == "com.example.theme" })
+        assertTrue(handler.all().none { it.id == "com.example.theme" })
     }
 
     @Test
@@ -152,7 +156,7 @@ class PatchModuleHandlerTest {
 
         val patches = handler.getApplicableAndEnabledPatches("celeste", Paths.get(game.gameExePathFull!!))
         assertTrue(patches.isEmpty())
-        assertTrue(handler.patches().none { it.id == "com.example.gone" })
+        assertTrue(handler.all().none { it.id == "com.example.gone" })
         assertTrue(handler.getApplicablePatches("celeste").none { it.id == "com.example.gone" })
     }
 
@@ -162,7 +166,7 @@ class PatchModuleHandlerTest {
         writeZip(
             zip,
             AppConstants.Files.MODULE_META to
-                """{"type":"patch","id":"com.example.imported","version":"1.0.0","targetGames":["celeste"],"dllFileName":"P.dll","priority":1}""",
+                """{"id":"com.example.imported","version":"1.0.0","types":{"patch":{"targetGames":["celeste"],"dllFileName":"P.dll","priority":1}}}""",
             "P.dll" to "binary"
         )
 
@@ -172,11 +176,11 @@ class PatchModuleHandlerTest {
         assertTrue(module.enabled)
         assertEquals(
             listOf("com.example.imported"),
-            handler.patches().map { it.id }
+            handler.all().map { it.id }
         )
         assertEquals(
             ModuleManager.directory("com.example.imported").resolve("P.dll").toRealPath().normalize(),
-            handler.patches().single().getEntryAssemblyAbsolutePath().toRealPath().normalize()
+            handler.all().single().getEntryAssemblyAbsolutePath().toRealPath().normalize()
         )
 
         // 旧格式 zip（根层 patch.json，无 meta.json）被拒绝
@@ -189,7 +193,63 @@ class PatchModuleHandlerTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { ModuleManager.install(legacyZip) }
         }
-        assertTrue(handler.patches().none { it.id == "com.example.legacy" })
+        assertTrue(handler.all().none { it.id == "com.example.legacy" })
+    }
+
+    @Test
+    fun `one zip serves three independent roles with shared package state`() = runBlocking {
+        val zip = temporaryFolder.newFolder("zips").toPath().resolve("bundle.zip")
+        writeZip(zip, AppConstants.Files.MODULE_META to """
+            {"id":"com.example.bundle","types":{
+              "patch":{"targetGames":["celeste"],"dllFileName":"P.dll","priority":10},
+              "static_patch":{"targetGames":["*"],"priority":-100,"files":[{"source":"L.dll","target":"L.dll"}]},
+              "library_provider":{"provides":["monomod"]}
+            }}
+        """.trimIndent(), "P.dll" to "entry", "L.dll" to "library")
+        val module = ModuleManager.install(zip)
+        val root = ModuleManager.directory(module.id)
+        val game = createGame()
+        val asm = Paths.get(game.gameExePathFull!!)
+        val static = StaticPatchModuleHandler
+        val libraries = LibraryProviderModuleHandler
+        assertEquals(listOf(module), ModuleManager.currentModules)
+        assertTrue(handler.getApplicablePatches("other").isEmpty())
+        assertTrue(handler.getApplicableAndEnabledPatches("celeste", asm).isEmpty())
+        GameManager.configure(game.id) { enabledModules = listOf(module.id) }
+        val dynamic = handler.getApplicableAndEnabledPatches("celeste", asm)
+        assertEquals(10, dynamic.single().manifest.priority)
+        assertEquals(root.resolve("P.dll").toString(), handler.constructPatchesEnvVar(dynamic))
+        val files = static.getApplicableAndEnabledStaticPatches("other")
+        assertEquals(-100, files.single().manifest.priority)
+        assertEquals(1, static.applyToGameDirectory(files, asm.parent))
+        assertEquals(root, libraries.directory("monomod"))
+        assertNull(libraries.directory("other"))
+
+        ModuleManager.setEnabled(module.id, false)
+        ModuleManager.initialize(modulesRoot)
+        assertTrue(handler.getApplicableAndEnabledPatches("celeste", asm).isEmpty())
+        assertTrue(static.getApplicableAndEnabledStaticPatches("celeste").isEmpty())
+        assertNull(libraries.directory("monomod"))
+        assertFalse(handler.all().single().module.enabled)
+        assertFalse(static.all().single().module.enabled)
+        assertFalse(libraries.all().single().module.enabled)
+        ModuleManager.remove(module.id)
+        assertTrue(handler.all().isEmpty())
+        assertTrue(static.all().isEmpty())
+        assertTrue(libraries.all().isEmpty())
+    }
+
+    @Test
+    fun `invalid patch fields do not hide library provider in same directory`() = runBlocking {
+        val dir = modulesRoot.resolve("com.example.libs").createDirectories()
+        dir.resolve(AppConstants.Files.MODULE_META).writeText("""
+            {"id":"com.example.libs","types":{
+              "patch":{"priority":{}},"library_provider":{"provides":["monomod"]}
+            }}
+        """.trimIndent())
+        ModuleManager.refresh()
+        assertTrue(handler.all().isEmpty())
+        assertEquals(dir.toRealPath(), LibraryProviderModuleHandler.directory("monomod"))
     }
 
     @Test
@@ -197,7 +257,7 @@ class PatchModuleHandlerTest {
         writePatchModule("com.example.first", targetGames = listOf("*"), dllFileName = "First.dll")
         writePatchModule("com.example.second", targetGames = listOf("*"), dllFileName = "Second.dll")
         ModuleManager.initialize(modulesRoot)
-        val patches = handler.patches()
+        val patches = handler.all()
         val first = patches.single { it.id == "com.example.first" }
         val second = patches.single { it.id == "com.example.second" }
 

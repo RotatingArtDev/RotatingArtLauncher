@@ -4,7 +4,6 @@ import com.app.ralaunch.core.logging.service.LogExportHelper
 import com.app.ralaunch.core.model.GameItem
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
-import com.app.ralaunch.utils.modules.PatchModuleHandler
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -150,7 +149,6 @@ class LogExportHelperTest {
             priority = 5
         )
         ModuleManager.initialize(Files.createDirectories(dir.toPath().resolve("modules")))
-        ModuleManager.registerHandler(PatchModuleHandler)
         runBlocking { GameManager.configure(game.id) { enabledModules = listOf("com.test.enabled_patch") } }
 
         val info = helperFor(dir).buildPatchManagementInfo()
@@ -210,21 +208,24 @@ class LogExportHelperTest {
             moduleDir.resolve("meta.json"),
             """
             {
-              "type": "patch",
               "id": "$id",
               "name": "$name",
               "description": "Test patch",
               "version": "1.2.3",
               "author": "Tester",
-              "targetGames": [${targetGames.joinToString(",") { "\"$it\"" }}],
-              "dllFileName": "${id.substringAfterLast('.')}.dll",
-              "entryPoint": {
-                "typeName": "Test.Entry",
-                "methodName": "Start"
-              },
-              "priority": $priority,
-              "dependencies": {
-                "libs": ["lib$id.so"]
+              "types": {
+                "patch": {
+                  "targetGames": [${targetGames.joinToString(",") { "\"$it\"" }}],
+                  "dllFileName": "${id.substringAfterLast('.')}.dll",
+                  "entryPoint": {
+                    "typeName": "Test.Entry",
+                    "methodName": "Start"
+                  },
+                  "priority": $priority,
+                  "dependencies": {
+                    "libs": ["lib$id.so"]
+                  }
+                }
               }
             }
             """.trimIndent().toByteArray(Charsets.UTF_8)

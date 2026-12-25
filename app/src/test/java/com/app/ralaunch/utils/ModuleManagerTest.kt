@@ -76,26 +76,82 @@ class ModuleManagerTest {
     }
 
     @Test
-    fun `registerHandler stores handler by type and unregistered types return null`() {
-        ModuleManager.initialize(temporaryFolder.newFolder("modules").toPath())
-        val handler = object : ModuleHandler { override val type = "registry.probe" }
+    fun `registration resolves typed handlers and is scoped to initialization`() {
+        val root = temporaryFolder.newFolder("modules").toPath()
+        writeModule(root, "com.example.probe", """{"id":"com.example.probe","types":{"probe":{}}}""")
+        val probe = ModuleHandler("probe") { module, _ -> module.id }
+        ModuleManager.initialize(root) { +probe }
 
-        ModuleManager.registerHandler(handler)
-
-        assertTrue(ModuleManager.handler("registry.probe") === handler)
-        assertNull(ModuleManager.handler("registry.unknown"))
+        assertTrue(ModuleManager.handler("probe") === probe)
+        assertEquals(listOf("com.example.probe"), ModuleManager[probe])
+        assertNull(ModuleManager.handler("unknown"))
+        ModuleManager.initialize(root)
+        assertNull(ModuleManager.handler("probe"))
+        assertTrue(ModuleManager[probe].isEmpty())
     }
 
     @Test
-    fun `registerHandler replaces existing handler for same type`() {
-        ModuleManager.initialize(temporaryFolder.newFolder("modules").toPath())
-        val first = object : ModuleHandler { override val type = "registry.replace" }
-        val second = object : ModuleHandler { override val type = "registry.replace" }
+    fun `last registration wins and array declarations share metadata without duplicate results`() {
+        val root = temporaryFolder.newFolder("modules").toPath()
+        writeModule(root, "com.example.pack", """{"id":"com.example.pack","types":["probe","unknown","probe"]}""")
+        val first = ModuleHandler("probe") { _, _ -> 1 }
+        val second = ModuleHandler("probe") { _, config -> config }
+        ModuleManager.initialize(root) {
+            +first
+            +second
+        }
 
-        ModuleManager.registerHandler(first)
-        ModuleManager.registerHandler(second)
+        val module = ModuleManager.currentModules.single()
+        assertEquals(setOf("probe", "unknown"), module.types)
+        assertTrue(ModuleManager.handler("probe") === second)
+        assertTrue(ModuleManager[first].isEmpty())
+        assertEquals(listOf(module.meta), ModuleManager[second])
+    }
 
-        assertTrue(ModuleManager.handler("registry.replace") === second)
+    @Test
+    fun `legacy type is ignored when types declares a different role`() {
+        val root = temporaryFolder.newFolder("modules").toPath()
+        val id = "com.example.pack"
+        writeModule(root, id, """{"id":"$id","type":"patch","types":{"static_patch":{}}}""")
+        ModuleManager.initialize(root)
+        assertEquals(setOf("static_patch"), ModuleManager.currentModules.single().types)
+    }
+
+    @Test
+    fun `malformed types declarations are skipped`() {
+        val root = temporaryFolder.newFolder("modules").toPath()
+        listOf("[]", "{}", "[1]", "[\" \"]", "{\"patch\":false}").forEachIndexed { i, types ->
+            val id = "com.invalid$i"
+            writeModule(root, id, """{"id":"$id","types":$types}""")
+        }
+        ModuleManager.initialize(root)
+        assertTrue(ModuleManager.currentModules.isEmpty())
+    }
+
+    @Test
+    fun `singular type is rejected and a new zip can replace an obsolete installation`() = runBlocking {
+        val root = temporaryFolder.newFolder("modules").toPath()
+        val id = "com.example.old"
+        val obsolete = """{"id":"$id","type":"patch"}"""
+        val dir = writeModule(root, id, obsolete)
+        dir.resolve("obsolete.dll").writeText("old")
+        stateFile(root).writeText("""{"modules":[{"id":"$id","enabled":false}]}""")
+        ModuleManager.initialize(root)
+        assertTrue(ModuleManager.currentModules.isEmpty())
+        val zip = temporaryFolder.newFolder("zips").toPath().resolve("patch.zip")
+        writeZip(zip, AppConstants.Files.MODULE_META to obsolete)
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { ModuleManager.install(zip) } }
+        assertThrows(IllegalArgumentException::class.java) { runBlocking { ModuleManager.install(dir) } }
+
+        ModuleManager.install(writeModule(root, "com.example.other", """{"id":"com.example.other","types":{"theme":{}}}"""))
+        val current = """{"id":"$id","types":{"patch":{"dllFileName":"P.dll"}}}"""
+        writeZip(zip, AppConstants.Files.MODULE_META to current)
+        assertFalse(ModuleManager.install(zip).enabled)
+        ModuleManager.refresh()
+        assertEquals(setOf("patch"), ModuleManager.get(id)!!.types)
+        assertEquals(current, dir.resolve(AppConstants.Files.MODULE_META).readText())
+        assertFalse(dir.resolve("obsolete.dll").exists())
+        assertFalse(root.resolve(".$id.backup").exists())
     }
 
     @Test
@@ -103,24 +159,24 @@ class ModuleManagerTest {
         val root = temporaryFolder.newFolder("modules").toPath()
         writeModule(
             root, "com.example.theme",
-            """{"id":"com.example.theme","type":"theme","name":"White Theme","description":"Bright theme","version":"1.2.0","author":"alice","colors":{"primary":"#ffffff"}}"""
+            """{"id":"com.example.theme","name":"White Theme","description":"Bright theme","version":"1.2.0","author":"alice","types":{"theme":{"colors":{"primary":"#ffffff"}}}}"""
         )
         // 目录名与 meta id 不符
-        writeModule(root, "com.example.mismatch", """{"id":"com.example.theme","type":"theme"}""")
+        writeModule(root, "com.example.mismatch", """{"id":"com.example.theme","types":{"theme":{}}}""")
         // meta 非法 JSON
         root.resolve("com.example.broken").createDirectories()
             .resolve(AppConstants.Files.MODULE_META).writeText("{ not json")
         // 缺 meta.json
         root.resolve("com.example.missing").createDirectories()
         // id 非包名格式（单段）
-        writeModule(root, "single", """{"id":"single","type":"theme"}""")
+        writeModule(root, "single", """{"id":"single","types":{"theme":{}}}""")
 
         ModuleManager.initialize(root)
 
         val modules = ModuleManager.currentModules
         assertEquals(listOf("com.example.theme"), modules.map { it.id })
         val module = modules.single()
-        assertEquals("theme", module.type)
+        assertEquals(setOf("theme"), module.types)
         assertEquals("White Theme", module.name)
         assertEquals("Bright theme", module.description)
         assertEquals("1.2.0", module.version)
@@ -129,13 +185,13 @@ class ModuleManagerTest {
         // meta 完整透传，colors 原始结构保留
         assertEquals(
             Json.parseToJsonElement(
-                """{"id":"com.example.theme","type":"theme","name":"White Theme","description":"Bright theme","version":"1.2.0","author":"alice","colors":{"primary":"#ffffff"}}"""
+                """{"id":"com.example.theme","name":"White Theme","description":"Bright theme","version":"1.2.0","author":"alice","types":{"theme":{"colors":{"primary":"#ffffff"}}}}"""
             ),
             module.meta
         )
         assertEquals(
             Json.parseToJsonElement("""{"primary":"#ffffff"}"""),
-            module.meta["colors"]
+            module.typeConfigs.getValue("theme")["colors"]
         )
         assertEquals("com.example.theme", module.meta["id"]!!.jsonPrimitive.content)
     }
@@ -143,7 +199,7 @@ class ModuleManagerTest {
     @Test
     fun `setEnabled persists to state file and survives restart`() = runBlocking {
         val root = temporaryFolder.newFolder("modules").toPath()
-        writeModule(root, "com.example.theme", """{"id":"com.example.theme","type":"theme"}""")
+        writeModule(root, "com.example.theme", """{"id":"com.example.theme","types":{"theme":{}}}""")
         ModuleManager.initialize(root)
 
         ModuleManager.setEnabled("com.example.theme", false)
@@ -161,12 +217,12 @@ class ModuleManagerTest {
     @Test
     fun `refresh picks up new directories in id order and drops removed ones`() = runBlocking {
         val root = temporaryFolder.newFolder("modules").toPath()
-        writeModule(root, "com.a.alpha", """{"id":"com.a.alpha","type":"theme"}""")
+        writeModule(root, "com.a.alpha", """{"id":"com.a.alpha","types":{"theme":{}}}""")
         ModuleManager.initialize(root)
         assertEquals(listOf("com.a.alpha"), ModuleManager.currentModules.map { it.id })
 
-        writeModule(root, "com.z.gamma", """{"id":"com.z.gamma","type":"plugin"}""")
-        writeModule(root, "com.a.beta", """{"id":"com.a.beta","type":"theme"}""")
+        writeModule(root, "com.z.gamma", """{"id":"com.z.gamma","types":{"plugin":{}}}""")
+        writeModule(root, "com.a.beta", """{"id":"com.a.beta","types":{"theme":{}}}""")
         ModuleManager.refresh()
 
         assertEquals(
@@ -192,21 +248,21 @@ class ModuleManagerTest {
         ModuleManager.initialize(root)
         val source = temporaryFolder.newFolder("com.example.theme").toPath()
         source.resolve(AppConstants.Files.MODULE_META).writeText(
-            """{"id":"com.example.theme","type":"theme","name":"White Theme","description":"Bright theme","version":"1.2.0","author":"alice","colors":{"primary":"#ffffff"}}"""
+            """{"id":"com.example.theme","name":"White Theme","description":"Bright theme","version":"1.2.0","author":"alice","types":{"theme":{"colors":{"primary":"#ffffff"}}}}"""
         )
         source.resolve("assets").createDirectories().resolve("theme.css").writeText("body{}")
 
         val module = ModuleManager.install(source)
 
         assertEquals("com.example.theme", module.id)
-        assertEquals("theme", module.type)
+        assertEquals(setOf("theme"), module.types)
         assertEquals("White Theme", module.name)
         assertEquals("1.2.0", module.version)
         assertEquals("alice", module.author)
         assertTrue(module.enabled)
         assertEquals(
             Json.parseToJsonElement(
-                """{"id":"com.example.theme","type":"theme","name":"White Theme","description":"Bright theme","version":"1.2.0","author":"alice","colors":{"primary":"#ffffff"}}"""
+                """{"id":"com.example.theme","name":"White Theme","description":"Bright theme","version":"1.2.0","author":"alice","types":{"theme":{"colors":{"primary":"#ffffff"}}}}"""
             ),
             module.meta
         )
@@ -233,7 +289,7 @@ class ModuleManagerTest {
         // initialize 之后才出现的直属子目录，经 install 登记
         val child = writeModule(
             root, "com.example.theme",
-            """{"id":"com.example.theme","type":"theme","version":"1.0.0"}"""
+            """{"id":"com.example.theme","version":"1.0.0","types":{"theme":{}}}"""
         )
         child.resolve("asset.txt").writeText("kept")
 
@@ -266,10 +322,10 @@ class ModuleManagerTest {
             runBlocking { ModuleManager.install(root.parent) }
         }
         // 管理目录内的非直属子目录
-        val nested = writeModule(root, "com.example.new", """{"id":"com.example.new","type":"theme"}""")
+        val nested = writeModule(root, "com.example.new", """{"id":"com.example.new","types":{"theme":{}}}""")
             .resolve("inner").createDirectories()
         nested.resolve(AppConstants.Files.MODULE_META).writeText(
-            """{"id":"com.example.new","type":"theme"}"""
+            """{"id":"com.example.new","types":{"theme":{}}}"""
         )
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { ModuleManager.install(nested) }
@@ -291,8 +347,8 @@ class ModuleManagerTest {
     @Test
     fun `remove deletes directory, unregisters module and preserves neighbors`() = runBlocking {
         val root = temporaryFolder.newFolder("modules").toPath()
-        writeModule(root, "com.a.first", """{"id":"com.a.first","type":"theme"}""")
-        writeModule(root, "com.b.second", """{"id":"com.b.second","type":"plugin"}""")
+        writeModule(root, "com.a.first", """{"id":"com.a.first","types":{"theme":{}}}""")
+        writeModule(root, "com.b.second", """{"id":"com.b.second","types":{"plugin":{}}}""")
         ModuleManager.initialize(root)
 
         ModuleManager.remove("com.a.first")
@@ -301,7 +357,7 @@ class ModuleManagerTest {
         assertEquals(listOf("com.b.second"), savedIds(root))
         val neighbor = ModuleManager.get("com.b.second")
         assertNotNull(neighbor)
-        assertEquals("plugin", neighbor!!.type)
+        assertEquals(setOf("plugin"), neighbor!!.types)
         assertTrue(root.resolve("com.b.second").exists())
 
         assertThrows(IllegalArgumentException::class.java) {
@@ -317,9 +373,9 @@ class ModuleManagerTest {
     @Test
     fun `reorder updates flow, state file and survives restart`() = runBlocking {
         val root = temporaryFolder.newFolder("modules").toPath()
-        writeModule(root, "com.a.alpha", """{"id":"com.a.alpha","type":"theme"}""")
-        writeModule(root, "com.a.beta", """{"id":"com.a.beta","type":"theme"}""")
-        writeModule(root, "com.a.gamma", """{"id":"com.a.gamma","type":"theme"}""")
+        writeModule(root, "com.a.alpha", """{"id":"com.a.alpha","types":{"theme":{}}}""")
+        writeModule(root, "com.a.beta", """{"id":"com.a.beta","types":{"theme":{}}}""")
+        writeModule(root, "com.a.gamma", """{"id":"com.a.gamma","types":{"theme":{}}}""")
         ModuleManager.initialize(root)
         assertEquals(
             listOf("com.a.alpha", "com.a.beta", "com.a.gamma"),
@@ -340,10 +396,10 @@ class ModuleManagerTest {
     @Test
     fun `install updates from external directory when version is newer preserving enabled and order`() = runBlocking {
         val root = temporaryFolder.newFolder("modules").toPath()
-        writeModule(root, "com.a.alpha", """{"id":"com.a.alpha","type":"theme"}""")
+        writeModule(root, "com.a.alpha", """{"id":"com.a.alpha","types":{"theme":{}}}""")
         writeModule(
             root, "com.example.theme",
-            """{"id":"com.example.theme","type":"theme","name":"Theme","version":"1.0.0"}"""
+            """{"id":"com.example.theme","name":"Theme","version":"1.0.0","types":{"theme":{}}}"""
         )
         ModuleManager.initialize(root)
         ModuleManager.setEnabled("com.example.theme", false)
@@ -352,7 +408,7 @@ class ModuleManagerTest {
         val source = temporaryFolder.newFolder("source").toPath()
             .resolve("com.example.theme").createDirectories()
         source.resolve(AppConstants.Files.MODULE_META).writeText(
-            """{"id":"com.example.theme","type":"theme","name":"Theme","version":"1.1.0","colors":{"primary":"#000000"}}"""
+            """{"id":"com.example.theme","name":"Theme","version":"1.1.0","types":{"theme":{"colors":{"primary":"#000000"}}}}"""
         )
         source.resolve("new_asset.txt").writeText("new")
 
@@ -376,7 +432,7 @@ class ModuleManagerTest {
         val root = temporaryFolder.newFolder("modules").toPath()
         writeModule(
             root, "com.example.theme",
-            """{"id":"com.example.theme","type":"theme","version":"2.0.0"}"""
+            """{"id":"com.example.theme","version":"2.0.0","types":{"theme":{}}}"""
         )
         ModuleManager.initialize(root)
         val target = ModuleManager.directory("com.example.theme")
@@ -385,7 +441,7 @@ class ModuleManagerTest {
         val source = temporaryFolder.newFolder("source").toPath()
             .resolve("com.example.theme").createDirectories()
         source.resolve(AppConstants.Files.MODULE_META).writeText(
-            """{"id":"com.example.theme","type":"theme","version":"2.0.0"}"""
+            """{"id":"com.example.theme","version":"2.0.0","types":{"theme":{}}}"""
         )
         source.resolve("new_asset.txt").writeText("new")
 
@@ -397,7 +453,7 @@ class ModuleManagerTest {
 
         // 更旧版本：跳过
         source.resolve(AppConstants.Files.MODULE_META).writeText(
-            """{"id":"com.example.theme","type":"theme","version":"1.9.0"}"""
+            """{"id":"com.example.theme","version":"1.9.0","types":{"theme":{}}}"""
         )
         val skippedOlder = ModuleManager.install(source)
         assertEquals("2.0.0", skippedOlder.version)
@@ -418,14 +474,14 @@ class ModuleManagerTest {
         writeZip(
             zip,
             AppConstants.Files.MODULE_META to
-                """{"id":"com.example.theme","type":"theme","name":"White Theme","description":"Bright theme","version":"1.0.0","author":"alice","colors":{"primary":"#ffffff"}}""",
+                """{"id":"com.example.theme","name":"White Theme","description":"Bright theme","version":"1.0.0","author":"alice","types":{"theme":{"colors":{"primary":"#ffffff"}}}}""",
             "assets/theme.css" to "body{}"
         )
 
         val module = ModuleManager.install(zip)
 
         assertEquals("com.example.theme", module.id)
-        assertEquals("theme", module.type)
+        assertEquals(setOf("theme"), module.types)
         assertEquals("White Theme", module.name)
         assertEquals("Bright theme", module.description)
         assertEquals("1.0.0", module.version)
@@ -434,7 +490,7 @@ class ModuleManagerTest {
         // meta 从 zip 原始透传
         assertEquals(
             "#ffffff",
-            module.meta["colors"]!!.jsonObject["primary"]!!.jsonPrimitive.content
+            module.typeConfigs.getValue("theme")["colors"]!!.jsonObject["primary"]!!.jsonPrimitive.content
         )
         assertEquals(listOf("com.example.theme"), ModuleManager.currentModules.map { it.id })
         val target = ModuleManager.directory("com.example.theme")
@@ -445,10 +501,10 @@ class ModuleManagerTest {
     @Test
     fun `install zip updates newer version preserving enabled and order`() = runBlocking {
         val root = temporaryFolder.newFolder("modules").toPath()
-        writeModule(root, "com.a.alpha", """{"id":"com.a.alpha","type":"theme"}""")
+        writeModule(root, "com.a.alpha", """{"id":"com.a.alpha","types":{"theme":{}}}""")
         writeModule(
             root, "com.example.theme",
-            """{"id":"com.example.theme","type":"theme","version":"1.0.0"}"""
+            """{"id":"com.example.theme","version":"1.0.0","types":{"theme":{}}}"""
         )
         ModuleManager.initialize(root)
         ModuleManager.setEnabled("com.example.theme", false)
@@ -458,7 +514,7 @@ class ModuleManagerTest {
         writeZip(
             zip,
             AppConstants.Files.MODULE_META to
-                """{"id":"com.example.theme","type":"theme","version":"1.1.0"}""",
+                """{"id":"com.example.theme","version":"1.1.0","types":{"theme":{}}}""",
             "new_asset.txt" to "new"
         )
 
@@ -481,7 +537,7 @@ class ModuleManagerTest {
         val root = temporaryFolder.newFolder("modules").toPath()
         writeModule(
             root, "com.example.theme",
-            """{"id":"com.example.theme","type":"theme","version":"2.0.0"}"""
+            """{"id":"com.example.theme","version":"2.0.0","types":{"theme":{}}}"""
         )
         ModuleManager.initialize(root)
         val target = ModuleManager.directory("com.example.theme")
@@ -492,7 +548,7 @@ class ModuleManagerTest {
         writeZip(
             zip,
             AppConstants.Files.MODULE_META to
-                """{"id":"com.example.theme","type":"theme","version":"2.0.0"}""",
+                """{"id":"com.example.theme","version":"2.0.0","types":{"theme":{}}}""",
             "new_asset.txt" to "new"
         )
         val skipped = ModuleManager.install(zip)
@@ -504,7 +560,7 @@ class ModuleManagerTest {
         writeZip(
             zip,
             AppConstants.Files.MODULE_META to
-                """{"id":"com.example.theme","type":"theme","version":"1.9.0"}""",
+                """{"id":"com.example.theme","version":"1.9.0","types":{"theme":{}}}""",
             "new_asset.txt" to "new"
         )
         val skippedOlder = ModuleManager.install(zip)
@@ -529,7 +585,7 @@ class ModuleManagerTest {
         writeZip(
             nested,
             "com.example.theme/${AppConstants.Files.MODULE_META}" to
-                """{"id":"com.example.theme","type":"theme"}"""
+                """{"id":"com.example.theme","types":{"theme":{}}}"""
         )
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { ModuleManager.install(nested) }

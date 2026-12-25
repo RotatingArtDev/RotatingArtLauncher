@@ -6,9 +6,9 @@ import kotlinx.serialization.json.JsonObject
 import timber.log.Timber
 
 /**
- * 补丁模块专属清单字段（meta.json 中除 ModuleItem 通用字段外的部分）。
+ * 补丁模块专属清单字段（meta.json 的 types.patch）。
  * id/name/description/version/author 由 [com.app.ralaunch.models.ModuleItem] 承载，
- * 此处只声明补丁语义；从模块 meta 原始 [JsonObject] 解码。
+ * 此处只声明补丁语义；从类型对应的 [JsonObject] 解码。
  */
 @Serializable
 data class PatchManifest(
