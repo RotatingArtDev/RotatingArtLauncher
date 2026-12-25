@@ -1,4 +1,4 @@
-package com.app.ralaunch.core.extractor
+package com.app.ralaunch.utils.extractor
 
 import android.content.Context
 import android.net.Uri

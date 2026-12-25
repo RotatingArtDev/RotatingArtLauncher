@@ -1,4 +1,4 @@
-package com.app.ralaunch.core.extractor
+package com.app.ralaunch.utils.extractor
 
 import java.io.IOException
 import java.io.RandomAccessFile

@@ -5,8 +5,8 @@ import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.app.ralaunch.R
-import com.app.ralaunch.core.extractor.ArchiveExtractor
-import com.app.ralaunch.core.extractor.AssetExtractor
+import com.app.ralaunch.utils.extractor.ArchiveExtractor
+import com.app.ralaunch.utils.extractor.AssetExtractor
 import com.app.ralaunch.core.platform.AppConstants
 import com.app.ralaunch.feature.init.model.ComponentState
 import com.app.ralaunch.feature.init.model.InitStep

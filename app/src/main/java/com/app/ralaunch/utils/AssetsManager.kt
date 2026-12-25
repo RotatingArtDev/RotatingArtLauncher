@@ -3,8 +3,8 @@ package com.app.ralaunch.utils
 import android.content.Context
 import android.content.SharedPreferences
 import com.app.ralaunch.MainActivity
-import com.app.ralaunch.core.extractor.ArchiveExtractor
-import com.app.ralaunch.core.extractor.AssetExtractor
+import com.app.ralaunch.utils.extractor.ArchiveExtractor
+import com.app.ralaunch.utils.extractor.AssetExtractor
 import com.app.ralaunch.core.platform.AppConstants
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

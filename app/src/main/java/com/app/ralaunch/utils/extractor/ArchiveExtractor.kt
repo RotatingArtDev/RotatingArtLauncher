@@ -1,4 +1,4 @@
-package com.app.ralaunch.core.extractor
+package com.app.ralaunch.utils.extractor
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -15,6 +15,7 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipFile
 import org.apache.commons.compress.compressors.CompressorStreamFactory
 import timber.log.Timber
+import java.io.InputStream
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.copyTo
@@ -188,7 +189,7 @@ class ArchiveExtractor private constructor(private val options: Options) {
     private fun extractDetectedArchive(
         root: Path,
         source: ArchiveSource,
-        input: java.io.InputStream,
+        input: InputStream,
         state: ExtractionState,
         supportsSevenZ: Boolean = true
     ) {
@@ -235,7 +236,7 @@ class ArchiveExtractor private constructor(private val options: Options) {
     private fun extractArchive(
         root: Path,
         source: ArchiveSource,
-        input: java.io.InputStream,
+        input: InputStream,
         archiverName: String,
         state: ExtractionState
     ) {

@@ -1,4 +1,4 @@
-package com.app.ralaunch.core.extractor
+package com.app.ralaunch.utils.extractor
 
 import android.content.Context
 import android.net.Uri
@@ -15,6 +15,7 @@ import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.div
+import kotlin.text.iterator
 
 /**
  * GOG .sh 文件提取器（支持本地文件与 SAF URI）

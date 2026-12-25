@@ -1,6 +1,7 @@
 package com.app.ralaunch.core.extractor
 
 import android.app.Application
+import com.app.ralaunch.utils.extractor.AssetExtractor
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Before

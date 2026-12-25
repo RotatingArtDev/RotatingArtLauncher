@@ -5,7 +5,7 @@ import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.modules.PatchModuleHandler
 import com.app.ralaunch.utils.modules.StaticPatchModuleHandler
 import com.app.ralaunch.core.model.GameItem
-import com.app.ralaunch.core.extractor.IconExtractor
+import com.app.ralaunch.utils.extractor.IconExtractor
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.feature.installer.GameInstallPlugin.Event
 import com.app.ralaunch.feature.installer.GameInstallPlugin.Result

@@ -2,7 +2,7 @@ package com.app.ralaunch.feature.installer
 
 import android.content.Context
 import android.net.Uri
-import com.app.ralaunch.core.extractor.ArchiveSource
+import com.app.ralaunch.utils.extractor.ArchiveSource
 import java.nio.file.Path
 
 /**

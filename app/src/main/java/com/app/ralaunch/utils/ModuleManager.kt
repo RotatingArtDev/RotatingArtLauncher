@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils
 
-import com.app.ralaunch.core.extractor.ArchiveExtractor
+import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.models.ModuleEntry
 import com.app.ralaunch.models.ModuleItem
 import com.app.ralaunch.models.ModuleList

@@ -1,7 +1,7 @@
 package com.app.ralaunch.feature.installer
 
-import com.app.ralaunch.core.extractor.ArchiveSource
-import com.app.ralaunch.core.extractor.GogShFileExtractor
+import com.app.ralaunch.utils.extractor.ArchiveSource
+import com.app.ralaunch.utils.extractor.GogShFileExtractor
 import org.apache.commons.compress.archivers.zip.ZipFile
 import timber.log.Timber
 

@@ -2,8 +2,8 @@ package com.app.ralaunch.feature.installer.plugins
 
 import android.os.Environment
 import timber.log.Timber
-import com.app.ralaunch.core.extractor.ArchiveExtractor
-import com.app.ralaunch.core.extractor.GogShFileExtractor
+import com.app.ralaunch.utils.extractor.ArchiveExtractor
+import com.app.ralaunch.utils.extractor.GogShFileExtractor
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.feature.installer.*
 import com.app.ralaunch.feature.installer.GameInstallPlugin.Event
