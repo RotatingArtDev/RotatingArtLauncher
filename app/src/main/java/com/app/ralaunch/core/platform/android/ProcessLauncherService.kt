@@ -4,16 +4,17 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.app.ralaunch.R
-import com.app.ralaunch.core.platform.runtime.GameLauncher
+import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.RaLaunchApp
 import com.app.ralaunch.utils.modules.PatchModuleHandler
 import com.app.ralaunch.core.common.util.NativeMethods
-import org.koin.java.KoinJavaComponent
+import com.app.ralaunch.utils.env.patchEnvironment
+import com.app.ralaunch.utils.runtime.RuntimeLauncher
 import timber.log.Timber
 import java.nio.file.Paths
 
@@ -38,9 +39,20 @@ class ProcessLauncherService : Service() {
         @Volatile
         private var stdinPipeReady = false
 
+        @androidx.annotation.Keep
+        @JvmStatic
+        fun launchNewDotNetProcess(assemblyPath: String, args: Array<String>?, title: String, gameId: String): Int =
+            try {
+                launch(assemblyPath, args, title, gameId)
+                0
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to start .NET process")
+                -1
+            }
+
         @JvmStatic
         fun launch(assemblyPath: String, args: Array<String>?, title: String?, gameId: String?) {
-            val context: Context = KoinJavaComponent.get(Context::class.java)
+            val context = RaLaunchApp.getAppContext()
             val intent = Intent(context, ProcessLauncherService::class.java).apply {
                 putExtra(EXTRA_ASSEMBLY_PATH, assemblyPath)
                 putExtra(EXTRA_ARGS, args)
@@ -59,7 +71,8 @@ class ProcessLauncherService : Service() {
          * 向服务器进程的 stdin 发送输入
          */
         @JvmStatic
-        fun sendInput(context: Context, input: String) {
+        fun sendInput(input: String) {
+            val context = RaLaunchApp.getAppContext()
             val intent = Intent(context, ProcessLauncherService::class.java).apply {
                 action = ACTION_SEND_INPUT
                 putExtra(EXTRA_STDIN_INPUT, input)
@@ -68,7 +81,8 @@ class ProcessLauncherService : Service() {
         }
 
         @JvmStatic
-        fun stop(context: Context) {
+        fun stop() {
+            val context = RaLaunchApp.getAppContext()
             context.stopService(Intent(context, ProcessLauncherService::class.java))
         }
     }
@@ -98,7 +112,7 @@ class ProcessLauncherService : Service() {
         val title = intent.getStringExtra(EXTRA_TITLE) ?: ""
         startForeground(
             NOTIFICATION_ID,
-            createNotification(getString(R.string.process_launcher_status_starting, title))
+            createNotification(Strings.processLauncher.statusStarting(title))
         )
 
         val assemblyPath = intent.getStringExtra(EXTRA_ASSEMBLY_PATH)
@@ -123,7 +137,7 @@ class ProcessLauncherService : Service() {
             {
                 try {
                     running = true
-                    updateNotification(getString(R.string.process_launcher_status_running, title))
+                    updateNotification(Strings.processLauncher.statusRunning(title))
                     doLaunch(assemblyPath, args, title, gameId)
                 } catch (e: Exception) {
                     Timber.e(e, "Launch error: ${e.message}")
@@ -142,12 +156,16 @@ class ProcessLauncherService : Service() {
             // 设置 stdin 管道：让 .NET Console.ReadLine() 可以读取我们写入的内容
             setupStdinPipe()
 
-            val patches = if (gameId != null) PatchModuleHandler.getApplicableAndEnabledPatches(gameId, Paths.get(assemblyPath)) else emptyList()
+            val executable = Paths.get(assemblyPath)
+            val patches = gameId?.let { PatchModuleHandler.getApplicableAndEnabledPatches(it, executable) }.orEmpty()
             Timber.i("Game: $gameId, Applicable patches: ${patches.size}")
-            GameLauncher.launchDotNetAssembly(assemblyPath, args ?: emptyArray(), patches)
+            val result = RuntimeLauncher.launch(
+                executable, args.orEmpty().toList(), environment = patchEnvironment(patches)
+            )
+            if (result.exitCode != 0) Timber.e("Process failed: ${result.error}")
+            result.exitCode
         } catch (e: Exception) {
             Timber.e(e, "Launch failed: ${e.message}")
-            Timber.e("Last Error Msg: ${GameLauncher.getLastErrorMessage()}")
             -1
         } finally {
             cleanupStdinPipe()
@@ -202,10 +220,10 @@ class ProcessLauncherService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                getString(R.string.process_launcher_channel_name),
+                Strings.processLauncher.channelName,
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = getString(R.string.process_launcher_channel_description)
+                description = Strings.processLauncher.channelDescription
             }
             getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
         }
@@ -213,7 +231,7 @@ class ProcessLauncherService : Service() {
 
     private fun createNotification(text: String): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.process_launcher_notification_title))
+            .setContentTitle(Strings.processLauncher.notificationTitle)
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_ral)
             .setPriority(NotificationCompat.PRIORITY_LOW)

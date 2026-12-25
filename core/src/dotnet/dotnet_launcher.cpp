@@ -150,7 +150,7 @@ int DotnetLauncher::hostfxr_launch(const std::string& assembly_path,
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_com_app_ralaunch_core_platform_runtime_dotnet_DotNetLauncher_getNativeDotNetLauncherHostfxrLastErrorMsg(JNIEnv *env,
+Java_com_app_ralaunch_utils_runtime_coreclr_CoreClrRuntime_getNativeDotNetLauncherHostfxrLastErrorMsg(JNIEnv *env,
                                                                                        jobject thiz) {
     std::string msg = get_last_error();
     return env->NewStringUTF(msg.c_str());
@@ -158,7 +158,7 @@ Java_com_app_ralaunch_core_platform_runtime_dotnet_DotNetLauncher_getNativeDotNe
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_app_ralaunch_core_platform_runtime_dotnet_DotNetLauncher_nativeDotNetLauncherHostfxrLaunch(JNIEnv *env,
+Java_com_app_ralaunch_utils_runtime_coreclr_CoreClrRuntime_nativeDotNetLauncherHostfxrLaunch(JNIEnv *env,
                                                                               jobject thiz,
                                                                               jstring assembly_path,
                                                                               jobjectArray args,

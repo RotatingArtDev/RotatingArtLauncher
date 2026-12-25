@@ -94,7 +94,7 @@ internal class LogExportHelper(
                     }
                     appendLine("  Mod Loader Enabled: ${game.modLoaderEnabled}")
                     appendLine("  Renderer Override: ${game.rendererOverride ?: "None"}")
-                    appendLine("  .NET Runtime Override: ${game.dotNetRuntimeVersionOverride ?: "None"}")
+                    appendLine("  Runtime: ${game.runtime.type.displayName}, Version Override: ${game.runtime.version ?: "None"}")
                     appendEnvVarSummary(game.gameEnvVars)
                 }
             }

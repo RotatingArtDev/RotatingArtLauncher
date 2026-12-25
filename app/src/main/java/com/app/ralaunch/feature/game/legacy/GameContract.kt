@@ -22,12 +22,6 @@ interface GameContract {
             exceptionMessage: String
         )
         
-        /** 获取字符串资源 */
-        fun getStringRes(resId: Int): String
-        
-        /** 获取字符串资源（带格式化参数） */
-        fun getStringRes(resId: Int, vararg args: Any): String
-        
         /** 在 UI 线程执行 */
         fun runOnMainThread(action: () -> Unit)
         
@@ -48,7 +42,7 @@ interface GameContract {
         /** 解绑 View */
         fun detach()
         
-        /** 启动 .NET 游戏 */
+        /** 启动游戏 */
         fun launchGame(): Int
         
         /** 处理游戏退出 */

@@ -1,12 +1,13 @@
 package com.app.ralaunch.utils
 
-import com.app.ralaunch.RaLaunchApp
 import com.app.ralaunch.core.model.GameItem
 import com.app.ralaunch.core.model.GameList
 import com.app.ralaunch.core.platform.AppConstants
 import com.app.ralaunch.feature.game.ui.legacy.GameActivity
 import com.app.ralaunch.jsonconfig.GameListFlowJsonConfigGenerated
 import com.app.ralaunch.models.snapshoter.snapshot
+import com.app.ralaunch.utils.launch.GameLaunchRequest
+import com.app.ralaunch.utils.runtime.RuntimeSelection
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,7 @@ import kotlin.io.path.isRegularFile
 /**
  * 游戏管理单例；应用启动时经 [initialize] 固定受管理目录，进程内共享同一份状态。
  *
- * 直接管理 game_list.json / <id>/game_info.json，兼容已有数据，无需迁移。
+ * 直接管理 game_list.json / <id>/game_info.json。
  * 配置读写经 FlowJsonConfig：索引固定路径；各游戏信息以显式文件参数读写。
  * 外部目录添加时复制到受管理目录；移除总是删除游戏目录并注销登记。
  * 平台启动直接调用 GameActivity.launch，不经过容器或回调注入。调用方负责
@@ -43,6 +44,7 @@ import kotlin.io.path.isRegularFile
  *     rendererOverride = "native"
  * }
  * GameManager.launch(game.id).apply {
+ *     runtime = RuntimeSelection(RuntimeType.CORECLR, "10.0.4")
  *     renderer = null // 仅本次跟随全局设置，不修改磁盘
  *     arguments = listOf("--example")
  * }.start()
@@ -181,42 +183,29 @@ object GameManager {
 
     class Launch internal constructor(private val game: GameItem) {
         var renderer: String? = game.rendererOverride
-        var runtimeVersion: String? = game.dotNetRuntimeVersionOverride
+        var runtime: RuntimeSelection = game.runtime
         var environment: Map<String, String?> = game.gameEnvVars.toMap()
         var arguments: List<String> = emptyList()
 
-        suspend fun start() {
+        internal fun request(): GameLaunchRequest {
             require(get(game.id) != null) { "Game is no longer registered: ${game.id}" }
-            val effectiveGame = game.copy(
-                rendererOverride = renderer,
-                dotNetRuntimeVersionOverride = runtimeVersion,
-                gameEnvVars = environment.toMap()
+            val executable = resolveFile(directory(game.id), game.gameExePathRelative)
+            return GameLaunchRequest(
+                executable = executable.toString(),
+                gameId = game.gameId,
+                arguments = arguments.toList(),
+                runtime = runtime,
+                renderer = renderer,
+                environment = environment.toMap()
             )
-            val root = directory(game.id)
-            val executable = resolveFile(root, effectiveGame.gameExePathRelative)
-            execute(LaunchRequest(effectiveGame, root, executable, arguments.toList()))
         }
-    }
 
-    /** 绝对路径已解析，无需管理器反向引用或 Koin 即可执行。 */
-    data class LaunchRequest(
-        val game: GameItem,
-        val directory: Path,
-        val executable: Path,
-        val arguments: List<String>
-    )
-
-    /** 平台启动入口：直接调用 GameActivity，无容器查找；路径均已解析为绝对路径。 */
-    private suspend fun execute(request: LaunchRequest) = withContext(Dispatchers.Main) {
-        GameActivity.launch(
-            context = RaLaunchApp.getAppContext(),
-            gameExePath = request.executable.toString(),
-            gameArgs = request.arguments.toTypedArray(),
-            gameId = request.game.gameId,
-            gameRendererOverride = request.game.rendererOverride,
-            gameEnvVars = request.game.gameEnvVars,
-            gameRuntimeVersionOverride = request.game.dotNetRuntimeVersionOverride
-        )
+        suspend fun start() {
+            val request = request()
+            withContext(Dispatchers.Main) {
+                GameActivity.launch(request)
+            }
+        }
     }
 
     private fun loadGames(): List<GameItem> {

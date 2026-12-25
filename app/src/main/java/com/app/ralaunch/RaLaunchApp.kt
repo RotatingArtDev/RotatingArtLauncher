@@ -13,15 +13,16 @@ import com.app.ralaunch.core.common.util.DensityAdapter
 import com.app.ralaunch.core.common.util.LocaleManager
 import com.app.ralaunch.core.di.KoinInitializer
 import com.app.ralaunch.core.di.service.StoragePathsProviderServiceV1
+import com.app.ralaunch.utils.runtime.RuntimeManager
 import timber.log.Timber
 import com.app.ralaunch.core.model.ThemeMode
 import com.app.ralaunch.utils.AppLogger
 import com.app.ralaunch.utils.VibrationManager
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
+import com.app.ralaunch.utils.RendererManager
 import com.app.ralaunch.utils.controls.ControlPackManager
 import com.app.ralaunch.utils.modules.PatchModuleHandler
-import com.app.ralaunch.utils.RuntimeManager
 import com.kyant.fishnet.Fishnet
 import org.koin.android.ext.android.inject
 import org.koin.core.component.KoinComponent
@@ -76,7 +77,8 @@ class RaLaunchApp : Application(), KoinComponent {
         VibrationManager.initialize(this)
 
         // 5. 初始化运行时管理器（runtimes 目录固定后才能被各组件直接使用）
-        RuntimeManager.initialize(this.filesDir)
+        RuntimeManager.initialize()
+        RendererManager.initialize()
 
         // 6. 初始化游戏管理器（games 目录固定后才能被各组件直接使用）
         GameManager.initialize(Path(StoragePathsProviderServiceV1(this).gamesDirPathFull()))

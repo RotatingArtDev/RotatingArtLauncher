@@ -51,7 +51,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,7 +65,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import coil.compose.AsyncImage
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.core.error.ErrorHandler
 import com.app.ralaunch.core.common.MessageHelper
 import com.app.ralaunch.core.config.AppConfig
@@ -240,7 +239,7 @@ class MainActivityCompose : BaseActivity() {
         runCatching {
             startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         }.onFailure {
-            MessageHelper.showToast(this, getString(R.string.settings_cannot_open_url))
+            MessageHelper.showToast(this, Strings.settings.cannotOpenUrl)
         }
     }
 
@@ -261,7 +260,7 @@ class MainActivityCompose : BaseActivity() {
     ) {
         val downloadManager = getSystemService(DownloadManager::class.java)
         if (downloadManager == null) {
-            MessageHelper.showToast(this, getString(R.string.main_update_download_service_unavailable))
+            MessageHelper.showToast(this, Strings.update.downloadServiceUnavailable)
             if (fallbackUrl.isNotBlank()) openExternalUrl(fallbackUrl)
             return
         }
@@ -269,7 +268,7 @@ class MainActivityCompose : BaseActivity() {
         val fileName = "RotatingartLauncher-${latestVersion.trim().removePrefix("v")}.apk"
         val targetDir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
         if (targetDir == null) {
-            MessageHelper.showToast(this, getString(R.string.main_update_download_dir_unavailable))
+            MessageHelper.showToast(this, Strings.update.downloadDirUnavailable)
             if (fallbackUrl.isNotBlank()) openExternalUrl(fallbackUrl)
             return
         }
@@ -291,7 +290,7 @@ class MainActivityCompose : BaseActivity() {
                     totalBytes = targetFile.length(),
                     downloadedApkUri = existingApkUri
                 )
-                MessageHelper.showInfo(this, getString(R.string.main_update_download_detected_existing_apk))
+                MessageHelper.showInfo(this, Strings.update.downloadDetectedExistingApk)
                 return
             }
         }
@@ -300,8 +299,8 @@ class MainActivityCompose : BaseActivity() {
         }
 
         val request = DownloadManager.Request(downloadUrl.toUri()).apply {
-            setTitle(getString(R.string.main_update_notification_title))
-            setDescription(getString(R.string.main_update_notification_downloading_version, latestVersion))
+            setTitle(Strings.update.notificationTitle)
+            setDescription(Strings.update.notificationDownloadingVersion(latestVersion))
             setMimeType("application/vnd.android.package-archive")
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             setAllowedOverRoaming(true)
@@ -322,10 +321,10 @@ class MainActivityCompose : BaseActivity() {
                 status = UpdateDownloadStatus.STARTING
             )
             startUpdateDownloadProgressPolling(activeUpdateDownloadId)
-            MessageHelper.showToast(this, getString(R.string.main_update_download_started))
+            MessageHelper.showToast(this, Strings.update.downloadStarted)
         }.onFailure { error ->
-            val errorReason = error.message ?: getString(R.string.common_unknown_error)
-            val errorMessage = getString(R.string.main_update_download_start_failed, errorReason)
+            val errorReason = error.message ?: Strings.unknownError
+            val errorMessage = Strings.update.downloadStartFailed(errorReason)
             updateDownloadUiState = UpdateDownloadUiState(
                 version = latestVersion,
                 status = UpdateDownloadStatus.FAILED,
@@ -354,17 +353,17 @@ class MainActivityCompose : BaseActivity() {
                     val downloadedUri = downloadManager.getUriForDownloadedFile(downloadId)
                     if (downloadedUri == null) {
                         val version = updateDownloadUiState?.version
-                            ?: getString(R.string.main_update_latest_version_label)
+                            ?: Strings.update.latestVersionLabel
                         updateDownloadUiState = UpdateDownloadUiState(
                             version = version,
                             status = UpdateDownloadStatus.FAILED,
-                            errorMessage = getString(R.string.main_update_download_completed_apk_unreadable)
+                            errorMessage = Strings.update.downloadCompletedApkUnreadable
                         )
-                        MessageHelper.showToast(this, getString(R.string.main_update_download_completed_apk_unreadable))
+                        MessageHelper.showToast(this, Strings.update.downloadCompletedApkUnreadable)
                         return
                     }
                     val version = updateDownloadUiState?.version
-                        ?: getString(R.string.main_update_latest_version_label)
+                        ?: Strings.update.latestVersionLabel
                     updateDownloadUiState = UpdateDownloadUiState(
                         version = version,
                         status = UpdateDownloadStatus.COMPLETED,
@@ -373,13 +372,13 @@ class MainActivityCompose : BaseActivity() {
                         totalBytes = totalBytes,
                         downloadedApkUri = downloadedUri
                     )
-                    MessageHelper.showSuccess(this, getString(R.string.main_update_status_completed))
+                    MessageHelper.showSuccess(this, Strings.update.statusCompleted)
                 }
                 DownloadManager.STATUS_FAILED -> {
                     val reason = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
                     val version = updateDownloadUiState?.version
-                        ?: getString(R.string.main_update_latest_version_label)
-                    val errorMessage = getString(R.string.main_update_download_failed_with_code, reason)
+                        ?: Strings.update.latestVersionLabel
+                    val errorMessage = Strings.update.downloadFailedWithCode(reason)
                     updateDownloadUiState = UpdateDownloadUiState(
                         version = version,
                         status = UpdateDownloadStatus.FAILED,
@@ -399,7 +398,7 @@ class MainActivityCompose : BaseActivity() {
                 val snapshot = queryUpdateDownloadSnapshot(downloadId) ?: break
                 val progress = snapshot.progressPercent()
                 val version = updateDownloadUiState?.version
-                    ?: getString(R.string.main_update_latest_version_label)
+                    ?: Strings.update.latestVersionLabel
                 when (snapshot.status) {
                     DownloadManager.STATUS_PENDING,
                     DownloadManager.STATUS_PAUSED,
@@ -419,8 +418,7 @@ class MainActivityCompose : BaseActivity() {
                             progress = progress,
                             downloadedBytes = snapshot.bytesSoFar,
                             totalBytes = snapshot.totalBytes,
-                            errorMessage = getString(
-                                R.string.main_update_download_failed_with_code,
+                            errorMessage = Strings.update.downloadFailedWithCode(
                                 snapshot.reason
                             )
                         )
@@ -482,7 +480,7 @@ class MainActivityCompose : BaseActivity() {
         if (!packageManager.canRequestPackageInstalls()) {
             pendingInstallApkUri = apkUri
             waitingUnknownSourcePermission = true
-            MessageHelper.showToast(this, getString(R.string.main_update_require_unknown_source_permission))
+            MessageHelper.showToast(this, Strings.update.requireUnknownSourcePermission)
             val permissionIntent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                 "package:$packageName".toUri()
@@ -502,10 +500,10 @@ class MainActivityCompose : BaseActivity() {
             waitingUnknownSourcePermission = false
             updateDownloadUiState = null
         }.onFailure { error ->
-            val errorReason = error.message ?: getString(R.string.common_unknown_error)
+            val errorReason = error.message ?: Strings.unknownError
             MessageHelper.showToast(
                 this,
-                getString(R.string.main_update_install_launch_failed, errorReason)
+                Strings.update.installLaunchFailed(errorReason)
             )
         }
     }
@@ -582,7 +580,7 @@ class MainActivityCompose : BaseActivity() {
     ) {
         val installerActions = rememberInstallerRouteActions()
         val hazeState = remember { HazeState() }
-        val gameRendererOptions = remember { buildRendererOptions() }
+        val gameRendererOptions = buildRendererOptions()
         val bgType by AppThemeState.backgroundType.collectAsState()
         val bgOpacity by AppThemeState.backgroundOpacity.collectAsState()
         val videoSpeed by AppThemeState.videoPlaybackSpeed.collectAsState()
@@ -719,7 +717,7 @@ class MainActivityCompose : BaseActivity() {
                                     onSave = { onEvent(MainUiEvent.GameEdited(it)) }
                                 )
                             } else {
-                                PlaceholderScreen(stringResource(R.string.main_game_not_found, targetScreen.storageId))
+                                PlaceholderScreen(Strings.main.gameNotFound(targetScreen.storageId))
                             }
                         }
                         is Screen.LogViewer -> {
@@ -799,25 +797,25 @@ private fun MissingPermissionComposeDialog(
         shape = RoundedCornerShape(20.dp),
         title = {
             Text(
-                text = stringResource(R.string.main_permission_required_title),
+                text = Strings.main.permissionRequiredTitle,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
         },
         text = {
             Text(
-                text = stringResource(R.string.main_permission_required_message),
+                text = Strings.main.permissionRequiredMessage,
                 style = MaterialTheme.typography.bodyLarge
             )
         },
         confirmButton = {
             Button(onClick = onGrantPermission) {
-                Text(stringResource(R.string.permission_grant))
+                Text(Strings.permissionGrant)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
+                Text(Strings.cancel)
             }
         }
     )
@@ -841,7 +839,7 @@ private fun DeleteGameComposeDialog(
         shape = RoundedCornerShape(20.dp),
         title = {
             Text(
-                text = stringResource(R.string.delete_game_title),
+                text = Strings.deleteGameTitle,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -859,19 +857,19 @@ private fun DeleteGameComposeDialog(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = stringResource(R.string.main_deleting_game_files),
+                        text = Strings.main.deletingGameFiles,
                         style = MaterialTheme.typography.bodyLarge
                     )
                 }
             } else {
                 Column {
                     Text(
-                        text = stringResource(R.string.main_delete_game_confirm_message, gameName),
+                        text = Strings.main.deleteGameConfirmMessage(gameName),
                         style = MaterialTheme.typography.bodyLarge
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = stringResource(R.string.main_delete_game_irreversible),
+                        text = Strings.main.deleteGameIrreversible,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
                     )
@@ -886,7 +884,7 @@ private fun DeleteGameComposeDialog(
                         containerColor = MaterialTheme.colorScheme.error
                     )
                 ) {
-                    Text(stringResource(R.string.delete_confirm))
+                    Text(Strings.deleteConfirm)
                 }
             }
         },
@@ -895,7 +893,7 @@ private fun DeleteGameComposeDialog(
         } else {
             {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.cancel))
+                    Text(Strings.cancel)
                 }
             }
         }
@@ -921,7 +919,7 @@ private fun AppUpdateComposeDialog(
         shape = RoundedCornerShape(20.dp),
         title = {
             Text(
-                text = stringResource(R.string.main_update_dialog_title),
+                text = Strings.update.dialogTitle,
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -931,15 +929,13 @@ private fun AppUpdateComposeDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = stringResource(
-                        R.string.main_update_current_version,
+                    text = Strings.update.currentVersion(
                         update.currentVersion
                     ),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
-                    text = stringResource(
-                        R.string.main_update_latest_version,
+                    text = Strings.update.latestVersion(
                         update.latestVersion
                     ),
                     style = MaterialTheme.typography.bodyMedium,
@@ -967,7 +963,7 @@ private fun AppUpdateComposeDialog(
                 }
                 if (update.cloudDownloadUrl.isNotBlank()) {
                     OutlinedButton(onClick = onCloudDownload) {
-                        Text(stringResource(R.string.main_update_action_download_cloud))
+                        Text(Strings.update.actionDownloadCloud)
                     }
                 }
             }
@@ -976,18 +972,18 @@ private fun AppUpdateComposeDialog(
             Button(onClick = onConfirm) {
                 Text(
                     if (update.githubDownloadUrl.isNotBlank()) {
-                        stringResource(R.string.main_update_action_download_github)
+                        Strings.update.actionDownloadGithub
                     } else if (update.downloadUrl.isBlank()) {
-                        stringResource(R.string.main_update_action_open_release)
+                        Strings.update.actionOpenRelease
                     } else {
-                        stringResource(R.string.main_update_action_download)
+                        Strings.update.actionDownload
                     }
                 )
             }
         },
         dismissButton = {
             TextButton(onClick = onIgnore) {
-                Text(stringResource(R.string.main_update_action_ignore_version))
+                Text(Strings.update.actionIgnoreVersion)
             }
         }
     )
@@ -1001,24 +997,22 @@ private fun UpdateDownloadComposeDialog(
     onRetry: () -> Unit
 ) {
     val title = when (state.status) {
-        UpdateDownloadStatus.STARTING -> stringResource(R.string.main_update_status_starting)
-        UpdateDownloadStatus.DOWNLOADING -> stringResource(R.string.main_update_status_downloading)
-        UpdateDownloadStatus.COMPLETED -> stringResource(R.string.main_update_status_completed)
-        UpdateDownloadStatus.FAILED -> stringResource(R.string.main_update_status_failed)
+        UpdateDownloadStatus.STARTING -> Strings.update.statusStarting
+        UpdateDownloadStatus.DOWNLOADING -> Strings.update.statusDownloading
+        UpdateDownloadStatus.COMPLETED -> Strings.update.statusCompleted
+        UpdateDownloadStatus.FAILED -> Strings.update.statusFailed
     }
     val canDismiss = state.status == UpdateDownloadStatus.COMPLETED ||
         state.status == UpdateDownloadStatus.FAILED
     val progressFraction = (state.progress.coerceIn(0, 100) / 100f)
     val progressText = if (state.totalBytes > 0) {
-        stringResource(
-            R.string.main_update_progress_with_total,
+        Strings.update.progressWithTotal(
             state.progress,
             state.downloadedBytes.toReadableSize(),
             state.totalBytes.toReadableSize()
         )
     } else {
-        stringResource(
-            R.string.main_update_progress_without_total,
+        Strings.update.progressWithoutTotal(
             state.progress,
             state.downloadedBytes.toReadableSize()
         )
@@ -1040,7 +1034,7 @@ private fun UpdateDownloadComposeDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = stringResource(R.string.main_update_target_version, state.version),
+                    text = Strings.update.targetVersion(state.version),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1051,7 +1045,7 @@ private fun UpdateDownloadComposeDialog(
                         trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                     Text(
-                        text = stringResource(R.string.main_update_connecting_service),
+                        text = Strings.update.connectingService,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1075,13 +1069,13 @@ private fun UpdateDownloadComposeDialog(
                 if (state.status == UpdateDownloadStatus.COMPLETED) {
                     AssistChip(
                         onClick = onInstall,
-                        label = { Text(stringResource(R.string.main_update_ready_to_install)) }
+                        label = { Text(Strings.update.readyToInstall) }
                     )
                 }
 
                 if (state.status == UpdateDownloadStatus.FAILED) {
                     Text(
-                        text = state.errorMessage ?: stringResource(R.string.main_update_download_unknown_error),
+                        text = state.errorMessage ?: Strings.update.downloadUnknownError,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error
                     )
@@ -1091,10 +1085,10 @@ private fun UpdateDownloadComposeDialog(
         confirmButton = {
             when (state.status) {
                 UpdateDownloadStatus.COMPLETED -> {
-                    Button(onClick = onInstall) { Text(stringResource(R.string.main_update_install_now)) }
+                    Button(onClick = onInstall) { Text(Strings.update.installNow) }
                 }
                 UpdateDownloadStatus.FAILED -> {
-                    Button(onClick = onRetry) { Text(stringResource(R.string.main_update_action_retry_download)) }
+                    Button(onClick = onRetry) { Text(Strings.update.actionRetryDownload) }
                 }
                 else -> {}
             }
@@ -1102,24 +1096,23 @@ private fun UpdateDownloadComposeDialog(
         dismissButton = {
             if (canDismiss) {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.close))
+                    Text(Strings.close)
                 }
             }
         }
     )
 }
 
-@Composable
 private fun Long.toReadableSize(): String {
-    if (this <= 0) return stringResource(R.string.main_update_size_zero_bytes)
+    if (this <= 0) return Strings.update.sizeZeroBytes
     val kb = 1024.0
     val mb = kb * 1024
     val gb = mb * 1024
     return when {
-        this >= gb -> stringResource(R.string.main_update_size_gb, this / gb)
-        this >= mb -> stringResource(R.string.main_update_size_mb, this / mb)
-        this >= kb -> stringResource(R.string.main_update_size_kb, this / kb)
-        else -> stringResource(R.string.main_update_size_bytes, this)
+        this >= gb -> Strings.update.sizeGb("%.2f".format(this / gb))
+        this >= mb -> Strings.update.sizeMb("%.1f".format(this / mb))
+        this >= kb -> Strings.update.sizeKb("%.1f".format(this / kb))
+        else -> Strings.update.sizeBytes(this)
     }
 }
 

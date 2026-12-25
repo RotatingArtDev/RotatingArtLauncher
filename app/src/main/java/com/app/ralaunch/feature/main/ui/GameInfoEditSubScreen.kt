@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
@@ -32,16 +33,17 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.app.ralaunch.R
-import com.app.ralaunch.core.ui.dialog.DotNetRuntimeOption
-import com.app.ralaunch.core.ui.dialog.DotNetRuntimeSelectDialog
+import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.core.ui.dialog.RuntimeSelectDialog
 import com.app.ralaunch.core.ui.dialog.RendererOption
 import com.app.ralaunch.core.ui.dialog.RendererSelectDialog
 import com.app.ralaunch.core.model.GameItemUi
 import com.app.ralaunch.feature.main.vm.GameInfoEditViewModel
+import com.app.ralaunch.utils.runtime.RuntimeManager
+import com.app.ralaunch.utils.runtime.RuntimeSelection
+import com.app.ralaunch.utils.runtime.RuntimeType
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -64,45 +66,30 @@ fun GameInfoEditSubScreen(
     }
     var editedRendererOverride by remember(game.id, rendererOptions) { mutableStateOf(initialRendererOverride) }
     var showRendererDialog by remember { mutableStateOf(false) }
-    var editedDotNetRuntimeVersionOverride by remember(game.id) {
-        mutableStateOf(game.dotNetRuntimeVersionOverride?.trim()?.takeIf { it.isNotEmpty() })
-    }
-    var showDotNetRuntimeDialog by remember { mutableStateOf(false) }
+    var runtime by remember(game.id) { mutableStateOf(game.runtime) }
+    var showRuntimeDialog by remember { mutableStateOf(false) }
 
     val rendererDisplayName = remember(editedRendererOverride, rendererOptions) {
         editedRendererOverride?.let { rendererId ->
             rendererOptions.firstOrNull { it.renderer == rendererId }?.name ?: rendererId
         } ?: ""
     }
-    val installedDotNetRuntimeVersions = runtimeState.installedDotNetRuntimeVersions
-    val globalDotNetRuntimeVersion = runtimeState.globalDotNetRuntimeVersion
-    val dotNetRuntimeOptions = remember(installedDotNetRuntimeVersions) {
-        installedDotNetRuntimeVersions.map { version ->
-            DotNetRuntimeOption(version = version)
-        }
-    }
-    val effectiveDotNetRuntimeVersion = remember(
-        editedDotNetRuntimeVersionOverride,
-        installedDotNetRuntimeVersions,
-        globalDotNetRuntimeVersion
-    ) {
-        editedDotNetRuntimeVersionOverride
-            ?.takeIf { it in installedDotNetRuntimeVersions }
-            ?: globalDotNetRuntimeVersion
-    }
-    val dotNetRuntimeDisplayName = editedDotNetRuntimeVersionOverride
-        ?: stringResource(R.string.runtime_follow_global_settings)
+    val versions = runtimeState[runtime.type].orEmpty()
+    val effectiveVersion = RuntimeManager.resolveVersion(
+        versions, RuntimeManager.getSelectedRuntimeVersion(runtime.type), runtime.version
+    )
+    val runtimeDisplayName = runtime.version ?: Strings.followGlobalSettings
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.main_edit_game_info)) },
+                title = { Text(Strings.main.editGameInfo) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.back)
+                            contentDescription = Strings.back
                         )
                     }
                 }
@@ -118,7 +105,7 @@ fun GameInfoEditSubScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = stringResource(R.string.main_edit_display_info),
+                text = Strings.main.editDisplayInfo,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -126,7 +113,7 @@ fun GameInfoEditSubScreen(
             OutlinedTextField(
                 value = editedName,
                 onValueChange = { editedName = it },
-                label = { Text(stringResource(R.string.game_name)) },
+                label = { Text(Strings.game.name) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -134,7 +121,7 @@ fun GameInfoEditSubScreen(
             OutlinedTextField(
                 value = editedDescription,
                 onValueChange = { editedDescription = it },
-                label = { Text(stringResource(R.string.game_description)) },
+                label = { Text(Strings.game.description) },
                 minLines = 4,
                 maxLines = 8,
                 modifier = Modifier.fillMaxWidth()
@@ -143,17 +130,17 @@ fun GameInfoEditSubScreen(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = stringResource(R.string.main_renderer_optional),
+                text = Strings.main.rendererOptional,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
 
             OutlinedTextField(
                 value = rendererDisplayName.ifEmpty {
-                    stringResource(R.string.renderer_follow_global_settings)
+                    Strings.followGlobalSettings
                 },
                 onValueChange = {},
-                label = { Text(stringResource(R.string.main_renderer_override)) },
+                label = { Text(Strings.main.rendererOverride) },
                 readOnly = true,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
@@ -167,36 +154,47 @@ fun GameInfoEditSubScreen(
                     onClick = { editedRendererOverride = null },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(R.string.renderer_follow_global))
+                    Text(Strings.followGlobal)
                 }
 
                 Button(
                     onClick = { showRendererDialog = true },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(R.string.renderer_select))
+                    Text(Strings.settings.renderer.select)
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = stringResource(R.string.main_dotnet_runtime_optional),
+                text = Strings.main.runtimeOptional,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
 
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                RuntimeType.entries.forEach { type ->
+                    FilterChip(
+                        selected = runtime.type == type,
+                        enabled = type in RuntimeManager.supportedTypes,
+                        onClick = { if (type != runtime.type) runtime = RuntimeSelection(type) },
+                        label = { Text(type.displayName) }
+                    )
+                }
+            }
+
             OutlinedTextField(
-                value = dotNetRuntimeDisplayName,
+                value = runtimeDisplayName,
                 onValueChange = {},
-                label = { Text(stringResource(R.string.main_dotnet_runtime_override)) },
+                label = { Text(Strings.main.runtimeOverride) },
                 readOnly = true,
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
             Text(
-                text = "${stringResource(R.string.runtime_current_version)}: ${effectiveDotNetRuntimeVersion ?: stringResource(R.string.runtime_not_installed)}",
+                text = "${Strings.runtime.currentVersion}: ${effectiveVersion ?: Strings.runtime.notInstalled}",
                 style = MaterialTheme.typography.bodySmall,
                 color = LocalContentColor.current.copy(alpha = 0.7f)
             )
@@ -206,18 +204,18 @@ fun GameInfoEditSubScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedButton(
-                    onClick = { editedDotNetRuntimeVersionOverride = null },
+                    onClick = { runtime = RuntimeSelection(runtime.type) },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(R.string.runtime_follow_global))
+                    Text(Strings.followGlobal)
                 }
 
                 Button(
-                    onClick = { showDotNetRuntimeDialog = true },
-                    enabled = dotNetRuntimeOptions.isNotEmpty(),
+                    onClick = { showRuntimeDialog = true },
+                    enabled = versions.isNotEmpty(),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(R.string.runtime_select_version))
+                    Text(Strings.runtime.selectVersion)
                 }
             }
 
@@ -228,7 +226,7 @@ fun GameInfoEditSubScreen(
                 horizontalArrangement = Arrangement.End
             ) {
                 TextButton(onClick = onBack) {
-                    Text(stringResource(R.string.cancel))
+                    Text(Strings.cancel)
                 }
                 Button(
                     onClick = {
@@ -236,7 +234,7 @@ fun GameInfoEditSubScreen(
                             displayedName = editedName.trim(),
                             displayedDescription = editedDescription.trim().ifEmpty { null },
                             rendererOverride = editedRendererOverride,
-                            dotNetRuntimeVersionOverride = editedDotNetRuntimeVersionOverride
+                            runtime = runtime
                         )
                         onSave(updated)
                         onBack()
@@ -244,7 +242,7 @@ fun GameInfoEditSubScreen(
                     enabled = editedName.trim().isNotEmpty(),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
                 ) {
-                    Text(stringResource(R.string.control_edit_save))
+                    Text(Strings.save)
                 }
             }
         }
@@ -261,14 +259,14 @@ fun GameInfoEditSubScreen(
         )
     }
 
-    if (showDotNetRuntimeDialog) {
-        DotNetRuntimeSelectDialog(
-            currentRuntimeVersion = editedDotNetRuntimeVersionOverride,
-            runtimes = dotNetRuntimeOptions,
+    if (showRuntimeDialog) {
+        RuntimeSelectDialog(
+            currentRuntimeVersion = runtime.version,
+            versions = versions,
             onSelect = { version ->
-                editedDotNetRuntimeVersionOverride = version
+                runtime = runtime.copy(version = version)
             },
-            onDismiss = { showDotNetRuntimeDialog = false }
+            onDismiss = { showRuntimeDialog = false }
         )
     }
 }

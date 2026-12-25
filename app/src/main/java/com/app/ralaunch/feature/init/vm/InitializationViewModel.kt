@@ -4,14 +4,15 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.utils.extractor.AssetExtractor
 import com.app.ralaunch.core.platform.AppConstants
 import com.app.ralaunch.feature.init.model.ComponentState
 import com.app.ralaunch.feature.init.model.InitStep
 import com.app.ralaunch.feature.init.model.InitUiState
-import com.app.ralaunch.utils.RuntimeManager
+import com.app.ralaunch.utils.runtime.RuntimeManager
+import com.app.ralaunch.utils.runtime.RuntimeType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,7 +47,7 @@ class InitializationViewModel(
     val appVersionName: String = runCatching {
         @Suppress("DEPRECATION")
         appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName.orEmpty()
-    }.getOrDefault("").ifBlank { "Unknown" }
+    }.getOrDefault("").ifBlank { Strings.crash.unknown }
 
     init {
         _uiState.value = InitUiState(
@@ -58,7 +59,7 @@ class InitializationViewModel(
             components = listOf(
                 ComponentState(
                     name = "dotnet",
-                    description = appContext.getString(R.string.init_component_dotnet_desc),
+                    description = Strings.initialization.componentDotnetDesc,
                     fileName = "dotnet.tar.xz",
                     needsExtraction = true
                 )
@@ -90,7 +91,7 @@ class InitializationViewModel(
         _uiState.update {
             it.copy(
                 isExtracting = true,
-                statusMessage = appContext.getString(R.string.init_preparing_file),
+                statusMessage = Strings.initialization.preparingFile,
                 error = null,
                 step = InitStep.EXTRACTION
             )
@@ -105,14 +106,14 @@ class InitializationViewModel(
                         isExtracting = false,
                         isComplete = true,
                         overallProgress = 100,
-                        statusMessage = appContext.getString(R.string.init_complete)
+                        statusMessage = Strings.initialization.complete
                     )
                 }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isExtracting = false,
-                        error = e.message ?: appContext.getString(R.string.error_message_default)
+                        error = e.message ?: Strings.defaultError
                     )
                 }
             }
@@ -131,18 +132,18 @@ class InitializationViewModel(
     private suspend fun extractAll(components: List<ComponentState>) {
         components.forEachIndexed { index, component ->
             if (!component.needsExtraction) {
-                updateComponent(index, 100, true, appContext.getString(R.string.init_no_extraction_needed))
+                updateComponent(index, 100, true, Strings.initialization.noExtractionNeeded)
                 return@forEachIndexed
             }
 
-            updateComponent(index, 10, false, appContext.getString(R.string.init_preparing_file))
+            updateComponent(index, 10, false, Strings.initialization.preparingFile)
 
             val tempFile = File(appContext.cacheDir, "temp_${component.fileName}")
             AssetExtractor.copyAssetToFile(appContext, component.fileName, tempFile.toPath())
 
-            updateComponent(index, 30, false, appContext.getString(R.string.init_extracting))
+            updateComponent(index, 30, false, Strings.initialization.extracting)
 
-            val runtimeType = RuntimeManager.RuntimeType.fromDirName(component.name)
+            val runtimeType = RuntimeType.fromDirName(component.name)
                 ?: error("Unsupported runtime component: ${component.name}")
             val stagingRootDir = Path(appContext.cacheDir.absolutePath, "runtime-staging")
             val stagingDir = stagingRootDir.resolve(component.name)
@@ -164,7 +165,7 @@ class InitializationViewModel(
                             index,
                             40 + minOf(files / 10, 50),
                             false,
-                            appContext.getString(R.string.init_extracting_files, files)
+                            Strings.initialization.extractingFiles(files)
                         )
                     }
                 }
@@ -174,10 +175,8 @@ class InitializationViewModel(
                 is ArchiveExtractor.Result.Failure -> throw result.cause
             }
 
-            val runtimeVersion = when (runtimeType) {
-                RuntimeManager.RuntimeType.DOTNET -> RuntimeManager.detectDotNetRuntimeVersion(stagingDir)
-                RuntimeManager.RuntimeType.BOX64 -> throw IllegalStateException("Box64 archive extraction is not configured")
-            } ?: throw IllegalStateException("Failed to detect runtime version for ${component.name}")
+            val runtimeVersion = RuntimeManager.detectVersion(runtimeType, stagingDir)
+                ?: throw IllegalStateException(Strings.initialization.versionMissing(component.name))
 
             val installDir = RuntimeManager.getRuntimeInstallPath(runtimeType, runtimeVersion)
             val runtimeTypeDir = RuntimeManager.getRuntimeTypeRootPath(runtimeType)
@@ -189,7 +188,7 @@ class InitializationViewModel(
             RuntimeManager.setSelectedRuntimeVersion(runtimeType, runtimeVersion)
 
             tempFile.delete()
-            updateComponent(index, 100, true, appContext.getString(R.string.init_complete))
+            updateComponent(index, 100, true, Strings.initialization.complete)
         }
     }
 

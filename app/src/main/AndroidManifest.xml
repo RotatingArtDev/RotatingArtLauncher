@@ -91,7 +91,7 @@
             android:windowSoftInputMode="adjustPan" /> <!-- 添加 GameActivity 声明 -->
         <activity
             android:name=".feature.game.ui.legacy.GameActivity"
-            android:exported="true"
+            android:exported="false"
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:screenOrientation="sensorLandscape"
             android:theme="@style/GameTheme"

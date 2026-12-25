@@ -1,11 +1,14 @@
 package com.app.ralaunch.utils
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import android.content.Context
 import android.content.SharedPreferences
 import com.app.ralaunch.MainActivity
 import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.utils.extractor.AssetExtractor
 import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.utils.runtime.RuntimeManager
+import com.app.ralaunch.utils.runtime.RuntimeType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -124,7 +127,7 @@ object AssetsManager {
                 isExtracting = false,
                 isComplete = false,
                 overallProgress = 0,
-                statusMessage = "Ready",
+                statusMessage = Strings.initialization.ready,
                 errorMessage = null,
                 isCancelled = false
             )
@@ -144,7 +147,7 @@ object AssetsManager {
 
         // Check permissions
         if (!MainActivity.hasStoragePermission) {
-            _state.update { it.copy(errorMessage = "Manage external storage permission required") }
+            _state.update { it.copy(errorMessage = Strings.initialization.storageRequired) }
             return
         }
 
@@ -153,7 +156,7 @@ object AssetsManager {
             current.copy(
                 components = getInitialComponents(),
                 overallProgress = 0,
-                statusMessage = "Starting installation...",
+                statusMessage = Strings.installer.starting,
                 errorMessage = null,
                 isCancelled = false,
                 isExtracting = true,
@@ -179,7 +182,7 @@ object AssetsManager {
         _state.update {
             it.copy(
                 isExtracting = false,
-                statusMessage = "Installation cancelled"
+                statusMessage = Strings.installer.cancelled
             )
         }
     }
@@ -198,7 +201,7 @@ object AssetsManager {
                 overallProgress = 0,
                 isComplete = false,
                 isExtracting = false,
-                statusMessage = "Reset, ready to reinstall",
+                statusMessage = Strings.initialization.reset,
                 errorMessage = null,
                 isCancelled = false
             )
@@ -217,7 +220,7 @@ object AssetsManager {
         try {
             // Check permissions again
             if (!MainActivity.hasStoragePermission) {
-                throw SecurityException("Manage external storage permission required")
+                throw SecurityException(Strings.initialization.storageRequired)
             }
 
             val components = _state.value.components
@@ -229,11 +232,11 @@ object AssetsManager {
                 }
 
                 if (!component.needsExtraction) {
-                    updateComponent(index, 100, true, "No extraction needed")
+                    updateComponent(index, 100, true, Strings.initialization.noExtractionNeeded)
                     return@forEachIndexed
                 }
 
-                updateComponent(index, 10, false, "Preparing file...")
+                updateComponent(index, 10, false, Strings.initialization.preparingFile)
 
                 val tempFile = File(context.cacheDir, "temp_${component.fileName}")
                 AssetExtractor.copyAssetToFile(context, component.fileName, tempFile.toPath())
@@ -243,9 +246,9 @@ object AssetsManager {
                     throw CancellationException("Installation cancelled by user")
                 }
 
-                updateComponent(index, 30, false, "Extracting...")
+                updateComponent(index, 30, false, Strings.initialization.extracting)
 
-                val runtimeType = RuntimeManager.RuntimeType.fromDirName(component.name)
+                val runtimeType = RuntimeType.fromDirName(component.name)
                     ?: error("Unsupported component: ${component.name}")
 
                 val stagingRootDir = Path(context.cacheDir.absolutePath, "runtime-staging")
@@ -255,7 +258,7 @@ object AssetsManager {
                 if (stagingDir.exists()) {
                     val deleted = deleteDirectoryRecursively(stagingDir.toFile(), stagingRootDir.toFile())
                     if (!deleted) {
-                        throw IllegalStateException("Failed to clean staging directory: ${component.name}")
+                        throw IllegalStateException(Strings.initialization.cleanFailed(component.name))
                     }
                 }
                 stagingDir.createDirectories()
@@ -271,7 +274,7 @@ object AssetsManager {
                             val files = event.processedEntries
                             if (files % 10 == 0) {
                                 val progress = 40 + minOf(files / 10, 50)
-                                updateComponent(index, progress, false, "Extracting... ($files files)")
+                                updateComponent(index, progress, false, Strings.initialization.extractingFiles(files))
                             }
                         }
                     }
@@ -286,12 +289,8 @@ object AssetsManager {
                 }
 
                 // Detect version
-                val runtimeVersion = when (runtimeType) {
-                    RuntimeManager.RuntimeType.DOTNET ->
-                        RuntimeManager.detectDotNetRuntimeVersion(stagingDir)
-                    RuntimeManager.RuntimeType.BOX64 ->
-                        throw IllegalStateException("Box64 extraction not configured")
-                } ?: throw IllegalStateException("Failed to detect ${component.name} version")
+                val runtimeVersion = RuntimeManager.detectVersion(runtimeType, stagingDir)
+                    ?: throw IllegalStateException(Strings.initialization.versionMissing(component.name))
 
                 val installDir = RuntimeManager.getRuntimeInstallPath(runtimeType, runtimeVersion)
                 val runtimeTypeDir = RuntimeManager.getRuntimeTypeRootPath(runtimeType)
@@ -301,7 +300,7 @@ object AssetsManager {
                 if (installDir.exists()) {
                     val deleted = deleteDirectoryRecursively(installDir.toFile(), runtimeTypeDir.toFile())
                     if (!deleted) {
-                        throw IllegalStateException("Failed to replace runtime directory: $installDir")
+                        throw IllegalStateException(Strings.initialization.replaceFailed(installDir))
                     }
                 }
 
@@ -310,7 +309,7 @@ object AssetsManager {
 
                 deleteFileSafely(tempFile, context.cacheDir)
 
-                updateComponent(index, 100, true, "Installation complete")
+                updateComponent(index, 100, true, Strings.initialization.complete)
                 prefs.edit { putBoolean(AppConstants.InitKeys.COMPONENTS_EXTRACTED, true)}
             }
 
@@ -320,7 +319,7 @@ object AssetsManager {
                     it.copy(
                         isExtracting = false,
                         isComplete = true,
-                        statusMessage = "All components installed ✅",
+                        statusMessage = Strings.initialization.installed,
                         overallProgress = 100
                     )
                 }
@@ -336,7 +335,7 @@ object AssetsManager {
                     it.copy(
                         isExtracting = false,
                         isCancelled = false,
-                        statusMessage = "Installation cancelled"
+                        statusMessage = Strings.installer.cancelled
                     )
                 }
             }
@@ -345,8 +344,8 @@ object AssetsManager {
                 _state.update {
                     it.copy(
                         isExtracting = false,
-                        errorMessage = "Manage external storage permission required\nPlease grant permission in settings and retry",
-                        statusMessage = "Permission denied"
+                        errorMessage = "${Strings.initialization.storageRequired}\n${Strings.initialization.grantPermission}",
+                        statusMessage = Strings.initialization.permissionDenied
                     )
                 }
             }
@@ -356,8 +355,8 @@ object AssetsManager {
                 _state.update {
                     it.copy(
                         isExtracting = false,
-                        errorMessage = e.message ?: "Installation failed, please retry",
-                        statusMessage = "Installation failed"
+                        errorMessage = e.message ?: Strings.initialization.retry,
+                        statusMessage = Strings.installer.failed
                     )
                 }
             }

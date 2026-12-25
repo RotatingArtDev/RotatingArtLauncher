@@ -1,6 +1,8 @@
 package com.app.ralaunch.utils
 
 import com.app.ralaunch.core.model.GameItem
+import com.app.ralaunch.utils.runtime.RuntimeSelection
+import com.app.ralaunch.utils.runtime.RuntimeType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -62,7 +64,7 @@ class GameManagerTest {
         val game = GameManager.add(source, "test", "game.exe")
         GameManager.configure(game.id) {
             rendererOverride = "opengl"
-            dotNetRuntimeVersionOverride = "8.0"
+            runtime = RuntimeSelection(version = "8.0")
             gameEnvVars = mapOf("SAVED" to "yes")
         }
         GameManager.get(game.id)!!.displayedName = "Accidental mutation"
@@ -70,21 +72,26 @@ class GameManagerTest {
 
         // Launch 快照默认取自配置
         assertEquals("opengl", launch.renderer)
-        assertEquals("8.0", launch.runtimeVersion)
+        assertEquals("8.0", launch.runtime.version)
         assertEquals(mapOf("SAVED" to "yes"), launch.environment)
 
         // 本次覆盖只作用于快照本身
         launch.apply {
             renderer = null
-            runtimeVersion = "9.0"
+            runtime = RuntimeSelection(RuntimeType.BOX64, "9.0")
             environment = mapOf("SAVED" to null)
             arguments = listOf("--test")
         }
+        val request = launch.request()
+        assertEquals(RuntimeSelection(RuntimeType.BOX64, "9.0"), request.runtime)
+        assertEquals(null, request.renderer)
+        assertEquals(mapOf("SAVED" to null), request.environment)
+        assertEquals(listOf("--test"), request.arguments)
 
         GameManager.initialize(root)
         assertEquals("test", GameManager.get(game.id)?.displayedName)
         assertEquals("opengl", GameManager.get(game.id)?.rendererOverride)
-        assertEquals("8.0", GameManager.get(game.id)?.dotNetRuntimeVersionOverride)
+        assertEquals("8.0", GameManager.get(game.id)?.runtime?.version)
         assertEquals(mapOf("SAVED" to "yes"), GameManager.get(game.id)?.gameEnvVars)
     }
 
@@ -105,7 +112,7 @@ class GameManagerTest {
               "iconPathRelative": "icon.png",
               "modLoaderEnabled": false,
               "rendererOverride": "opengl",
-              "dotNetRuntimeVersionOverride": "8.0",
+              "runtime": {"type": "MONO", "version": "8.0"},
               "gameEnvVars": {"SAVED": "yes", "UNSET": null}
             }
             """.trimIndent()
@@ -156,7 +163,7 @@ class GameManagerTest {
         assertEquals("celeste", edited.gameId)
         assertFalse(edited.modLoaderEnabled)
         assertEquals("vulkan", edited.rendererOverride)
-        assertEquals("8.0", edited.dotNetRuntimeVersionOverride)
+        assertEquals(RuntimeSelection(RuntimeType.MONO, "8.0"), edited.runtime)
         assertEquals(mapOf("SAVED" to "yes", "UNSET" to null), edited.gameEnvVars)
         assertEquals(celeste.toString(), edited.storageRootPathFull)
         assertEquals(celeste.resolve("Celeste.exe").toString(), edited.gameExePathFull)

@@ -4,6 +4,7 @@ import android.app.Application
 import com.app.ralaunch.core.platform.AppConstants
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
+import com.app.ralaunch.utils.env.encodePatches
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -218,7 +219,7 @@ class PatchModuleHandlerTest {
         GameManager.configure(game.id) { enabledModules = listOf(module.id) }
         val dynamic = handler.getApplicableAndEnabledPatches("celeste", asm)
         assertEquals(10, dynamic.single().manifest.priority)
-        assertEquals(root.resolve("P.dll").toString(), handler.constructPatchesEnvVar(dynamic))
+        assertEquals(root.resolve("P.dll").toString(), encodePatches(dynamic))
         val files = static.getApplicableAndEnabledStaticPatches("other")
         assertEquals(-100, files.single().manifest.priority)
         assertEquals(1, static.applyToGameDirectory(files, asm.parent))
@@ -253,7 +254,7 @@ class PatchModuleHandlerTest {
     }
 
     @Test
-    fun `constructPatchesEnvVar deduplicates ids and joins distinct paths with colon`() = runBlocking {
+    fun `encodePatches deduplicates ids and joins distinct paths with colon`() = runBlocking {
         writePatchModule("com.example.first", targetGames = listOf("*"), dllFileName = "First.dll")
         writePatchModule("com.example.second", targetGames = listOf("*"), dllFileName = "Second.dll")
         ModuleManager.initialize(modulesRoot)
@@ -261,7 +262,7 @@ class PatchModuleHandlerTest {
         val first = patches.single { it.id == "com.example.first" }
         val second = patches.single { it.id == "com.example.second" }
 
-        val envVar = PatchModuleHandler.constructPatchesEnvVar(listOf(first, second, first))
+        val envVar = encodePatches(listOf(first, second, first))
 
         val expected = listOf("com.example.first" to "First.dll", "com.example.second" to "Second.dll")
             .joinToString(":") { (id, dll) -> ModuleManager.directory(id).resolve(dll).toString() }

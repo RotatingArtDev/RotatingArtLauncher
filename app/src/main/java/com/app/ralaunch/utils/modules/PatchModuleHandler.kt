@@ -102,32 +102,6 @@ object PatchModuleHandler : ModuleHandler<Patch>("patch", { module, config ->
             }
         }
 
-    /**
-     * Construct the RAL_PATCHES environment variable string from a list of patches.
-     */
-    fun constructPatchesEnvVar(patches: List<Patch>): String {
-        Timber.d("constructPatchesEnvVar: Input patches count = ${patches.size}")
-        patches.forEachIndexed { index, p ->
-            Timber.d("  [$index] id=${p.id}, path=${p.getEntryAssemblyAbsolutePath()}")
-        }
-
-        val seenPatchIds = linkedSetOf<String>()
-        val result = patches
-            .filter { p ->
-                val isNew = seenPatchIds.add(p.id)
-                if (!isNew) {
-                    Timber.w("constructPatchesEnvVar: Duplicate patch ID filtered: ${p.id}")
-                }
-                isNew
-            }
-            .map { it.getEntryAssemblyAbsolutePath().toString() }
-            .distinct()
-            .joinToString(":")
-
-        Timber.d("constructPatchesEnvVar: Result = $result")
-        return result
-    }
-
     private const val BOOTSTRAP_ASSEMBLY_NAME = "RAL.Bootstrap.CoreCLR.dll"
     private const val BOOTSTRAP_ASSET_PATH = "bootstrap/RAL.Bootstrap.CoreCLR.dll"
 

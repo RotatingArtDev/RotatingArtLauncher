@@ -4,6 +4,7 @@ import com.app.ralaunch.core.logging.service.LogExportHelper
 import com.app.ralaunch.core.model.GameItem
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
+import com.app.ralaunch.utils.runtime.RuntimeSelection
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -95,7 +96,7 @@ class LogExportHelperTest {
                     iconPathRelative = "icon.png",
                     modLoaderEnabled = false,
                     rendererOverride = "angle",
-                    dotNetRuntimeVersionOverride = "8.0.0",
+                    runtime = RuntimeSelection(version = "8.0.0"),
                     gameEnvVars = mapOf(
                         "VISIBLE_KEY" to "secret-value",
                         "UNSET_KEY" to null
@@ -111,7 +112,7 @@ class LogExportHelperTest {
         assertTrue(info.contains("Game Id: celeste"))
         assertTrue(info.contains("Executable Relative: Celeste.exe"))
         assertTrue(info.contains("Renderer Override: angle"))
-        assertTrue(info.contains(".NET Runtime Override: 8.0.0"))
+        assertTrue(info.contains("Runtime: CoreCLR, Version Override: 8.0.0"))
         assertTrue(info.contains("VISIBLE_KEY: set"))
         assertTrue(info.contains("UNSET_KEY: unset"))
         assertFalse(info.contains("secret-value"))

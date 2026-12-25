@@ -1,5 +1,7 @@
 package com.app.ralaunch.core.model
 
+import com.app.ralaunch.utils.runtime.RuntimeSelection
+
 /**
  * 游戏项 UI 数据模型 (跨平台)
  * 
@@ -13,7 +15,7 @@ data class GameItemUi(
     val isShortcut: Boolean = false,
     val modLoaderEnabled: Boolean = true,
     val rendererOverride: String? = null,
-    val dotNetRuntimeVersionOverride: String? = null
+    val runtime: RuntimeSelection = RuntimeSelection()
 ) {
     /**
      * @deprecated Use `id` instead. This alias will be removed in a future version.
@@ -33,7 +35,7 @@ fun GameItem.toUiModel(): GameItemUi = GameItemUi(
     iconPathFull = iconPathFull,  // Use absolute path for UI
     modLoaderEnabled = modLoaderEnabled,
     rendererOverride = rendererOverride,
-    dotNetRuntimeVersionOverride = dotNetRuntimeVersionOverride
+    runtime = runtime
 )
 
 /**
@@ -57,10 +59,7 @@ fun GameItem.applyFromUiModel(uiModel: GameItemUi): GameItem {
     this.displayedDescription = uiModel.displayedDescription ?: ""
     this.modLoaderEnabled = uiModel.modLoaderEnabled
     this.rendererOverride = uiModel.rendererOverride
-    this.dotNetRuntimeVersionOverride = uiModel.dotNetRuntimeVersionOverride
-        ?.trim()
-        ?.takeIf { it.isNotEmpty() }
-    // 未来可扩展更多可编辑字段...
+    this.runtime = uiModel.runtime
 
     return this
 }

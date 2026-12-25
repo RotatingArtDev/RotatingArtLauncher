@@ -25,7 +25,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,8 +32,7 @@ import com.app.ralaunch.core.config.AppConfig
 import com.app.ralaunch.core.model.AppSettings
 import com.app.ralaunch.core.model.FpsLimit
 import com.app.ralaunch.core.model.QualityLevel
-import com.app.ralaunch.core.platform.runtime.AndroidRendererRegistry
-import com.app.ralaunch.core.platform.runtime.RendererRegistry
+import com.app.ralaunch.utils.RendererManager
 import com.app.ralaunch.core.ui.dialog.RendererSelectDialog
 import com.app.ralaunch.feature.settings.ui.buildRendererOptions
 import com.app.ralaunch.strings.StringsResource.Strings
@@ -43,7 +41,10 @@ import com.app.ralaunch.ui.component.SectionTitle
 
 import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.ui.component.Switch
-import java.io.File
+import com.app.ralaunch.utils.runtime.RuntimeManager
+import com.app.ralaunch.utils.runtime.RuntimeType
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /*******************************************************************************
  * RotatingArtLauncher - GameScreen
@@ -71,11 +72,9 @@ import java.io.File
 @Composable
 fun GameScreen() {
     var showRendererDialog by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val availableRenderers = remember { buildRendererOptions() }
-    val rendererId by AppConfig.flowOf(AppSettings::fnaRenderer)
-        .map { RendererRegistry.normalizeRendererId(it) }
-        .collectAsStateWithLifecycle("native")
+    val availableRenderers = buildRendererOptions()
+    val rendererId by AppConfig.flowOf(AppSettings::fnaRenderer).collectAsStateWithLifecycle("native")
+    val renderer = remember(rendererId) { RendererManager.resolve(rendererId) }
     val qualityLevel by AppConfig.flowOf(AppSettings::qualityLevel)
         .map { QualityLevel.fromValue(it) }
         .collectAsStateWithLifecycle(QualityLevel.HIGH)
@@ -258,14 +257,12 @@ fun GameScreen() {
                 description = Strings.settings.game.dotnetRuntimeDesc,
                 trailingContent = {
                     var expanded by remember { mutableStateOf(false) }
-                    val dotnetDir = File(context.filesDir, "runtimes/dotnet")
-                    val netsVersion = if (dotnetDir.exists() && dotnetDir.isDirectory) {
-                        dotnetDir.listFiles { file ->
-                            file.isDirectory
-                        }?.map { it.name } ?: emptyList()
-                    } else {
-                        emptyList()
+                    val versions by produceState(initialValue = emptyList<String>()) {
+                        value = withContext(Dispatchers.IO) {
+                            RuntimeManager.getInstalledVersions(RuntimeType.CORECLR)
+                        }
                     }
+                    val selected = RuntimeManager.resolveVersion(versions, dotnetVersion)
 
                     Box {
                         OutlinedButton(
@@ -276,9 +273,7 @@ fun GameScreen() {
                             )
                         ) {
                             Text(
-                                text = dotnetVersion.ifEmpty {
-                                    Strings.settings.game.dotnetNotSelected
-                                },
+                                text = selected ?: Strings.settings.game.dotnetNotSelected,
                                 style = MaterialTheme.typography.labelMedium
                             )
                             Icon(
@@ -291,7 +286,7 @@ fun GameScreen() {
                             expanded = expanded,
                             onDismissRequest = { expanded = false }
                         ) {
-                            netsVersion.forEach { version ->
+                            versions.forEach { version ->
                                 DropdownMenuItem(
                                     text = {
                                         Text(
@@ -317,7 +312,7 @@ fun GameScreen() {
                 },
                 trailingContent = {
                     Text(
-                        text = AndroidRendererRegistry.getRendererDisplayName(rendererId),
+                        text = renderer.name(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Medium
@@ -327,7 +322,7 @@ fun GameScreen() {
 
         if (showRendererDialog) {
             RendererSelectDialog(
-                currentRenderer = rendererId,
+                currentRenderer = renderer.id,
                 renderers = availableRenderers,
                 onSelect = { selected ->
                     AppConfig.s.fnaRenderer = selected

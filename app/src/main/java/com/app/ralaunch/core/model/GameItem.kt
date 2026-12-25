@@ -3,6 +3,7 @@ package com.app.ralaunch.core.model
 import com.app.ralaunch.jsonconfig.FlowJsonConfig
 import com.app.ralaunch.models.snapshoter.Snapshoter
 import com.app.ralaunch.utils.GameManager
+import com.app.ralaunch.utils.runtime.RuntimeSelection
 import kotlinx.serialization.Serializable
 import kotlin.io.path.Path
 
@@ -21,7 +22,7 @@ import kotlin.io.path.Path
  * @property iconPathRelative 图标相对路径（相对于游戏存储根目录），可为空
  * @property modLoaderEnabled 是否启用 ModLoader
  * @property rendererOverride 渲染器覆盖（null 表示跟随全局设置）
- * @property dotNetRuntimeVersionOverride .NET 运行时版本覆盖（null 表示跟随全局设置）
+ * @property runtime 运行时类型与可选版本（未指定版本时跟随该类型的全局设置）
  * @property gameEnvVars 游戏环境变量（null 值表示在启动前 unset 对应变量）
  * @property enabledModules 该游戏启用的模块 id 列表（补丁等模块类型的按游戏启用状态；默认空 = 全部未启用）
  */
@@ -38,7 +39,7 @@ data class GameItem(
     var iconPathRelative: String? = null,
     var modLoaderEnabled: Boolean = true,
     var rendererOverride: String? = null,
-    var dotNetRuntimeVersionOverride: String? = null,
+    var runtime: RuntimeSelection = RuntimeSelection(),
     var gameEnvVars: Map<String, String?> = emptyMap(),
     /** 该游戏启用的模块 id 列表（补丁等模块类型的按游戏启用状态；默认空 = 全部未启用） */
     var enabledModules: List<String> = emptyList()

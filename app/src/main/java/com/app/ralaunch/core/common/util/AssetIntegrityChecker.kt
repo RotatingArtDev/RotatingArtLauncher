@@ -1,8 +1,9 @@
 package com.app.ralaunch.core.common.util
 
 import android.content.Context
-import com.app.ralaunch.R
-import com.app.ralaunch.utils.RuntimeManager
+import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.utils.runtime.RuntimeManager
+import com.app.ralaunch.utils.runtime.RuntimeType
 import timber.log.Timber
 import com.app.ralaunch.core.platform.AppConstants
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +47,7 @@ object AssetIntegrityChecker {
      * 关键组件定义
      */
     private data class CriticalComponent(
-        val nameResId: Int,
+        val name: () -> String,
         val dirName: String,
         val criticalFiles: List<String> = emptyList(),
         val minSizeBytes: Long = 1024  // 最小文件大小，防止空文件
@@ -60,7 +61,7 @@ object AssetIntegrityChecker {
      */
     private val CRITICAL_COMPONENTS = listOf(
         CriticalComponent(
-            nameResId = R.string.asset_check_component_dotnet_runtime,
+            name = { Strings.settings.game.dotnetRuntime },
             dirName = "${AppConstants.Dirs.RUNTIMES}/dotnet"
         )
     )
@@ -76,13 +77,13 @@ object AssetIntegrityChecker {
 
         // 1. 检查关键组件目录
         for (component in CRITICAL_COMPONENTS) {
-            val componentName = context.getString(component.nameResId)
+            val componentName = component.name()
             val componentDir = File(filesDir, component.dirName)
             
             if (!componentDir.exists()) {
                 issues.add(CheckResult.Issue(
                     type = CheckResult.IssueType.DIRECTORY_MISSING,
-                    description = context.getString(R.string.asset_check_issue_directory_missing, componentName),
+                    description = Strings.assetCheck.issueDirectoryMissing(componentName),
                     filePath = componentDir.absolutePath,
                     canAutoFix = true
                 ))
@@ -91,11 +92,11 @@ object AssetIntegrityChecker {
 
             // 检查关键文件
             if (component.dirName.endsWith("/dotnet")) {
-                issues.addAll(checkDotNetComponent(context, componentDir, componentName))
+                issues.addAll(checkDotNetComponent(componentDir, componentName))
             } else {
                 for (fileName in component.criticalFiles) {
                     val file = File(componentDir, fileName)
-                    val issue = checkFile(context, file, componentName, component.minSizeBytes)
+                    val issue = checkFile(file, componentName, component.minSizeBytes)
                     if (issue != null) {
                         issues.add(issue)
                     }
@@ -105,7 +106,7 @@ object AssetIntegrityChecker {
 
         // 生成摘要
         val summary = if (issues.isEmpty()) {
-            context.getString(R.string.asset_check_summary_all_passed)
+            Strings.assetCheck.summaryAllPassed
         } else {
             val criticalCount = issues.count { 
                 it.type == CheckResult.IssueType.MISSING_FILE || 
@@ -113,14 +114,14 @@ object AssetIntegrityChecker {
             }
             val warningCount = issues.size - criticalCount
             buildString {
-                append(context.getString(R.string.asset_check_summary_issues_found, issues.size))
+                append(Strings.assetCheck.summaryIssuesFound(issues.size))
                 if (criticalCount > 0) {
                     append(" ")
-                    append(context.getString(R.string.asset_check_summary_critical_count, criticalCount))
+                    append(Strings.assetCheck.summaryCriticalCount(criticalCount))
                 }
                 if (warningCount > 0) {
                     append(" ")
-                    append(context.getString(R.string.asset_check_summary_warning_count, warningCount))
+                    append(Strings.assetCheck.summaryWarningCount(warningCount))
                 }
             }
         }
@@ -140,24 +141,23 @@ object AssetIntegrityChecker {
     /**
      * 检查单个文件
      */
-    private fun checkFile(context: Context, file: File, componentName: String, minSize: Long): CheckResult.Issue? {
+    private fun checkFile(file: File, componentName: String, minSize: Long): CheckResult.Issue? {
         return when {
             !file.exists() -> CheckResult.Issue(
                 type = CheckResult.IssueType.MISSING_FILE,
-                description = context.getString(R.string.asset_check_issue_missing_file, componentName, file.name),
+                description = Strings.assetCheck.issueMissingFile(componentName, file.name),
                 filePath = file.absolutePath,
                 canAutoFix = true
             )
             file.length() == 0L -> CheckResult.Issue(
                 type = CheckResult.IssueType.EMPTY_FILE,
-                description = context.getString(R.string.asset_check_issue_empty_file, componentName, file.name),
+                description = Strings.assetCheck.issueEmptyFile(componentName, file.name),
                 filePath = file.absolutePath,
                 canAutoFix = true
             )
             file.length() < minSize -> CheckResult.Issue(
                 type = CheckResult.IssueType.CORRUPTED_FILE,
-                description = context.getString(
-                    R.string.asset_check_issue_corrupted_file,
+                description = Strings.assetCheck.issueCorruptedFile(
                     componentName,
                     file.name,
                     file.length(),
@@ -168,7 +168,7 @@ object AssetIntegrityChecker {
             )
             !file.canRead() -> CheckResult.Issue(
                 type = CheckResult.IssueType.PERMISSION_ERROR,
-                description = context.getString(R.string.asset_check_issue_permission_error, componentName, file.name),
+                description = Strings.assetCheck.issuePermissionError(componentName, file.name),
                 filePath = file.absolutePath,
                 canAutoFix = false
             )
@@ -193,12 +193,12 @@ object AssetIntegrityChecker {
         if (fixableIssues.isEmpty()) {
             return@withContext FixResult(
                 success = true,
-                message = context.getString(R.string.asset_fix_no_auto_fixable_issues)
+                message = Strings.assetFix.noAutoFixableIssues
             )
         }
 
         Timber.i("开始自动修复 ${fixableIssues.size} 个问题...")
-        progressCallback?.invoke(0, context.getString(R.string.asset_fix_progress_prepare))
+        progressCallback?.invoke(0, Strings.assetFix.progressPrepare)
 
         var fixedCount = 0
         var failedCount = 0
@@ -209,7 +209,7 @@ object AssetIntegrityChecker {
         if (componentsToReextract.isNotEmpty()) {
             componentsToReextract.forEachIndexed { index, component ->
                 val componentDir = File(context.filesDir, component.dirName)
-                val componentName = context.getString(component.nameResId)
+                val componentName = component.name()
 
                 val deleteSucceeded = !componentDir.exists() || componentDir.deleteRecursively()
 
@@ -218,18 +218,18 @@ object AssetIntegrityChecker {
                     Timber.i("已清理旧组件目录: ${componentDir.absolutePath}")
                 } else {
                     failedCount++
-                    errors.add("Failed to remove old $componentName directory: ${componentDir.absolutePath}")
+                    errors.add(Strings.assetFix.removeFailed(componentName, componentDir.absolutePath))
                     Timber.w("清理旧组件目录失败: ${componentDir.absolutePath}")
                 }
 
                 val progress = 20 + ((index + 1) * 40 / componentsToReextract.size)
-                progressCallback?.invoke(progress, context.getString(R.string.asset_fix_progress_prepare))
+                progressCallback?.invoke(progress, Strings.assetFix.progressPrepare)
             }
         }
 
         // 重新解压核心组件需要清除初始化标记
         if (componentsToReextract.isNotEmpty()) {
-            progressCallback?.invoke(70, context.getString(R.string.asset_fix_progress_mark_reinit))
+            progressCallback?.invoke(70, Strings.assetFix.progressMarkReinit)
             try {
                 val prefs = context.getSharedPreferences(AppConstants.PREFS_NAME, 0)
                 prefs.edit()
@@ -240,26 +240,25 @@ object AssetIntegrityChecker {
             } catch (e: Exception) {
                 failedCount++
                 errors.add(
-                    context.getString(
-                        R.string.asset_fix_mark_reinit_failed,
-                        e.message ?: context.getString(R.string.common_unknown_error)
+                    Strings.assetFix.markReinitFailed(
+                        e.message ?: Strings.unknownError
                     )
                 )
             }
         }
 
-        progressCallback?.invoke(100, context.getString(R.string.asset_fix_progress_completed))
+        progressCallback?.invoke(100, Strings.assetFix.progressCompleted)
 
         val message = buildString {
-            append(context.getString(R.string.asset_fix_result_prefix))
-            if (fixedCount > 0) append(context.getString(R.string.asset_fix_result_success_count, fixedCount))
+            append(Strings.assetFix.resultPrefix)
+            if (fixedCount > 0) append(Strings.assetFix.resultSuccessCount(fixedCount))
             if (failedCount > 0) {
                 if (fixedCount > 0) append(", ")
-                append(context.getString(R.string.asset_fix_result_failed_count, failedCount))
+                append(Strings.assetFix.resultFailedCount(failedCount))
             }
             if (needsComponentExtract && fixedCount > 0) {
                 append("\n\n")
-                append(context.getString(R.string.asset_fix_restart_required))
+                append(Strings.assetFix.restartRequired)
             }
         }
 
@@ -281,10 +280,7 @@ object AssetIntegrityChecker {
         val reinstallIssues = CRITICAL_COMPONENTS.map { component ->
             CheckResult.Issue(
                 type = CheckResult.IssueType.DIRECTORY_MISSING,
-                description = context.getString(
-                    R.string.asset_check_issue_directory_missing,
-                    context.getString(component.nameResId)
-                ),
+                description = Strings.assetCheck.issueDirectoryMissing(component.name()),
                 filePath = File(context.filesDir, component.dirName).absolutePath,
                 canAutoFix = true
             )
@@ -322,23 +318,20 @@ object AssetIntegrityChecker {
     /**
      * 获取资产状态摘要（用于显示）
      */
-    suspend fun getStatusSummary(context: Context): String = withContext(Dispatchers.IO) {
+    suspend fun getStatusSummary(): String = withContext(Dispatchers.IO) {
         val sb = StringBuilder()
 
         // .NET Runtime 状态
-        val dotnetRuntime = RuntimeManager.getSelectedRuntime(RuntimeManager.RuntimeType.DOTNET)
+        val dotnetRuntime = RuntimeManager.getSelectedRuntime(RuntimeType.CORECLR)
         val dotnetStatus = if (dotnetRuntime != null && hasValidDotNetLayout(dotnetRuntime.rootPath.toFile())) {
-            val versions = RuntimeManager.getInstalledVersions(RuntimeManager.RuntimeType.DOTNET)
+            val versions = RuntimeManager.getInstalledVersions(RuntimeType.CORECLR)
             if (versions.isNotEmpty()) {
-                context.getString(
-                    R.string.asset_check_status_dotnet_installed_versions,
-                    versions.joinToString()
-                )
+                Strings.assetCheck.statusDotnetInstalledVersions(versions.joinToString())
             } else {
-                context.getString(R.string.asset_check_status_dotnet_installed)
+                Strings.assetCheck.statusDotnetInstalled
             }
         } else {
-            context.getString(R.string.asset_check_status_dotnet_not_installed)
+            Strings.assetCheck.statusDotnetNotInstalled
         }
         sb.appendLine(dotnetStatus)
 
@@ -346,20 +339,16 @@ object AssetIntegrityChecker {
     }
 
     private fun checkDotNetComponent(
-        context: Context,
         dotnetDir: File,
         componentName: String
     ): List<CheckResult.Issue> {
         val issues = mutableListOf<CheckResult.Issue>()
-        val selectedRuntime = RuntimeManager.getSelectedRuntime(RuntimeManager.RuntimeType.DOTNET)
+        val selectedRuntime = RuntimeManager.getSelectedRuntime(RuntimeType.CORECLR)
         if (selectedRuntime == null) {
             issues.add(
                 CheckResult.Issue(
                     type = CheckResult.IssueType.DIRECTORY_MISSING,
-                    description = context.getString(
-                        R.string.asset_check_issue_directory_missing,
-                        "$componentName runtime"
-                    ),
+                    description = Strings.assetCheck.issueDirectoryMissing(componentName),
                     filePath = dotnetDir.absolutePath,
                     canAutoFix = true
                 )
@@ -374,7 +363,6 @@ object AssetIntegrityChecker {
         val hostFxrLib = hostFxrVersionDir?.let { File(it, "libhostfxr.so") }
         issues.addIfNotNull(
             checkFile(
-                context = context,
                 file = hostFxrLib ?: File(dotnetRuntimeRoot, "host/fxr/libhostfxr.so"),
                 componentName = componentName,
                 minSize = 100_000
@@ -387,10 +375,7 @@ object AssetIntegrityChecker {
             issues.add(
                 CheckResult.Issue(
                     type = CheckResult.IssueType.DIRECTORY_MISSING,
-                    description = context.getString(
-                        R.string.asset_check_issue_directory_missing,
-                        "$componentName runtime"
-                    ),
+                    description = Strings.assetCheck.issueDirectoryMissing(componentName),
                     filePath = runtimeRoot.absolutePath,
                     canAutoFix = true
                 )
@@ -405,7 +390,6 @@ object AssetIntegrityChecker {
         ).forEach { (fileName, minSize) ->
             issues.addIfNotNull(
                 checkFile(
-                    context = context,
                     file = File(runtimeVersionDir, fileName),
                     componentName = componentName,
                     minSize = minSize

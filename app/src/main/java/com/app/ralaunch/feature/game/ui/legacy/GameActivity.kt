@@ -1,7 +1,9 @@
 package com.app.ralaunch.feature.game.ui.legacy
 
+import com.app.ralaunch.RaLaunchApp
+import com.app.ralaunch.utils.launch.GameLaunchRequest
+import kotlinx.serialization.json.Json
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -38,64 +40,22 @@ import kotlin.system.exitProcess
 class GameActivity : SDLActivity(), GameContract.View {
 
     companion object {
-        const val EXTRA_GAME_EXE_PATH = "GAME_EXE_PATH"
-        const val EXTRA_GAME_ARGS = "GAME_ARGS"
-        const val EXTRA_GAME_ID = "GAME_ID"
-        const val EXTRA_GAME_RENDERER_OVERRIDE = "GAME_RENDERER_OVERRIDE"
-        const val EXTRA_GAME_RUNTIME_VERSION_OVERRIDE = "GAME_RUNTIME_VERSION_OVERRIDE"
-        const val EXTRA_GAME_ENV_VARS = "GAME_ENV_VARS"
+        private const val EXTRA_REQUEST = "game_launch_request"
 
         @JvmStatic
         var instance: GameActivity? = null
             private set
 
-        @JvmStatic
-        fun createLaunchIntent(
-            context: Context,
-            gameExePath: String,
-            gameArgs: Array<String>,
-            gameId: String?,
-            gameRendererOverride: String?,
-            gameEnvVars: Map<String, String?> = emptyMap(),
-            gameRuntimeVersionOverride: String? = null
-        ): Intent {
-            require(gameExePath.isNotBlank()) { "gameExePath must not be blank" }
-            return Intent(context, GameActivity::class.java).apply {
-                putExtra(EXTRA_GAME_EXE_PATH, gameExePath)
-                putExtra(EXTRA_GAME_ARGS, gameArgs)
-                putExtra(EXTRA_GAME_ID, gameId)
-                putExtra(EXTRA_GAME_RENDERER_OVERRIDE, gameRendererOverride)
-                putExtra(EXTRA_GAME_RUNTIME_VERSION_OVERRIDE, gameRuntimeVersionOverride)
-                putExtra(EXTRA_GAME_ENV_VARS, HashMap(gameEnvVars))
-            }
+        fun launch(request: GameLaunchRequest) {
+            val context = RaLaunchApp.getAppContext()
+            val intent = Intent(context, GameActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(EXTRA_REQUEST, Json.encodeToString(request))
+            context.startActivity(intent)
         }
 
-        @JvmStatic
-        fun launch(
-            context: Context,
-            gameExePath: String,
-            gameArgs: Array<String>,
-            gameId: String?,
-            gameRendererOverride: String?,
-            gameEnvVars: Map<String, String?> = emptyMap(),
-            gameRuntimeVersionOverride: String? = null
-        ) {
-            val intent = createLaunchIntent(
-                context = context,
-                gameExePath = gameExePath,
-                gameArgs = gameArgs,
-                gameId = gameId,
-                gameRendererOverride = gameRendererOverride,
-                gameEnvVars = gameEnvVars,
-                gameRuntimeVersionOverride = gameRuntimeVersionOverride
-            ).apply {
-                if (context !is Activity) {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-            }
-            context.startActivity(intent)
-            (context as? Activity)?.overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out)
-        }
+        internal fun readRequest(intent: Intent): GameLaunchRequest? =
+            intent.getStringExtra(EXTRA_REQUEST)?.let { Json.decodeFromString<GameLaunchRequest>(it) }
     }
 
     // MVP
@@ -272,10 +232,6 @@ class GameActivity : SDLActivity(), GameContract.View {
         )
         finish()
     }
-
-    override fun getStringRes(resId: Int): String = getString(resId)
-
-    override fun getStringRes(resId: Int, vararg args: Any): String = getString(resId, *args)
 
     override fun runOnMainThread(action: () -> Unit) {
         runOnUiThread { action() }

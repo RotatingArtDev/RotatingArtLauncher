@@ -335,14 +335,14 @@ extern "C" void init_corehost_trace_hooks() {
 // JNI接口函数
 extern "C"
 JNIEXPORT void JNICALL
-Java_com_app_ralaunch_core_platform_runtime_dotnet_CoreHostHooks_nativeInitCoreHostTraceHooks(JNIEnv *env,
+Java_com_app_ralaunch_utils_runtime_coreclr_CoreClrRuntime_nativeInitCoreHostTraceHooks(JNIEnv *env,
                                                                         jobject thiz) {
     init_corehost_trace_hooks();
 }
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_com_app_ralaunch_core_platform_runtime_dotnet_CoreHostHooks_nativeInitCoreHostCompatHooks(JNIEnv *env,
+Java_com_app_ralaunch_utils_runtime_coreclr_CoreClrRuntime_nativeInitCoreHostCompatHooks(JNIEnv *env,
                                                                          jobject thiz) {
     init_corehost_compat_hooks();
 }

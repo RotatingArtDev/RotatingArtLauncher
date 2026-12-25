@@ -5,10 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.core.content.FileProvider
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.utils.modules.PatchModuleHandler
-import com.app.ralaunch.core.platform.runtime.AndroidRendererRegistry
+import com.app.ralaunch.utils.RendererManager
 import com.app.ralaunch.core.logging.LogFilePolicy
 import com.app.ralaunch.core.logging.service.LogExportHelper
 import com.app.ralaunch.core.platform.android.provider.RaLaunchFileProvider
@@ -67,11 +69,11 @@ internal suspend fun handleImageSelection(context: Context, uri: Uri) {
                 AppThemeState.updateBackgroundVideoPath("")
                 AppThemeState.updateBackgroundOpacity(90)
 
-                Toast.makeText(context, context.getString(R.string.appearance_background_image_set), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.settings.appearance.backgroundImageSet, Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, context.getString(R.string.settings_background_set_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.settings.appearance.backgroundSetFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -106,11 +108,11 @@ internal suspend fun handleVideoSelection(context: Context, uri: Uri) {
                 AppThemeState.updateBackgroundImagePath("")
                 AppThemeState.updateBackgroundOpacity(90)
 
-                Toast.makeText(context, context.getString(R.string.appearance_background_video_set), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.settings.appearance.backgroundVideoSet, Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, context.getString(R.string.settings_background_set_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.settings.appearance.backgroundSetFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -122,7 +124,7 @@ internal fun openUrl(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (e: Exception) {
-        Toast.makeText(context, context.getString(R.string.settings_cannot_open_url), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, Strings.settings.cannotOpenUrl, Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -130,7 +132,7 @@ internal fun openSponsorsPage(context: Context) {
     try {
         context.startActivity(Intent(context, SponsorsActivity::class.java))
     } catch (e: Exception) {
-        Toast.makeText(context, context.getString(R.string.settings_cannot_open_sponsors), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, Strings.settings.cannotOpenSponsors, Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -138,7 +140,7 @@ internal fun loadLogs(context: Context): List<String> {
     return try {
         logExportHelper().getAppLogFiles().firstOrNull()?.readLines()?.takeLast(LOG_VIEW_LIMIT) ?: emptyList()
     } catch (e: Exception) {
-        listOf(context.getString(R.string.settings_logs_read_failed, e.message ?: ""))
+        listOf(Strings.settings.advanced.logsReadFailed(e.message ?: ""))
     }
 }
 
@@ -150,11 +152,11 @@ internal suspend fun exportLogs(context: Context, uri: Uri) {
                 output.write(logs.toByteArray(Charsets.UTF_8))
             }
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, context.getString(R.string.log_exported), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.settings.advanced.logsExported, Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, context.getString(R.string.log_export_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.settings.advanced.exportFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -181,13 +183,13 @@ internal suspend fun shareLogs(context: Context) {
                 logFile
             )
 
-            val shareTitle = context.getString(R.string.export_share_log)
+            val shareTitle = Strings.settings.advanced.shareLog
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_STREAM, fileUri)
                 putExtra(
                     Intent.EXTRA_SUBJECT,
-                    "${context.getString(R.string.app_name)} ${context.getString(R.string.settings_developer_export_logs_title)}"
+                    "${Strings.appName} ${Strings.settings.advanced.exportLogs}"
                 )
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
@@ -201,7 +203,7 @@ internal suspend fun shareLogs(context: Context) {
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, context.getString(R.string.log_export_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.settings.advanced.exportFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -216,9 +218,9 @@ internal fun clearAppCache(context: Context) {
     try {
         context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
         context.externalCacheDir?.listFiles()?.forEach { it.deleteRecursively() }
-        Toast.makeText(context, context.getString(R.string.settings_cache_cleared), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, Strings.settings.advanced.cacheCleared, Toast.LENGTH_SHORT).show()
     } catch (e: Exception) {
-        Toast.makeText(context, context.getString(R.string.settings_clear_cache_failed), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, Strings.settings.advanced.clearCacheFailed, Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -227,11 +229,11 @@ internal fun forceReinstallPatches(context: Context) {
         try {
             runBlocking { PatchModuleHandler.installBuiltInPatches(context, true) }
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                Toast.makeText(context, context.getString(R.string.patches_reinstalled), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.settings.launcher.patchesInstalled, Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
             android.os.Handler(android.os.Looper.getMainLooper()).post {
-                Toast.makeText(context, context.getString(R.string.patches_reinstall_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.settings.launcher.patchInstallFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
             }
         }
     }.start()
@@ -261,7 +263,7 @@ internal fun restoreDefaultBackground() {
 internal fun applyThemeColor(context: Context, colorId: Int) {
     AppConfig.s.themeColor = colorId
     AppThemeState.updateThemeColor(colorId)
-    Toast.makeText(context, context.getString(R.string.theme_color_changed), Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, Strings.settings.appearance.themeColorChanged, Toast.LENGTH_SHORT).show()
 }
 
 internal fun recreateActivityForUiRefresh(activity: Activity) {
@@ -307,16 +309,12 @@ internal fun isChineseLanguage(context: Context): Boolean {
     return normalizedConfiguredLanguage == LocaleManager.LANGUAGE_ZH
 }
 
-internal fun buildRendererOptions(): List<RendererOption> {
-    return buildList {
-        AndroidRendererRegistry.getCompatibleRenderers().forEach { info ->
-            add(
-                RendererOption(
-                    renderer = info.id,
-                    name = AndroidRendererRegistry.getRendererDisplayName(info.id),
-                    description = AndroidRendererRegistry.getRendererDescription(info.id)
-                )
-            )
-        }
+@Composable
+internal fun buildRendererOptions(): List<RendererOption> =
+    remember { RendererManager.compatible() }.map { renderer ->
+        RendererOption(
+            renderer = renderer.id,
+            name = renderer.name(),
+            description = renderer.description()
+        )
     }
-}

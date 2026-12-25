@@ -1,10 +1,8 @@
 package com.app.ralaunch.feature.game.legacy
 
 import android.os.Build
-import com.app.ralaunch.R
-import com.app.ralaunch.core.platform.runtime.GameLauncher
-import com.app.ralaunch.utils.modules.Patch
-import com.app.ralaunch.utils.modules.PatchModuleHandler
+import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.utils.launch.GameLauncher
 import timber.log.Timber
 import com.app.ralaunch.feature.game.ui.legacy.GameActivity
 import java.io.BufferedReader
@@ -40,132 +38,30 @@ class GamePresenter : GameContract.Presenter {
     override fun launchGame(): Int {
         val view = this.view ?: return -1
 
-        // 重置 GameLauncher 初始化状态，确保每次启动都重新初始化
-        GameLauncher.resetInitializationState()
-
         return try {
-            val intent = view.getActivityIntent()
-            val gameExePath = normalizeOptional(intent.getStringExtra(GameActivity.EXTRA_GAME_EXE_PATH))
-
-            if (gameExePath != null) {
-                val gameArgs = intent.getStringArrayExtra(GameActivity.EXTRA_GAME_ARGS) ?: emptyArray()
-                val gameId = normalizeOptional(intent.getStringExtra(GameActivity.EXTRA_GAME_ID))
-                val rendererOverride = normalizeOptional(intent.getStringExtra(GameActivity.EXTRA_GAME_RENDERER_OVERRIDE))
-                val runtimeVersionOverride = normalizeOptional(intent.getStringExtra(GameActivity.EXTRA_GAME_RUNTIME_VERSION_OVERRIDE))
-                val gameEnvVars = parseGameEnvVars(intent)
-                launchFromDirectParams(
-                    view = view,
-                    gameExePath = gameExePath,
-                    gameArgs = gameArgs,
-                    gameId = gameId,
-                    gameRendererOverride = rendererOverride,
-                    gameEnvVars = gameEnvVars,
-                    gameRuntimeVersionOverride = runtimeVersionOverride
-                )
-            } else {
-                Timber.e("No supported launch parameters found in intent")
-                showLaunchError(view, view.getStringRes(R.string.game_launch_no_params))
-                -1
+            val request = GameActivity.readRequest(view.getActivityIntent())
+            if (request == null) {
+                showLaunchError(view, Strings.game.launchNoParams)
+                return -1
             }
+            if (!File(request.executable).isFile) {
+                showLaunchError(view, Strings.game.launchAssemblyNotExist(request.executable))
+                return -5
+            }
+            val result = GameLauncher.launch(request)
+            onGameExit(result.exitCode, result.error)
+            result.exitCode
         } catch (e: Exception) {
             Timber.e(e, "Exception in launchGame: ${e.message}")
-            showLaunchError(view, e.message ?: view.getStringRes(R.string.common_unknown_error))
+            showLaunchError(view, e.message ?: Strings.unknownError)
             -6
         }
     }
 
-    private fun launchFromDirectParams(
-        view: GameContract.View,
-        gameExePath: String,
-        gameArgs: Array<String>,
-        gameId: String?,
-        gameRendererOverride: String?,
-        gameEnvVars: Map<String, String?>,
-        gameRuntimeVersionOverride: String?
-    ): Int {
-        if (gameExePath.isBlank()) {
-            Timber.e("Direct launch assembly path is blank")
-            showLaunchError(view, view.getStringRes(R.string.game_launch_assembly_path_empty))
-            return -4
-        }
-
-        val assemblyFile = File(gameExePath)
-        if (!assemblyFile.exists() || !assemblyFile.isFile) {
-            Timber.e("Direct launch assembly file not found: $gameExePath")
-            showLaunchError(view, view.getStringRes(R.string.game_launch_assembly_not_exist, gameExePath))
-            return -5
-        }
-
-        val enabledPatches = if (gameId != null) {
-            PatchModuleHandler.getApplicableAndEnabledPatches(gameId, assemblyFile.toPath())
-        } else {
-            emptyList()
-        }
-
-        return launchAssembly(
-            assemblyPath = gameExePath,
-            args = gameArgs,
-            enabledPatches = enabledPatches,
-            rendererOverride = gameRendererOverride,
-            dotNetRuntimeVersionOverride = gameRuntimeVersionOverride,
-            gameEnvVars = gameEnvVars
-        )
-    }
-
-    private fun launchAssembly(
-        assemblyPath: String,
-        args: Array<String>,
-        enabledPatches: List<Patch>,
-        rendererOverride: String?,
-        dotNetRuntimeVersionOverride: String?,
-        gameEnvVars: Map<String, String?>
-    ): Int {
-        val exitCode = GameLauncher.launchDotNetAssembly(
-            assemblyPath = assemblyPath,
-            args = args,
-            enabledPatches = enabledPatches,
-            rendererOverride = rendererOverride,
-            dotNetRuntimeVersionOverride = dotNetRuntimeVersionOverride,
-            gameEnvVars = gameEnvVars
-        ).also { code ->
-            onGameExit(code, GameLauncher.getLastErrorMessage())
-        }
-
-        if (exitCode == 0) {
-            Timber.i("Game exited successfully.")
-        } else {
-            Timber.e("Failed to launch game: $exitCode")
-        }
-        return exitCode
-    }
-
     private fun showLaunchError(view: GameContract.View, message: String) {
         view.runOnMainThread {
-            view.showError(view.getStringRes(R.string.game_launch_failed), message)
+            view.showError(Strings.game.launchFailed, message)
         }
-    }
-
-    private fun normalizeOptional(value: String?): String? = value?.trim()?.takeIf { it.isNotEmpty() }
-
-    @Suppress("UNCHECKED_CAST", "DEPRECATION")
-    private fun parseGameEnvVars(intent: android.content.Intent): Map<String, String?> {
-        val rawMap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            intent.getSerializableExtra(GameActivity.EXTRA_GAME_ENV_VARS, HashMap::class.java)
-        } else {
-            intent.getSerializableExtra(GameActivity.EXTRA_GAME_ENV_VARS)
-        } as? Map<*, *> ?: return emptyMap()
-
-        val normalized = linkedMapOf<String, String?>()
-        for ((rawKey, rawValue) in rawMap) {
-            val key = (rawKey as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: continue
-            val value = when (rawValue) {
-                null -> null
-                is String -> rawValue
-                else -> rawValue.toString()
-            }
-            normalized[key] = value
-        }
-        return normalized
     }
 
     override fun onGameExit(exitCode: Int, errorMessage: String?) {
@@ -173,7 +69,7 @@ class GamePresenter : GameContract.Presenter {
 
         view.runOnMainThread {
             if (exitCode == 0) {
-                view.showToast(view.getStringRes(R.string.game_completed_successfully))
+                view.showToast(Strings.game.completedSuccessfully)
             } else {
                 showCrashReport(exitCode, errorMessage)
             }
@@ -184,17 +80,10 @@ class GamePresenter : GameContract.Presenter {
         val view = this.view ?: return
 
         try {
-            val nativeError = try {
-                GameLauncher.getLastErrorMessage()
-            } catch (e: Exception) {
-                Timber.w(e, "Failed to get native error")
-                null
-            }
-
-            val logcatLogs = getRecentLogcatLogs(view)
-            val message = buildExitMessage(view, exitCode, errorMessage)
-            val errorDetails = buildErrorDetails(view, exitCode, nativeError, errorMessage)
-            val stackTrace = buildStackTrace(view, exitCode, nativeError, logcatLogs, errorMessage)
+            val logcatLogs = getRecentLogcatLogs()
+            val message = buildExitMessage(exitCode, errorMessage)
+            val errorDetails = buildErrorDetails(view, exitCode, errorMessage)
+            val stackTrace = buildStackTrace(exitCode, logcatLogs, errorMessage)
 
             view.showCrashReport(
                 stackTrace = stackTrace,
@@ -204,86 +93,74 @@ class GamePresenter : GameContract.Presenter {
             )
         } catch (e: Exception) {
             Timber.e(e, "Failed to show crash report")
-            val message = buildExitMessage(view, exitCode, errorMessage)
-            view.showError(view.getStringRes(R.string.game_run_failed), message)
+            val message = buildExitMessage(exitCode, errorMessage)
+            view.showError(Strings.game.runFailed, message)
             view.finishActivity()
         }
     }
 
-    private fun buildExitMessage(view: GameContract.View, exitCode: Int, errorMessage: String?): String {
+    private fun buildExitMessage(exitCode: Int, errorMessage: String?): String {
         return if (!errorMessage.isNullOrEmpty()) {
-            "$errorMessage\n${view.getStringRes(R.string.game_exit_code, exitCode)}"
+            "$errorMessage\n${Strings.game.exitCode(exitCode)}"
         } else {
-            view.getStringRes(R.string.game_exit_code, exitCode)
+            Strings.game.exitCode(exitCode)
         }
     }
 
     private fun buildErrorDetails(
         view: GameContract.View,
         exitCode: Int,
-        nativeError: String?,
         errorMessage: String?
     ): String {
         return buildString {
             val sdf = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault())
-            append("${view.getStringRes(R.string.crash_time_occurred)}: ${sdf.format(Date())}\n\n")
+            append("${Strings.crash.timeOccurred}: ${sdf.format(Date())}\n\n")
 
-            val versionName = view.getAppVersionName() ?: view.getStringRes(R.string.crash_unknown)
-            append("${view.getStringRes(R.string.crash_app_version)}: $versionName\n")
-            append("${view.getStringRes(R.string.crash_device_model)}: ${Build.MANUFACTURER} ${Build.MODEL}\n")
-            append("${view.getStringRes(R.string.crash_android_version)}: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n\n")
+            val versionName = view.getAppVersionName() ?: Strings.crash.unknown
+            append("${Strings.crash.appVersion}: $versionName\n")
+            append("${Strings.crash.deviceModel}: ${Build.MANUFACTURER} ${Build.MODEL}\n")
+            append("${Strings.crash.androidVersion}: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})\n\n")
 
-            append("${view.getStringRes(R.string.crash_error_type_label)}: ${view.getStringRes(R.string.crash_game_exited_abnormally)}\n")
-            append("${view.getStringRes(R.string.crash_exit_code_label)}: $exitCode\n")
-
-            if (!nativeError.isNullOrEmpty()) {
-                append("${view.getStringRes(R.string.crash_native_error_label)}: $nativeError\n")
-            }
+            append("${Strings.crash.errorTypeLabel}: ${Strings.crash.gameExitedAbnormally}\n")
+            append("${Strings.crash.exitCodeLabel}: $exitCode\n")
 
             if (!errorMessage.isNullOrEmpty()) {
-                append("${view.getStringRes(R.string.crash_error_message_label)}: $errorMessage\n")
+                append("${Strings.crash.errorMessageLabel}: $errorMessage\n")
             }
         }
     }
 
     private fun buildStackTrace(
-        view: GameContract.View,
         exitCode: Int,
-        nativeError: String?,
         logcatLogs: String?,
         errorMessage: String?
     ): String {
         return buildString {
-            append("${view.getStringRes(R.string.crash_game_exited_abnormally)}\n")
-            append("${view.getStringRes(R.string.crash_exit_code_label)}: $exitCode\n\n")
-
-            if (!nativeError.isNullOrEmpty()) {
-                append("${view.getStringRes(R.string.crash_stacktrace_native_section)}\n")
-                append("$nativeError\n\n")
-            }
+            appendLine(Strings.crash.gameExitedAbnormally)
+            append("${Strings.crash.exitCodeLabel}: $exitCode\n\n")
 
             if (!logcatLogs.isNullOrEmpty()) {
-                append("${view.getStringRes(R.string.crash_stacktrace_logcat_section)}\n")
+                append("${Strings.crash.stacktraceLogcatSection}\n")
                 append("$logcatLogs\n\n")
             }
 
             if (!errorMessage.isNullOrEmpty()) {
-                append("${view.getStringRes(R.string.crash_stacktrace_error_details_section)}\n")
+                append("${Strings.crash.stacktraceErrorDetailsSection}\n")
                 append(errorMessage)
             }
         }
     }
 
-    private fun getRecentLogcatLogs(view: GameContract.View): String? {
+    private fun getRecentLogcatLogs(): String? {
         return try {
             // 关键日志标签列表 - 用于捕获所有重要的运行时信息
             val importantTags = listOf(
                 // 核心组件
                 "GameLauncher", "GamePresenter", "RuntimeLibLoader", "RuntimeLibraryLoader",
                 // 渲染器
-                "RendererEnvironmentConfigurator", "RendererRegistry", "RendererLoader",
+                "RendererManager", "ThreadAffinityManager", "RuntimeLauncher",
                 // .NET 运行时
-                "DotNetHost", "DotNetLauncher", "CoreCLR", "MonoGame",
+                "DotNetHost", "CoreClrRuntime", "CoreCLR", "MonoGame",
                 // SDL 和音频
                 "SDL", "SDL_android", "SDLSurface", "FNA3D", "OpenAL", "FMOD",
                 // 系统层
@@ -320,7 +197,7 @@ class GamePresenter : GameContract.Presenter {
 
             var result = filteredLogs
             if (result.length > MAX_LOG_LENGTH) {
-                result = view.getStringRes(R.string.crash_logcat_truncated_prefix) + "\n" + result.takeLast(MAX_LOG_LENGTH)
+                result = Strings.crash.logcatTruncatedPrefix + "\n" + result.takeLast(MAX_LOG_LENGTH)
             }
 
             result.takeIf { it.isNotEmpty() }

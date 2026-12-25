@@ -891,7 +891,7 @@
     <string name="main_runtime_title">.NET Runtime</string>
     
     <!-- Runtime Selector Dialog -->
-    <string name="runtime_selector_title_text">.NET Runtime Version</string>
+    <string name="runtime_selector_title_text">Runtime Version</string>
     <string name="runtime_current_version">Current Version</string>
     <string name="runtime_select_version">Select Version</string>
     <string name="runtime_not_installed">Not installed</string>
@@ -1673,8 +1673,8 @@
     <string name="main_edit_display_info">Update display info</string>
     <string name="main_renderer_optional">Renderer (Optional)</string>
     <string name="main_renderer_override">Renderer Override</string>
-    <string name="main_dotnet_runtime_optional">.NET Runtime (Optional)</string>
-    <string name="main_dotnet_runtime_override">.NET Runtime Override</string>
+    <string name="main_runtime_optional">Runtime (Optional)</string>
+    <string name="main_runtime_override">Runtime Override</string>
     <string name="main_import_game">Import Game</string>
     <string name="main_file_browser">File Browser</string>
     <string name="main_update_download_service_unavailable">System download service is unavailable</string>

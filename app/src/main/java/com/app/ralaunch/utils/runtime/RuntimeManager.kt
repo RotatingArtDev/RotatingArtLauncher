@@ -1,0 +1,136 @@
+package com.app.ralaunch.utils.runtime
+
+import com.app.ralaunch.RaLaunchApp
+import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.utils.runtime.coreclr.CoreClrRuntime
+import java.nio.file.Path
+import kotlin.io.path.isRegularFile
+
+/*******************************************************************************
+ * RotatingArtLauncher - RuntimeManager
+ *
+ * This file is part of the RotatingArtLauncher project.
+ *
+ * Copyright (C) 2026 RotatingArtLauncher Contributors
+ *
+ * Created by: eternalfuture-e38299 (2026/7/31)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ *******************************************************************************/
+
+object RuntimeManager {
+
+    data class InstalledRuntime(
+        val type: RuntimeType,
+        val version: String,
+        val rootPath: Path
+    )
+
+    private val backends = mapOf<RuntimeType, RuntimeBackend>(RuntimeType.CORECLR to CoreClrRuntime)
+    val supportedTypes: Set<RuntimeType> get() = backends.keys
+
+    internal fun backend(type: RuntimeType): RuntimeBackend? = backends[type]
+
+    private var runtimesRootPath: Path? = null
+
+    fun initialize(
+        runtimesRootPath: Path = RaLaunchApp.getAppContext().filesDir.toPath().resolve(AppConstants.Dirs.RUNTIMES)
+    ) {
+        this.runtimesRootPath = runtimesRootPath.toAbsolutePath().normalize()
+    }
+
+    fun getRuntimesRootPath(): Path {
+        return runtimesRootPath ?: throw IllegalStateException("RuntimeManager not initialized")
+    }
+
+    fun getRuntimeTypeRootPath(type: RuntimeType): Path {
+        return getRuntimesRootPath().resolve(type.dirName)
+    }
+
+    fun getRuntimeInstallPath(type: RuntimeType, version: String): Path {
+        return getRuntimeTypeRootPath(type).resolve(version.trim())
+    }
+
+    fun getInstalledRuntimes(type: RuntimeType): List<InstalledRuntime> {
+        val backend = backend(type)
+        return getRuntimeTypeRootPath(type).toFile().listFiles().orEmpty()
+            .filter { it.isDirectory }
+            .filter { backend?.isValid(it.toPath()) ?: !it.list().isNullOrEmpty() }
+            .map { InstalledRuntime(type, it.name, it.toPath()) }
+            .sortedWith { left, right -> compareVersions(right.version, left.version) }
+    }
+
+    fun getInstalledVersions(type: RuntimeType): List<String> {
+        return getInstalledRuntimes(type).map { it.version }
+    }
+
+    fun getSelectedRuntime(type: RuntimeType, version: String? = null): InstalledRuntime? {
+        val installed = getInstalledRuntimes(type)
+        val resolved = resolveVersion(installed.map { it.version }, getSelectedRuntimeVersion(type), version)
+        return installed.firstOrNull { it.version == resolved }
+    }
+
+    internal fun requireInstalled(path: Path, runtime: RuntimeSelection): InstalledRuntime {
+        check(runtime.type in supportedTypes) { "Unsupported runtime: ${runtime.type.displayName}" }
+        require(path.isRegularFile()) { "Executable not found: $path" }
+        return checkNotNull(getSelectedRuntime(runtime.type, runtime.version)) {
+            "No installed ${runtime.type.displayName} runtime"
+        }
+    }
+
+    /** 界面与实际启动共用：单次指定 > 全局选择 > 最新安装版本。 */
+    fun resolveVersion(installed: List<String>, selected: String?, requested: String? = null): String? =
+        requested?.trim()?.takeIf { it in installed }
+            ?: selected?.trim()?.takeIf { it in installed }
+            ?: installed.firstOrNull()
+
+    fun getSelectedRuntimeVersion(type: RuntimeType): String? {
+        val selected = when (type) {
+            RuntimeType.CORECLR -> AppConfig.c.selectedDotnetRuntimeVersion
+            RuntimeType.MONO -> AppConfig.c.selectedMonoRuntimeVersion
+            RuntimeType.BOX64 -> AppConfig.c.selectedBox64RuntimeVersion
+        }.trim()
+
+        return selected.ifBlank { null }
+    }
+
+    fun setSelectedRuntimeVersion(type: RuntimeType, version: String) {
+        val normalizedVersion = version.trim()
+        AppConfig.updateSave {
+            when (type) {
+                RuntimeType.CORECLR -> it.copy(selectedDotnetRuntimeVersion = normalizedVersion)
+                RuntimeType.MONO -> it.copy(selectedMonoRuntimeVersion = normalizedVersion)
+                RuntimeType.BOX64 -> it.copy(selectedBox64RuntimeVersion = normalizedVersion)
+            }
+        }
+    }
+
+    fun detectVersion(type: RuntimeType, root: Path): String? =
+        checkNotNull(backend(type)) { "Archive extraction not configured for $type" }.detectVersion(root)
+}
+
+internal fun compareVersions(left: String, right: String): Int {
+    val leftParts = left.split(".").map { it.toIntOrNull() ?: 0 }
+    val rightParts = right.split(".").map { it.toIntOrNull() ?: 0 }
+    val maxLength = maxOf(leftParts.size, rightParts.size)
+    for (index in 0 until maxLength) {
+        val leftPart = leftParts.getOrElse(index) { 0 }
+        val rightPart = rightParts.getOrElse(index) { 0 }
+        if (leftPart != rightPart) {
+            return leftPart.compareTo(rightPart)
+        }
+    }
+    return 0
+}

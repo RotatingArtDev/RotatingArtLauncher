@@ -86,7 +86,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.strings.StringsResource
+import com.app.ralaunch.core.ui.dialog.defaultLanguages
 import com.app.ralaunch.core.common.util.AssetIntegrityChecker
 import com.app.ralaunch.core.common.util.LocaleManager
 import com.app.ralaunch.core.config.AppConfig
@@ -95,10 +97,8 @@ import com.app.ralaunch.core.model.AppInfo
 import com.app.ralaunch.core.model.AppSettings
 import com.app.ralaunch.core.navigation.NavState
 import com.app.ralaunch.core.navigation.navigateToLogViewer
-import com.app.ralaunch.core.platform.runtime.AndroidRendererRegistry
-import com.app.ralaunch.core.platform.runtime.RendererRegistry
-import com.app.ralaunch.core.ui.dialog.DotNetRuntimeOption
-import com.app.ralaunch.core.ui.dialog.DotNetRuntimeSelectDialog
+import com.app.ralaunch.utils.RendererManager
+import com.app.ralaunch.core.ui.dialog.RuntimeSelectDialog
 import com.app.ralaunch.core.ui.dialog.LanguageSelectDialog
 import com.app.ralaunch.core.ui.dialog.LicenseDialog
 import com.app.ralaunch.core.ui.dialog.RendererSelectDialog
@@ -115,14 +115,14 @@ import com.app.ralaunch.feature.settings.ui.SettingsScreenContent
 import com.app.ralaunch.feature.settings.ui.SettingsSection
 import com.app.ralaunch.feature.settings.ui.SliderSettingItem
 import com.app.ralaunch.feature.settings.ui.SwitchSettingItem
-import com.app.ralaunch.utils.RuntimeManager
+import com.app.ralaunch.utils.runtime.RuntimeManager
+import com.app.ralaunch.utils.runtime.RuntimeType
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import java.util.Locale
 import kotlin.math.roundToInt
-import androidx.compose.ui.res.stringResource as androidStringResource
 
 @Composable
 fun SettingsScreenWrapper(
@@ -136,12 +136,12 @@ fun SettingsScreenWrapper(
     var installedDotNetRuntimeVersions by remember { mutableStateOf(emptyList<String>()) }
 
     LaunchedEffect(Unit) {
-        assetStatusSummaryState.value = AssetIntegrityChecker.getStatusSummary(context)
+        assetStatusSummaryState.value = AssetIntegrityChecker.getStatusSummary()
     }
 
     LaunchedEffect(Unit) {
         installedDotNetRuntimeVersions = withContext(Dispatchers.IO) {
-            RuntimeManager.getInstalledVersions(RuntimeManager.RuntimeType.DOTNET)
+            RuntimeManager.getInstalledVersions(RuntimeType.CORECLR)
         }
     }
 
@@ -193,15 +193,15 @@ private fun SettingsPaneColumn(
 
 @Composable
 private fun languageLabel(languageCode: String): String {
-    return LocaleManager.getLanguageDisplayName(languageCode)
+    return defaultLanguages().firstOrNull { it.code == languageCode }?.nativeName ?: languageCode
 }
 
 @Composable
 private fun themeModeLabel(mode: ThemeMode): String {
     return when (mode) {
-        ThemeMode.FOLLOW_SYSTEM -> androidStringResource(R.string.settings_appearance_theme_mode_system)
-        ThemeMode.DARK -> androidStringResource(R.string.settings_appearance_theme_mode_dark)
-        ThemeMode.LIGHT -> androidStringResource(R.string.settings_appearance_theme_mode_light)
+        ThemeMode.FOLLOW_SYSTEM -> Strings.settings.system
+        ThemeMode.DARK -> Strings.settings.theme.dark
+        ThemeMode.LIGHT -> Strings.settings.theme.light
     }
 }
 
@@ -240,10 +240,10 @@ private fun AppearanceSettingsPane(
     val language by AppConfig.flowOf(AppSettings::language).collectAsStateWithLifecycle("auto")
 
     SettingsPaneColumn {
-        SettingsSection(title = androidStringResource(R.string.settings_appearance_theme_section)) {
+        SettingsSection(title = Strings.settings.appearance.theme) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_appearance_theme_mode_title),
-                subtitle = androidStringResource(R.string.settings_appearance_theme_mode_subtitle),
+                title = Strings.settings.appearance.themeMode,
+                subtitle = Strings.settings.appearance.themeModeDesc,
                 value = themeModeLabel(themeMode),
                 icon = Icons.Default.DarkMode,
                 onClick = {
@@ -258,20 +258,20 @@ private fun AppearanceSettingsPane(
             SettingsDivider()
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_appearance_theme_color_title),
-                subtitle = androidStringResource(R.string.settings_appearance_theme_color_subtitle),
+                title = Strings.settings.appearance.themeColor,
+                subtitle = Strings.settings.appearance.themeColorDesc,
                 icon = Icons.Default.Palette,
                 onClick = { showThemeColorDialog = true }
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_appearance_background_section)) {
+        SettingsSection(title = Strings.settings.appearance.background) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_appearance_background_image_title),
+                title = Strings.settings.appearance.backgroundImage,
                 subtitle = if (backgroundType == BackgroundType.IMAGE) {
-                    androidStringResource(R.string.settings_appearance_background_set)
+                    Strings.settings.appearance.backgroundSet
                 } else {
-                    androidStringResource(R.string.settings_appearance_background_select_image)
+                    Strings.settings.appearance.backgroundSelectImage
                 },
                 icon = Icons.Default.Image,
                 onClick = { imagePickerLauncher.launch("image/*") }
@@ -280,11 +280,11 @@ private fun AppearanceSettingsPane(
             SettingsDivider()
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_appearance_background_video_title),
+                title = Strings.settings.appearance.backgroundVideo,
                 subtitle = if (backgroundType == BackgroundType.VIDEO) {
-                    androidStringResource(R.string.settings_appearance_background_set)
+                    Strings.settings.appearance.backgroundSet
                 } else {
-                    androidStringResource(R.string.settings_appearance_background_select_video)
+                    Strings.settings.appearance.backgroundSelectVideo
                 },
                 icon = Icons.Default.VideoLibrary,
                 onClick = { videoPickerLauncher.launch("video/*") }
@@ -294,8 +294,8 @@ private fun AppearanceSettingsPane(
                 SettingsDivider()
 
                 SliderSettingItem(
-                    title = androidStringResource(R.string.settings_appearance_background_opacity_title),
-                    subtitle = androidStringResource(R.string.settings_appearance_background_opacity_subtitle),
+                    title = Strings.settings.appearance.backgroundOpacity,
+                    subtitle = Strings.settings.appearance.backgroundOpacityDesc,
                     icon = Icons.Default.Opacity,
                     value = backgroundOpacity.toFloat(),
                     valueRange = BACKGROUND_OPACITY_RANGE,
@@ -317,8 +317,8 @@ private fun AppearanceSettingsPane(
                 SettingsDivider()
 
                 SliderSettingItem(
-                    title = androidStringResource(R.string.settings_appearance_video_speed_title),
-                    subtitle = androidStringResource(R.string.settings_appearance_video_speed_subtitle),
+                    title = Strings.settings.appearance.videoSpeed,
+                    subtitle = Strings.settings.appearance.videoSpeedDesc,
                     icon = Icons.Default.Speed,
                     value = videoPlaybackSpeed,
                     valueRange = VIDEO_PLAYBACK_SPEED_RANGE,
@@ -338,14 +338,14 @@ private fun AppearanceSettingsPane(
                 SettingsDivider()
 
                 ClickableSettingItem(
-                    title = androidStringResource(R.string.settings_appearance_restore_background_title),
-                    subtitle = androidStringResource(R.string.settings_appearance_restore_background_subtitle),
+                    title = Strings.settings.appearance.restoreBackground,
+                    subtitle = Strings.settings.appearance.restoreBackgroundDesc,
                     icon = Icons.Default.Restore,
                     onClick = {
                         restoreDefaultBackground()
                         Toast.makeText(
                             context,
-                            context.getString(R.string.appearance_background_restored),
+                            Strings.settings.appearance.backgroundRestored,
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -353,10 +353,10 @@ private fun AppearanceSettingsPane(
             }
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_appearance_language_section)) {
+        SettingsSection(title = Strings.settings.appearance.language) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_appearance_language_title),
-                subtitle = androidStringResource(R.string.settings_appearance_language_subtitle),
+                title = Strings.settings.appearance.language,
+                subtitle = Strings.settings.appearance.languageDesc,
                 value = languageLabel(language),
                 icon = Icons.Default.Language,
                 onClick = { showLanguageDialog = true }
@@ -369,7 +369,7 @@ private fun AppearanceSettingsPane(
             currentLanguage = language,
             onSelect = { code ->
                 LocaleManager.setLanguage(context, code)
-                AppConfig.s.language = code
+                StringsResource.refreshLanguage()
                 showLanguageDialog = false
                 recreateActivityForUiRefresh(activity)
             },
@@ -398,20 +398,20 @@ private fun ControlsSettingsPane() {
     val virtualControllerAsFirst by AppConfig.flowOf(AppSettings::virtualControllerAsFirst).collectAsStateWithLifecycle(false)
 
     SettingsPaneColumn {
-        SettingsSection(title = androidStringResource(R.string.settings_controls_touch_section)) {
+        SettingsSection(title = Strings.settings.controls.touch) {
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_controls_multitouch_title),
-                subtitle = androidStringResource(R.string.settings_controls_multitouch_subtitle),
+                title = Strings.settings.controls.multitouch,
+                subtitle = Strings.settings.controls.multitouchDesc,
                 icon = Icons.Default.TouchApp,
                 checked = touchMultitouchEnabled,
                 onCheckedChange = { AppConfig.s.touchMultitouchEnabled = it }
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_controls_vibration_section)) {
+        SettingsSection(title = Strings.settings.controls.vibration) {
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_vibration),
-                subtitle = androidStringResource(R.string.settings_vibration_desc),
+                title = Strings.settings.controls.vibrationFeedback,
+                subtitle = Strings.settings.controls.vibrationFeedbackDesc,
                 icon = Icons.Default.Gamepad,
                 checked = vibrationEnabled,
                 onCheckedChange = { AppConfig.s.vibrationEnabled = it }
@@ -421,7 +421,7 @@ private fun ControlsSettingsPane() {
                 SettingsDivider()
 
                 SliderSettingItem(
-                    title = androidStringResource(R.string.settings_controls_vibration_strength_title),
+                    title = Strings.settings.controls.vibrationIntensity,
                     value = vibrationStrength,
                     valueRange = 0f..1f,
                     valueLabel = "${(vibrationStrength * 100).toInt()}%",
@@ -435,10 +435,10 @@ private fun ControlsSettingsPane() {
             }
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_controls_controller_section)) {
+        SettingsSection(title = Strings.settings.controls.controller) {
             SwitchSettingItem(
-                title = androidStringResource(R.string.virtual_controller_as_first),
-                subtitle = androidStringResource(R.string.virtual_controller_as_first_desc),
+                title = Strings.settings.controls.virtualController,
+                subtitle = Strings.settings.controls.virtualControllerDesc,
                 icon = Icons.Default.Gamepad,
                 checked = virtualControllerAsFirst,
                 onCheckedChange = { AppConfig.s.virtualControllerAsFirst = it }
@@ -454,17 +454,17 @@ private fun GameSettingsPane(
     val context = LocalContext.current
     var showDotNetRuntimeDialog by remember { mutableStateOf(false) }
     var showRendererDialog by remember { mutableStateOf(false) }
-    val availableRenderers = remember { buildRendererOptions() }
+    val availableRenderers = buildRendererOptions()
     val qualityOptions = listOf(
-        QualityLevel.HIGH to androidStringResource(R.string.settings_quality_high),
-        QualityLevel.MEDIUM to androidStringResource(R.string.settings_quality_medium),
-        QualityLevel.LOW to androidStringResource(R.string.settings_quality_low)
+        QualityLevel.HIGH to Strings.settings.game.qualityHigh,
+        QualityLevel.MEDIUM to Strings.settings.game.qualityMedium,
+        QualityLevel.LOW to Strings.settings.game.qualityLow
     )
     val fpsOptions = listOf(
-        FpsLimit.UNLIMITED to androidStringResource(R.string.settings_fps_unlimited),
-        FpsLimit.FPS_30 to androidStringResource(R.string.settings_fps_30),
-        FpsLimit.FPS_45 to androidStringResource(R.string.settings_fps_45),
-        FpsLimit.FPS_60 to androidStringResource(R.string.settings_fps_60)
+        FpsLimit.UNLIMITED to Strings.settings.game.fpsUnlimited,
+        FpsLimit.FPS_30 to Strings.settings.game.fps30,
+        FpsLimit.FPS_45 to Strings.settings.game.fps45,
+        FpsLimit.FPS_60 to Strings.settings.game.fps60
     )
     val selectedDotNetRuntimeVersionRaw by AppConfig.flowOf(AppSettings::selectedDotnetRuntimeVersion).collectAsStateWithLifecycle("")
     val selectedDotNetRuntimeVersion = selectedDotNetRuntimeVersionRaw.trim().ifBlank { null }
@@ -473,29 +473,24 @@ private fun GameSettingsPane(
     val ralAudioBufferSizeRaw by AppConfig.flowOf(AppSettings::ralAudioBufferSize).collectAsStateWithLifecycle(null)
     val ralAudioBufferSize = normalizeRalAudioBufferSize(ralAudioBufferSizeRaw)
     val rendererTypeRaw by AppConfig.flowOf(AppSettings::fnaRenderer).collectAsStateWithLifecycle("native")
-    val rendererType = RendererRegistry.normalizeRendererId(rendererTypeRaw)
+    val rendererType = remember(rendererTypeRaw) { RendererManager.resolve(rendererTypeRaw) }
     val qualityLevelRaw by AppConfig.flowOf(AppSettings::qualityLevel).collectAsStateWithLifecycle(0)
     val qualityLevel = QualityLevel.fromValue(qualityLevelRaw)
     val shaderLowPrecision by AppConfig.flowOf(AppSettings::shaderLowPrecision).collectAsStateWithLifecycle(false)
     val targetFpsRaw by AppConfig.flowOf(AppSettings::targetFps).collectAsStateWithLifecycle(0)
     val targetFps = FpsLimit.fromValue(targetFpsRaw)
 
-    val dotNetRuntimeOptions = remember(installedDotNetRuntimeVersions) {
-        installedDotNetRuntimeVersions.map { version ->
-            DotNetRuntimeOption(version = version)
-        }
-    }
-    val currentDotNetRuntimeVersion = selectedDotNetRuntimeVersion
-        ?.takeIf { it in installedDotNetRuntimeVersions }
-        ?: installedDotNetRuntimeVersions.firstOrNull()
+    val currentDotNetRuntimeVersion = RuntimeManager.resolveVersion(
+        installedDotNetRuntimeVersions, selectedDotNetRuntimeVersion
+    )
     val currentFpsName = fpsOptions.find { it.first == targetFps }?.second
-        ?: androidStringResource(R.string.settings_fps_unlimited)
+        ?: Strings.settings.game.fpsUnlimited
 
     SettingsPaneColumn {
-        SettingsSection(title = androidStringResource(R.string.settings_game_performance_section)) {
+        SettingsSection(title = Strings.settings.game.performance) {
             SwitchSettingItem(
-                title = androidStringResource(R.string.thread_affinity_big_core),
-                subtitle = androidStringResource(R.string.thread_affinity_big_core_desc),
+                title = Strings.settings.game.bigCore,
+                subtitle = Strings.settings.game.bigCoreDesc,
                 icon = Icons.Default.Memory,
                 checked = bigCoreAffinityEnabled,
                 onCheckedChange = { AppConfig.s.setThreadAffinityToBigCore = it }
@@ -504,8 +499,8 @@ private fun GameSettingsPane(
             SettingsDivider()
 
             SwitchSettingItem(
-                title = androidStringResource(R.string.low_latency_audio),
-                subtitle = androidStringResource(R.string.settings_game_low_latency_audio_subtitle),
+                title = Strings.settings.game.lowLatency,
+                subtitle = Strings.settings.game.lowLatencyDesc,
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
                 checked = lowLatencyAudioEnabled,
                 onCheckedChange = { AppConfig.s.sdlAaudioLowLatency = it }
@@ -514,14 +509,14 @@ private fun GameSettingsPane(
             SettingsDivider()
 
             SliderSettingItem(
-                title = androidStringResource(R.string.settings_game_audio_buffer_title),
-                subtitle = androidStringResource(R.string.settings_game_audio_buffer_subtitle),
+                title = Strings.settings.game.audioBuffer,
+                subtitle = Strings.settings.game.audioBufferDesc,
                 icon = Icons.Default.Tune,
                 value = audioBufferSizeToSliderPosition(ralAudioBufferSize),
                 valueRange = audioBufferSizeSliderRange(),
                 steps = audioBufferSizeSliderSteps(),
                 valueLabel = ralAudioBufferSize?.toString()
-                    ?: androidStringResource(R.string.common_auto),
+                    ?: Strings.auto,
                 onValueChange = {
                     AppConfig.c.ralAudioBufferSize = sliderPositionToAudioBufferSize(it)
                 },
@@ -531,35 +526,35 @@ private fun GameSettingsPane(
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_game_runtime_section)) {
+        SettingsSection(title = Strings.settings.game.runtime) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.main_runtime_title),
-                subtitle = androidStringResource(R.string.settings_game_runtime_subtitle),
+                title = Strings.settings.game.dotnetRuntime,
+                subtitle = Strings.settings.game.dotnetRuntimeDesc,
                 value = currentDotNetRuntimeVersion
-                    ?: androidStringResource(R.string.runtime_not_installed),
+                    ?: Strings.runtime.notInstalled,
                 icon = Icons.Default.Storage,
                 onClick = {
-                    if (dotNetRuntimeOptions.isNotEmpty()) {
+                    if (installedDotNetRuntimeVersions.isNotEmpty()) {
                         showDotNetRuntimeDialog = true
                     }
                 }
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_game_renderer_section)) {
+        SettingsSection(title = Strings.settings.game.renderer) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.renderer_title),
-                subtitle = androidStringResource(R.string.renderer_desc),
-                value = AndroidRendererRegistry.getRendererDisplayName(rendererType),
+                title = Strings.settings.game.renderer,
+                subtitle = Strings.settings.game.rendererDesc,
+                value = rendererType.name(),
                 icon = Icons.Default.Tv,
                 onClick = { showRendererDialog = true }
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_game_quality_section)) {
+        SettingsSection(title = Strings.settings.game.quality) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_game_quality_preset_title),
-                subtitle = androidStringResource(R.string.settings_game_quality_preset_subtitle),
+                title = Strings.settings.game.qualityPreset,
+                subtitle = Strings.settings.game.qualityPresetDesc,
                 value = qualityOptions.find { it.first == qualityLevel }?.second
                     ?: qualityOptions.first().second,
                 icon = Icons.Default.Tune,
@@ -571,7 +566,7 @@ private fun GameSettingsPane(
                     AppConfig.s.qualityLevel = next.first.value
                     Toast.makeText(
                         context,
-                        context.getString(R.string.settings_quality_applied_toast, next.second),
+                        Strings.settings.game.qualityAppliedToast(next.second),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -580,21 +575,21 @@ private fun GameSettingsPane(
             SettingsDivider()
 
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_game_shader_low_precision_title),
-                subtitle = androidStringResource(R.string.settings_game_shader_low_precision_subtitle),
+                title = Strings.settings.game.shaderPrecision,
+                subtitle = Strings.settings.game.shaderPrecisionDesc,
                 icon = Icons.Default.FilterAlt,
                 checked = shaderLowPrecision,
                 onCheckedChange = {
                     AppConfig.s.shaderLowPrecision = it
-                    Toast.makeText(context, context.getString(R.string.settings_restart_required_toast), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, Strings.settings.restartRequiredToast, Toast.LENGTH_SHORT).show()
                 }
             )
 
             SettingsDivider()
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_game_fps_limit_title),
-                subtitle = androidStringResource(R.string.settings_game_fps_limit_subtitle),
+                title = Strings.settings.game.fpsLimit,
+                subtitle = Strings.settings.game.fpsLimitDesc,
                 value = currentFpsName,
                 icon = Icons.Default.Speed,
                 onClick = {
@@ -605,7 +600,7 @@ private fun GameSettingsPane(
                     AppConfig.s.targetFps = next.first.value
                     Toast.makeText(
                         context,
-                        context.getString(R.string.settings_fps_limit_applied_toast, next.second),
+                        Strings.settings.game.fpsLimitAppliedToast(next.second),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -614,16 +609,16 @@ private fun GameSettingsPane(
     }
 
     if (showDotNetRuntimeDialog) {
-        DotNetRuntimeSelectDialog(
+        RuntimeSelectDialog(
             currentRuntimeVersion = currentDotNetRuntimeVersion,
-            runtimes = dotNetRuntimeOptions,
+            versions = installedDotNetRuntimeVersions,
             onSelect = { version ->
                 val normalized = version.trim()
                 if (normalized.isNotEmpty()) {
                     AppConfig.s.selectedDotnetRuntimeVersion = normalized
                     Toast.makeText(
                         context,
-                        context.getString(R.string.main_runtime_switched, normalized),
+                        Strings.main.runtimeSwitched(normalized),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -635,7 +630,7 @@ private fun GameSettingsPane(
 
     if (showRendererDialog) {
         RendererSelectDialog(
-            currentRenderer = rendererType,
+            currentRenderer = rendererType.id,
             renderers = availableRenderers,
             onSelect = { renderer ->
                 AppConfig.s.fnaRenderer = renderer
@@ -664,7 +659,7 @@ private fun LauncherSettingsPane(
     val multiplayerDisclaimerAccepted by AppConfig.flowOf(AppSettings::multiplayerDisclaimerAccepted).collectAsStateWithLifecycle(false)
 
     SettingsPaneColumn {
-        SettingsSection(title = androidStringResource(R.string.settings_launcher_assets_section)) {
+        SettingsSection(title = Strings.settings.launcher.assets) {
             if (assetStatusSummary.isNotEmpty()) {
                 Surface(
                     modifier = Modifier
@@ -683,8 +678,8 @@ private fun LauncherSettingsPane(
             }
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_launcher_check_integrity_title),
-                subtitle = androidStringResource(R.string.settings_launcher_check_integrity_subtitle),
+                title = Strings.settings.launcher.checkIntegrity,
+                subtitle = Strings.settings.launcher.checkIntegrityDesc,
                 icon = Icons.Default.VerifiedUser,
                 onClick = {
                     scope.launch {
@@ -692,7 +687,7 @@ private fun LauncherSettingsPane(
                         showAssetCheckDialog = true
                         assetCheckResult = AssetIntegrityChecker.checkIntegrity(context)
                         isCheckingAssets = false
-                        assetStatusSummaryState.value = AssetIntegrityChecker.getStatusSummary(context)
+                        assetStatusSummaryState.value = AssetIntegrityChecker.getStatusSummary()
                     }
                 }
             )
@@ -700,17 +695,17 @@ private fun LauncherSettingsPane(
             SettingsDivider()
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_reextract_runtime_title),
-                subtitle = androidStringResource(R.string.settings_launcher_reextract_runtime_subtitle),
+                title = Strings.settings.launcher.reextractRuntime,
+                subtitle = Strings.settings.launcher.reextractRuntimeDesc,
                 icon = Icons.Default.Refresh,
                 onClick = { showForceAssetReinstallDialog = true }
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.multiplayer_settings)) {
+        SettingsSection(title = Strings.settings.launcher.multiplayer) {
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_launcher_enable_multiplayer_title),
-                subtitle = androidStringResource(R.string.settings_launcher_enable_multiplayer_subtitle),
+                title = Strings.settings.launcher.enableMultiplayer,
+                subtitle = Strings.settings.launcher.enableMultiplayerDesc,
                 icon = Icons.Default.Wifi,
                 checked = multiplayerEnabled,
                 onCheckedChange = { enabled ->
@@ -723,10 +718,10 @@ private fun LauncherSettingsPane(
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.patch_management)) {
+        SettingsSection(title = Strings.settings.launcher.patches) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.force_reinstall_patches),
-                subtitle = androidStringResource(R.string.force_reinstall_patches_desc),
+                title = Strings.settings.launcher.reinstallPatches,
+                subtitle = Strings.settings.launcher.reinstallPatchesDesc,
                 icon = Icons.Default.Refresh,
                 onClick = { forceReinstallPatches(context) }
             )
@@ -742,7 +737,7 @@ private fun LauncherSettingsPane(
                 }
                 Toast.makeText(
                     context,
-                    context.getString(R.string.settings_multiplayer_enabled),
+                    Strings.settings.launcher.multiplayerEnabled,
                     Toast.LENGTH_SHORT
                 ).show()
             },
@@ -758,7 +753,7 @@ private fun LauncherSettingsPane(
                     isForceReinstallingAssets = true
                     val fixResult = AssetIntegrityChecker.forceReinstall(context)
                     isForceReinstallingAssets = false
-                    assetStatusSummaryState.value = AssetIntegrityChecker.getStatusSummary(context)
+                    assetStatusSummaryState.value = AssetIntegrityChecker.getStatusSummary()
 
                     if (fixResult.success) {
                         showForceAssetReinstallDialog = false
@@ -766,8 +761,7 @@ private fun LauncherSettingsPane(
                     } else {
                         Toast.makeText(
                             context,
-                            context.getString(
-                                R.string.settings_fix_failed,
+                            Strings.settings.launcher.fixFailed(
                                 fixResult.errors.firstOrNull() ?: fixResult.message
                             ),
                             Toast.LENGTH_LONG
@@ -795,17 +789,17 @@ private fun LauncherSettingsPane(
                             if (fixResult.needsRestart) {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.settings_fix_restart_required),
+                                    Strings.settings.launcher.fixRestartRequired,
                                     Toast.LENGTH_LONG
                                 ).show()
                             }
                             showAssetCheckDialog = false
                             assetCheckResult = AssetIntegrityChecker.checkIntegrity(context)
-                            assetStatusSummaryState.value = AssetIntegrityChecker.getStatusSummary(context)
+                            assetStatusSummaryState.value = AssetIntegrityChecker.getStatusSummary()
                         } else {
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.settings_fix_failed, fixResult.message),
+                                Strings.settings.launcher.fixFailed(fixResult.message),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -846,10 +840,10 @@ private fun DeveloperSettingsPane(
     val fnaGlPerfDiagnosticsEnabled by AppConfig.flowOf(AppSettings::fnaGlPerfDiagnosticsEnabled).collectAsStateWithLifecycle(false)
 
     SettingsPaneColumn {
-        SettingsSection(title = androidStringResource(R.string.settings_developer_logging_section)) {
+        SettingsSection(title = Strings.settings.advanced.logging) {
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_developer_logging_enable_title),
-                subtitle = androidStringResource(R.string.settings_developer_logging_enable_subtitle),
+                title = Strings.settings.advanced.loggingEnable,
+                subtitle = Strings.settings.advanced.loggingEnableDesc,
                 icon = Icons.Default.Description,
                 checked = loggingEnabled,
                 onCheckedChange = { AppConfig.s.logSystemEnabled = it }
@@ -858,8 +852,8 @@ private fun DeveloperSettingsPane(
             SettingsDivider()
 
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_developer_verbose_logging_title),
-                subtitle = androidStringResource(R.string.settings_developer_verbose_logging_subtitle),
+                title = Strings.settings.advanced.verboseLogging,
+                subtitle = Strings.settings.advanced.verboseLoggingDesc,
                 icon = Icons.Default.BugReport,
                 checked = verboseLogging,
                 onCheckedChange = { AppConfig.s.verboseLogging = it }
@@ -868,8 +862,8 @@ private fun DeveloperSettingsPane(
             SettingsDivider()
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_developer_view_logs_title),
-                subtitle = androidStringResource(R.string.settings_developer_view_logs_subtitle),
+                title = Strings.settings.advanced.viewLogs,
+                subtitle = Strings.settings.advanced.viewLogsDesc,
                 icon = Icons.Default.Visibility,
                 onClick = { navState.navigateToLogViewer() }
             )
@@ -877,8 +871,8 @@ private fun DeveloperSettingsPane(
             SettingsDivider()
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_developer_export_logs_title),
-                subtitle = androidStringResource(R.string.settings_developer_export_logs_subtitle),
+                title = Strings.settings.advanced.exportLogs,
+                subtitle = Strings.settings.advanced.exportLogsDesc,
                 icon = Icons.Default.Download,
                 onClick = { logExportLauncher.launch(LogFilePolicy.appLogFileName()) }
             )
@@ -886,8 +880,8 @@ private fun DeveloperSettingsPane(
             SettingsDivider()
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_developer_share_logs_title),
-                subtitle = androidStringResource(R.string.settings_developer_share_logs_subtitle),
+                title = Strings.settings.advanced.shareLogs,
+                subtitle = Strings.settings.advanced.shareLogsDesc,
                 icon = Icons.Default.Share,
                 onClick = {
                     scope.launch {
@@ -897,10 +891,10 @@ private fun DeveloperSettingsPane(
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_developer_performance_section)) {
+        SettingsSection(title = Strings.settings.advanced.performance) {
             SwitchSettingItem(
-                title = androidStringResource(R.string.thread_affinity_big_core),
-                subtitle = androidStringResource(R.string.thread_affinity_big_core_desc),
+                title = Strings.settings.game.bigCore,
+                subtitle = Strings.settings.game.bigCoreDesc,
                 icon = Icons.Default.Memory,
                 checked = bigCoreAffinityEnabled,
                 onCheckedChange = { AppConfig.s.setThreadAffinityToBigCore = it }
@@ -909,8 +903,8 @@ private fun DeveloperSettingsPane(
             SettingsDivider()
 
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_developer_kill_launcher_ui_title),
-                subtitle = androidStringResource(R.string.settings_developer_kill_launcher_ui_subtitle),
+                title = Strings.settings.advanced.killUi,
+                subtitle = Strings.settings.advanced.killUiDesc,
                 icon = Icons.AutoMirrored.Filled.ExitToApp,
                 checked = killLauncherUIEnabled,
                 onCheckedChange = { AppConfig.s.killLauncherUIAfterLaunch = it }
@@ -919,67 +913,67 @@ private fun DeveloperSettingsPane(
             SettingsDivider()
 
             SwitchSettingItem(
-                title = androidStringResource(R.string.low_latency_audio),
-                subtitle = androidStringResource(R.string.settings_game_low_latency_audio_subtitle),
+                title = Strings.settings.game.lowLatency,
+                subtitle = Strings.settings.game.lowLatencyDesc,
                 icon = Icons.Default.Audiotrack,
                 checked = lowLatencyAudioEnabled,
                 onCheckedChange = { AppConfig.s.sdlAaudioLowLatency = it }
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_developer_dotnet_section)) {
+        SettingsSection(title = Strings.settings.advanced.dotnet) {
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_developer_server_gc_title),
-                subtitle = androidStringResource(R.string.settings_developer_server_gc_subtitle),
+                title = Strings.settings.advanced.serverGc,
+                subtitle = Strings.settings.advanced.serverGcDesc,
                 icon = Icons.Default.Storage,
                 checked = serverGCEnabled,
                 onCheckedChange = {
                     AppConfig.s.serverGC = it
-                    Toast.makeText(context, context.getString(R.string.settings_restart_required_toast), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, Strings.settings.restartRequiredToast, Toast.LENGTH_SHORT).show()
                 }
             )
 
             SettingsDivider()
 
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_developer_concurrent_gc_title),
-                subtitle = androidStringResource(R.string.settings_developer_concurrent_gc_subtitle),
+                title = Strings.settings.advanced.concurrentGc,
+                subtitle = Strings.settings.advanced.concurrentGcDesc,
                 icon = Icons.Default.Sync,
                 checked = concurrentGCEnabled,
                 onCheckedChange = {
                     AppConfig.s.concurrentGC = it
-                    Toast.makeText(context, context.getString(R.string.settings_restart_required_toast), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, Strings.settings.restartRequiredToast, Toast.LENGTH_SHORT).show()
                 }
             )
 
             SettingsDivider()
 
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_developer_tiered_compilation_title),
-                subtitle = androidStringResource(R.string.settings_developer_tiered_compilation_subtitle),
+                title = Strings.settings.advanced.tieredCompilation,
+                subtitle = Strings.settings.advanced.tieredCompilationDesc,
                 icon = Icons.Default.Layers,
                 checked = tieredCompilationEnabled,
                 onCheckedChange = {
                     AppConfig.s.tieredCompilation = it
-                    Toast.makeText(context, context.getString(R.string.settings_restart_required_toast), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, Strings.settings.restartRequiredToast, Toast.LENGTH_SHORT).show()
                 }
             )
 
             SettingsDivider()
 
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_developer_coreclr_compat_title),
-                subtitle = androidStringResource(R.string.settings_developer_coreclr_compat_subtitle),
+                title = Strings.settings.advanced.coreclrCompat,
+                subtitle = Strings.settings.advanced.coreclrCompatDesc,
                 icon = Icons.Default.Security,
                 checked = coreClrXiaomiCompatEnabled,
                 onCheckedChange = { AppConfig.s.coreClrXiaomiCompatEnabled = it }
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_developer_fna_section)) {
+        SettingsSection(title = Strings.settings.advanced.fna) {
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_developer_map_buffer_range_title),
-                subtitle = androidStringResource(R.string.settings_developer_map_buffer_range_subtitle),
+                title = Strings.settings.advanced.mapBufferRange,
+                subtitle = Strings.settings.advanced.mapBufferRangeDesc,
                 icon = Icons.Default.Speed,
                 checked = fnaMapBufferRangeOptEnabled,
                 onCheckedChange = { AppConfig.s.fnaMapBufferRangeOptimization = it }
@@ -988,18 +982,18 @@ private fun DeveloperSettingsPane(
             SettingsDivider()
 
             SwitchSettingItem(
-                title = androidStringResource(R.string.settings_developer_gl_perf_diag_title),
-                subtitle = androidStringResource(R.string.settings_developer_gl_perf_diag_subtitle),
+                title = Strings.settings.advanced.glPerfDiag,
+                subtitle = Strings.settings.advanced.glPerfDiagDesc,
                 icon = Icons.Default.Timeline,
                 checked = fnaGlPerfDiagnosticsEnabled,
                 onCheckedChange = { AppConfig.s.fnaGlPerfDiagnosticsEnabled = it }
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_developer_maintenance_section)) {
+        SettingsSection(title = Strings.settings.advanced.maintenance) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_developer_clear_cache_title),
-                subtitle = androidStringResource(R.string.settings_developer_clear_cache_subtitle),
+                title = Strings.settings.advanced.clearCache,
+                subtitle = Strings.settings.advanced.clearCacheDesc,
                 icon = Icons.Default.DeleteSweep,
                 onClick = { clearAppCache(context) }
             )
@@ -1007,8 +1001,8 @@ private fun DeveloperSettingsPane(
             SettingsDivider()
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.force_reinstall_patches),
-                subtitle = androidStringResource(R.string.force_reinstall_patches_desc),
+                title = Strings.settings.launcher.reinstallPatches,
+                subtitle = Strings.settings.launcher.reinstallPatchesDesc,
                 icon = Icons.Default.Refresh,
                 onClick = { forceReinstallPatches(context) }
             )
@@ -1027,29 +1021,29 @@ private fun AboutSettingsPane(
     var appInfoTapCount by rememberSaveable { mutableIntStateOf(0) }
     val communityLinks = listOf(
         SettingsLink(
-            title = androidStringResource(R.string.about_discord_community),
+            title = Strings.settings.about.discord,
             icon = Icons.Default.Forum,
             url = "https://discord.gg/cVkrRdffGp"
         ),
         SettingsLink(
-            title = androidStringResource(R.string.about_qq_group),
+            title = Strings.settings.about.qqGroup,
             icon = Icons.Default.Group,
             url = "https://qm.qq.com/q/BWiPSj6wWQ"
         ),
         SettingsLink(
-            title = androidStringResource(R.string.about_github),
+            title = Strings.settings.about.github,
             icon = Icons.Default.Code,
             url = "https://github.com/FireworkSky/RotatingartLauncher"
         )
     )
     val sponsorLinks = listOf(
         SettingsLink(
-            title = androidStringResource(R.string.about_afdian_sponsor),
+            title = Strings.settings.about.afdian,
             icon = Icons.Default.Favorite,
             url = "https://afdian.com/a/RotatingartLauncher"
         ),
         SettingsLink(
-            title = androidStringResource(R.string.about_patreon_sponsor),
+            title = Strings.settings.about.patreon,
             icon = Icons.Default.Star,
             url = "https://www.patreon.com/c/RotatingArtLauncher"
         )
@@ -1057,12 +1051,12 @@ private fun AboutSettingsPane(
     val contributors = listOf(
         SettingsContributor(
             name = "FireworkSky",
-            role = androidStringResource(R.string.about_project_author),
+            role = Strings.settings.about.projectAuthor,
             githubUrl = "https://github.com/FireworkSky"
         ),
         SettingsContributor(
             name = "LaoSparrow",
-            role = androidStringResource(R.string.about_core_developer),
+            role = Strings.settings.about.coreDeveloper,
             githubUrl = "https://github.com/LaoSparrow"
         )
     )
@@ -1071,7 +1065,7 @@ private fun AboutSettingsPane(
     val buildInfo = appInfo.versionCode.toString()
 
     SettingsPaneColumn {
-        SettingsSection(title = androidStringResource(R.string.settings_about_app_info_section)) {
+        SettingsSection(title = Strings.settings.about.appInfo) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1105,18 +1099,18 @@ private fun AboutSettingsPane(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = androidStringResource(R.string.app_name),
+                        text = Strings.appName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${androidStringResource(R.string.about_version_label)} $appVersion",
+                        text = "${Strings.settings.about.versionLabel} $appVersion",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (buildInfo.isNotEmpty()) {
                         Text(
-                            text = "${androidStringResource(R.string.about_build_label)} $buildInfo",
+                            text = "${Strings.settings.about.buildLabel} $buildInfo",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                         )
@@ -1127,31 +1121,31 @@ private fun AboutSettingsPane(
             SettingsDivider()
 
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_about_check_update_title),
-                subtitle = androidStringResource(R.string.settings_about_check_update_subtitle),
+                title = Strings.settings.about.checkUpdate,
+                subtitle = Strings.settings.about.checkUpdateDesc,
                 icon = Icons.Default.Update,
                 onClick = onCheckLauncherUpdate
             )
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_about_community_section)) {
+        SettingsSection(title = Strings.settings.about.community) {
             communityLinks.forEachIndexed { index, link ->
                 if (index > 0) {
                     SettingsDivider()
                 }
                 ClickableSettingItem(
                     title = link.title,
-                    subtitle = androidStringResource(R.string.settings_about_community_subtitle),
+                    subtitle = Strings.settings.about.communityDesc,
                     icon = link.icon,
                     onClick = { openUrl(context, link.url) }
                 )
             }
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_about_support_section)) {
+        SettingsSection(title = Strings.settings.about.support) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_about_sponsor_wall_title),
-                subtitle = androidStringResource(R.string.settings_about_sponsor_wall_subtitle),
+                title = Strings.settings.about.sponsorWall,
+                subtitle = Strings.settings.about.sponsorWallDesc,
                 icon = Icons.Default.People,
                 onClick = { openSponsorsPage(context) }
             )
@@ -1160,14 +1154,14 @@ private fun AboutSettingsPane(
                 SettingsDivider()
                 ClickableSettingItem(
                     title = link.title,
-                    subtitle = androidStringResource(R.string.settings_about_become_sponsor_subtitle),
+                    subtitle = Strings.settings.about.supportDesc,
                     icon = link.icon,
                     onClick = { openUrl(context, link.url) }
                 )
             }
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_about_contributors_section)) {
+        SettingsSection(title = Strings.settings.about.contributors) {
             contributors.forEachIndexed { index, contributor ->
                 if (index > 0) {
                     SettingsDivider()
@@ -1181,10 +1175,10 @@ private fun AboutSettingsPane(
             }
         }
 
-        SettingsSection(title = androidStringResource(R.string.settings_about_open_source_section)) {
+        SettingsSection(title = Strings.settings.about.openSource) {
             ClickableSettingItem(
-                title = androidStringResource(R.string.settings_open_source_licenses),
-                subtitle = androidStringResource(R.string.settings_about_open_source_subtitle),
+                title = Strings.settings.about.openSourceLicenses,
+                subtitle = Strings.settings.about.openSourceLicensesDesc,
                 icon = Icons.Default.Description,
                 onClick = { showLicenseDialog = true }
             )

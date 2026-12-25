@@ -18,8 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.app.ralaunch.R
-import androidx.compose.ui.res.stringResource
+import com.app.ralaunch.strings.StringsResource.Strings
 
 /**
  * 语言选择数据
@@ -40,8 +39,8 @@ fun LanguageSelectDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val titleText = stringResource(R.string.language_settings)
-    val cancelText = stringResource(R.string.cancel)
+    val titleText = Strings.settings.appearance.languageSettings
+    val cancelText = Strings.cancel
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -80,7 +79,7 @@ fun LanguageSelectDialog(
                                     style = MaterialTheme.typography.bodyLarge,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
                                 )
-                                Text(
+                                if (lang.name != lang.nativeName) Text(
                                     text = lang.name,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -107,11 +106,11 @@ fun LanguageSelectDialog(
 }
 
 fun defaultLanguages() = listOf(
-    LanguageOption("auto", "Follow System", "跟随系统"),
-    LanguageOption("zh", "Chinese (Simplified)", "简体中文"),
-    LanguageOption("en", "English", "English"),
-    LanguageOption("ru", "Russian", "Русский"),
-    LanguageOption("es", "Spanish", "Español")
+    LanguageOption("auto", Strings.settings.system, Strings.settings.system),
+    LanguageOption("zh", Strings.settings.appearance.chinese, "简体中文"),
+    LanguageOption("en", Strings.settings.appearance.english, "English"),
+    LanguageOption("ru", Strings.settings.appearance.russian, "Русский"),
+    LanguageOption("es", Strings.settings.appearance.spanish, "Español")
 )
 
 // ==================== 颜色选择器 ====================
@@ -137,11 +136,6 @@ data class RendererOption(
     val description: String
 )
 
-data class DotNetRuntimeOption(
-    val version: String,
-    val description: String? = null
-)
-
 /**
  * 渲染器选择对话框（横屏双列布局）
  */
@@ -152,8 +146,8 @@ fun RendererSelectDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val titleText = stringResource(R.string.renderer_select)
-    val cancelText = stringResource(R.string.cancel)
+    val titleText = Strings.settings.renderer.select
+    val cancelText = Strings.cancel
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -230,15 +224,15 @@ fun RendererSelectDialog(
 }
 
 @Composable
-fun DotNetRuntimeSelectDialog(
+fun RuntimeSelectDialog(
     currentRuntimeVersion: String?,
-    runtimes: List<DotNetRuntimeOption>,
+    versions: List<String>,
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val titleText = stringResource(R.string.runtime_selector_title_text)
-    val cancelText = stringResource(R.string.cancel)
-    val selectText = stringResource(R.string.runtime_select_version)
+    val titleText = Strings.runtime.selectorTitleText
+    val cancelText = Strings.cancel
+    val selectText = Strings.runtime.selectVersion
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -259,13 +253,13 @@ fun DotNetRuntimeSelectDialog(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.heightIn(max = 320.dp)
                 ) {
-                    items(runtimes) { runtime ->
-                        val isSelected = runtime.version == currentRuntimeVersion
+                    items(versions) { version ->
+                        val isSelected = version == currentRuntimeVersion
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable {
-                                    onSelect(runtime.version)
+                                    onSelect(version)
                                     onDismiss()
                                 },
                             shape = RoundedCornerShape(10.dp),
@@ -287,26 +281,16 @@ fun DotNetRuntimeSelectDialog(
                                 RadioButton(
                                     selected = isSelected,
                                     onClick = {
-                                        onSelect(runtime.version)
+                                        onSelect(version)
                                         onDismiss()
                                     }
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = runtime.version,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    runtime.description?.takeIf { it.isNotBlank() }?.let { description ->
-                                        Spacer(modifier = Modifier.height(2.dp))
-                                        Text(
-                                            text = description,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
+                                Text(
+                                    text = version,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
                             }
                         }
                     }
@@ -329,8 +313,8 @@ fun LicenseDialog(
     licenses: List<LicenseInfo> = defaultLicenses(),
     onDismiss: () -> Unit
 ) {
-    val titleText = stringResource(R.string.settings_open_source_licenses)
-    val closeText = stringResource(R.string.close)
+    val titleText = Strings.settings.about.openSourceLicenses
+    val closeText = Strings.close
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -389,14 +373,14 @@ data class LicenseInfo(
 )
 
 fun defaultLicenses() = listOf(
-    LicenseInfo("Kotlin", "Apache 2.0", "Kotlin 编程语言"),
-    LicenseInfo("Jetpack Compose", "Apache 2.0", "Android UI 框架"),
-    LicenseInfo("Coil", "Apache 2.0", "图片加载库"),
-    LicenseInfo("OkHttp", "Apache 2.0", "HTTP 客户端"),
-    LicenseInfo("Kotlinx Coroutines", "Apache 2.0", "协程库"),
-    LicenseInfo("Kotlinx Serialization", "Apache 2.0", "序列化库"),
-    LicenseInfo("Material Icons", "Apache 2.0", "Material Design 图标"),
-    LicenseInfo("AndroidX", "Apache 2.0", "Android 扩展库"),
-    LicenseInfo("FNA", "Ms-PL", "XNA 移植框架"),
-    LicenseInfo("MonoMod", "MIT", "Mono 修改框架")
+    LicenseInfo("Kotlin", "Apache 2.0", Strings.settings.about.licenseKotlin),
+    LicenseInfo("Jetpack Compose", "Apache 2.0", Strings.settings.about.licenseCompose),
+    LicenseInfo("Coil", "Apache 2.0", Strings.settings.about.licenseCoil),
+    LicenseInfo("OkHttp", "Apache 2.0", Strings.settings.about.licenseOkhttp),
+    LicenseInfo("Kotlinx Coroutines", "Apache 2.0", Strings.settings.about.licenseCoroutines),
+    LicenseInfo("Kotlinx Serialization", "Apache 2.0", Strings.settings.about.licenseSerialization),
+    LicenseInfo("Material Icons", "Apache 2.0", Strings.settings.about.licenseMaterialIcons),
+    LicenseInfo("AndroidX", "Apache 2.0", Strings.settings.about.licenseAndroidx),
+    LicenseInfo("FNA", "Ms-PL", Strings.settings.about.licenseFna),
+    LicenseInfo("MonoMod", "MIT", Strings.settings.about.licenseMonomod)
 )

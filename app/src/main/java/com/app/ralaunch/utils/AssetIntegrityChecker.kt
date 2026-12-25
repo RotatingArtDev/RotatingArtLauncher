@@ -1,8 +1,11 @@
 package com.app.ralaunch.utils
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import android.content.Context
 import androidx.core.content.edit
 import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.utils.runtime.RuntimeManager
+import com.app.ralaunch.utils.runtime.RuntimeType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -63,7 +66,7 @@ object AssetIntegrityChecker {
      * Critical component definition
      */
     private data class CriticalComponent(
-        val name: String,
+        val name: () -> String,
         val dirName: String,
         val criticalFiles: List<String> = emptyList(),
         val minSizeBytes: Long = 1024
@@ -71,7 +74,7 @@ object AssetIntegrityChecker {
 
     private val CRITICAL_COMPONENTS = listOf(
         CriticalComponent(
-            name = "dotnet",
+            name = { Strings.settings.game.dotnetRuntime },
             dirName = "${AppConstants.Dirs.RUNTIMES}/dotnet"
         )
     )
@@ -88,13 +91,13 @@ object AssetIntegrityChecker {
         Timber.i("Starting asset integrity check...")
 
         for (component in CRITICAL_COMPONENTS) {
-            val componentName = component.name
+            val componentName = component.name()
             val componentDir = File(filesDir, component.dirName)
 
             if (!componentDir.exists()) {
                 issues.add(CheckResult.Issue(
                     type = CheckResult.IssueType.DIRECTORY_MISSING,
-                    description = "Directory missing: $componentName",
+                    description = Strings.assetCheck.issueDirectoryMissing(componentName),
                     filePath = componentDir.absolutePath,
                     canAutoFix = true
                 ))
@@ -114,7 +117,7 @@ object AssetIntegrityChecker {
         }
 
         val summary = if (issues.isEmpty()) {
-            "All asset integrity checks passed"
+            Strings.assetCheck.summaryAllPassed
         } else {
             val criticalCount = issues.count {
                 it.type == CheckResult.IssueType.MISSING_FILE ||
@@ -122,16 +125,9 @@ object AssetIntegrityChecker {
             }
             val warningCount = issues.size - criticalCount
             buildString {
-                append("Found ${issues.size} issue(s)")
-                if (criticalCount > 0) {
-                    append(" ($criticalCount critical")
-                }
-                if (warningCount > 0) {
-                    append(if (criticalCount > 0) ", $warningCount warning" else "$warningCount warning")
-                }
-                if (criticalCount > 0 || warningCount > 0) {
-                    append(")")
-                }
+                append(Strings.assetCheck.summaryIssuesFound(issues.size))
+                if (criticalCount > 0) append(" ${Strings.assetCheck.summaryCriticalCount(criticalCount)}")
+                if (warningCount > 0) append(" ${Strings.assetCheck.summaryWarningCount(warningCount)}")
             }
         }
 
@@ -189,20 +185,20 @@ object AssetIntegrityChecker {
             if (finalState.isComplete) {
                 FixResult(
                     success = true,
-                    message = "All components reinstalled successfully ✅",
+                    message = Strings.assetFix.reinstalled,
                     needsRestart = false
                 )
             } else {
                 FixResult(
                     success = false,
-                    message = finalState.errorMessage ?: "Installation timeout or failed"
+                    message = finalState.errorMessage ?: Strings.assetFix.timeout
                 )
             }
         } catch (e: Exception) {
             Timber.e(e, "Force reinstall failed")
             FixResult(
                 success = false,
-                message = "Reinstall failed: ${e.message}"
+                message = e.message ?: Strings.unknownError
             )
         }
     }
@@ -210,16 +206,16 @@ object AssetIntegrityChecker {
     fun getStatusSummary(): String {
         val sb = StringBuilder()
 
-        val dotnetRuntime = RuntimeManager.getSelectedRuntime(RuntimeManager.RuntimeType.DOTNET)
+        val dotnetRuntime = RuntimeManager.getSelectedRuntime(RuntimeType.CORECLR)
         val dotnetStatus = if (dotnetRuntime != null && hasValidDotNetLayout(dotnetRuntime.rootPath.toFile())) {
-            val versions = RuntimeManager.getInstalledVersions(RuntimeManager.RuntimeType.DOTNET)
+            val versions = RuntimeManager.getInstalledVersions(RuntimeType.CORECLR)
             if (versions.isNotEmpty()) {
-                ".NET Runtime installed (versions: ${versions.joinToString()})"
+                Strings.assetCheck.statusDotnetInstalledVersions(versions.joinToString())
             } else {
-                ".NET Runtime installed"
+                Strings.assetCheck.statusDotnetInstalled
             }
         } else {
-            ".NET Runtime not installed"
+            Strings.assetCheck.statusDotnetNotInstalled
         }
         sb.appendLine(dotnetStatus)
 
@@ -246,25 +242,25 @@ object AssetIntegrityChecker {
         return when {
             !file.exists() -> CheckResult.Issue(
                 type = CheckResult.IssueType.MISSING_FILE,
-                description = "Missing file: $componentName/${file.name}",
+                description = Strings.assetCheck.issueMissingFile(componentName, file.name),
                 filePath = file.absolutePath,
                 canAutoFix = true
             )
             file.length() == 0L -> CheckResult.Issue(
                 type = CheckResult.IssueType.EMPTY_FILE,
-                description = "Empty file: $componentName/${file.name}",
+                description = Strings.assetCheck.issueEmptyFile(componentName, file.name),
                 filePath = file.absolutePath,
                 canAutoFix = true
             )
             file.length() < minSize -> CheckResult.Issue(
                 type = CheckResult.IssueType.CORRUPTED_FILE,
-                description = "Corrupted file: $componentName/${file.name} (size: ${file.length()}, min: $minSize)",
+                description = Strings.assetCheck.issueCorruptedFile(componentName, file.name, file.length(), minSize),
                 filePath = file.absolutePath,
                 canAutoFix = true
             )
             !file.canRead() -> CheckResult.Issue(
                 type = CheckResult.IssueType.PERMISSION_ERROR,
-                description = "Permission error: $componentName/${file.name}",
+                description = Strings.assetCheck.issuePermissionError(componentName, file.name),
                 filePath = file.absolutePath,
                 canAutoFix = false
             )
@@ -294,12 +290,12 @@ object AssetIntegrityChecker {
         componentName: String
     ): List<CheckResult.Issue> {
         val issues = mutableListOf<CheckResult.Issue>()
-        val selectedRuntime = RuntimeManager.getSelectedRuntime(RuntimeManager.RuntimeType.DOTNET)
+        val selectedRuntime = RuntimeManager.getSelectedRuntime(RuntimeType.CORECLR)
         if (selectedRuntime == null) {
             issues.add(
                 CheckResult.Issue(
                     type = CheckResult.IssueType.DIRECTORY_MISSING,
-                    description = "Directory missing: $componentName runtime",
+                    description = Strings.assetCheck.issueDirectoryMissing(componentName),
                     filePath = dotnetDir.absolutePath,
                     canAutoFix = true
                 )
@@ -326,7 +322,7 @@ object AssetIntegrityChecker {
             issues.add(
                 CheckResult.Issue(
                     type = CheckResult.IssueType.DIRECTORY_MISSING,
-                    description = "Directory missing: $componentName runtime",
+                    description = Strings.assetCheck.issueDirectoryMissing(componentName),
                     filePath = runtimeRoot.absolutePath,
                     canAutoFix = true
                 )

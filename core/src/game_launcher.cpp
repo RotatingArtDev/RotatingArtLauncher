@@ -54,11 +54,11 @@ int game_launcher_launch_new_dotnet_process(const char *assembly_path,
     jstring jTitle = env->NewStringUTF(title ? title : "Process");
     jstring jGameId = env->NewStringUTF(game_id ? game_id : "");
 
-    // Get GameLauncher class
+    // Get ProcessLauncherService class
     jclass gameLauncherClass = env->FindClass(
-            "com/app/ralaunch/core/platform/runtime/GameLauncher");
+            "com/app/ralaunch/core/platform/android/ProcessLauncherService");
     if (gameLauncherClass == nullptr) {
-        LOGE("Failed to find GameLauncher class");
+        LOGE("Failed to find ProcessLauncherService class");
         env->DeleteLocalRef(jAssemblyPath);
         if (jArgs) env->DeleteLocalRef(jArgs);
         env->DeleteLocalRef(jTitle);
@@ -80,7 +80,7 @@ int game_launcher_launch_new_dotnet_process(const char *assembly_path,
     }
 
     // Call launchNewDotNetProcess
-    LOGI("Calling GameLauncher.launchNewDotNetProcess...");
+    LOGI("Calling ProcessLauncherService.launchNewDotNetProcess...");
     jint result = env->CallStaticIntMethod(gameLauncherClass, launchMethod,
                                            jAssemblyPath, jArgs, jTitle, jGameId);
 
@@ -91,7 +91,7 @@ int game_launcher_launch_new_dotnet_process(const char *assembly_path,
     env->DeleteLocalRef(jTitle);
     env->DeleteLocalRef(jGameId);
 
-    LOGI("GameLauncher.launchNewDotNetProcess returned: {}", result);
+    LOGI("ProcessLauncherService.launchNewDotNetProcess returned: {}", result);
     LOGI("========================================");
     return result;
 }

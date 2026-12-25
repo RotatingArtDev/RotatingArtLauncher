@@ -160,5 +160,6 @@ data class AppSettings(
 
     // Runtime 设置
     val selectedDotnetRuntimeVersion: String = "",
+    val selectedMonoRuntimeVersion: String = "",
     val selectedBox64RuntimeVersion: String = ""
 )

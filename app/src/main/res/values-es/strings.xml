@@ -839,7 +839,7 @@
     <string name="main_runtime_title">.NET Runtime</string>
     
     <!-- Diálogo Selector de Runtime -->
-    <string name="runtime_selector_title_text">Versión de .NET Runtime</string>
+    <string name="runtime_selector_title_text">Versión de Runtime</string>
     <string name="runtime_current_version">Versión actual</string>
     <string name="runtime_select_version">Seleccionar versión</string>
     <string name="runtime_not_installed">No instalado</string>
@@ -1654,8 +1654,8 @@ Invitado: resultado=%3$d%4$s</string>
     <string name="main_edit_display_info">Actualizar información de visualización</string>
     <string name="main_renderer_optional">Renderizador (opcional)</string>
     <string name="main_renderer_override">Sobrescribir renderizador</string>
-    <string name="main_dotnet_runtime_optional">.NET Runtime (Opcional)</string>
-    <string name="main_dotnet_runtime_override">Sobrescribir .NET Runtime</string>
+    <string name="main_runtime_optional">Runtime (Opcional)</string>
+    <string name="main_runtime_override">Sobrescribir Runtime</string>
     <string name="main_import_game">Importar juego</string>
     <string name="main_file_browser">Explorador de archivos</string>
     <string name="main_update_download_service_unavailable">El servicio de descargas del sistema no está disponible</string>

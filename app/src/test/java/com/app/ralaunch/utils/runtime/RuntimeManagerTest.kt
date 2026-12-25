@@ -1,21 +1,22 @@
-package com.app.ralaunch.utils
+package com.app.ralaunch.utils.runtime
 
 import com.app.ralaunch.core.config.AppConfig
 import com.app.ralaunch.core.model.AppSettings
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.After
-import org.junit.Before
-import org.junit.Test
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteRecursively
 import kotlin.io.path.writeText
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
 
 @OptIn(ExperimentalPathApi::class)
 class RuntimeManagerTest {
@@ -46,7 +47,7 @@ class RuntimeManagerTest {
             AppConfig.c.selectedDotnetRuntimeVersion = "9.0.0"
             RuntimeManager.initialize(runtimesRoot)
 
-            val selected = RuntimeManager.getSelectedRuntime(RuntimeManager.RuntimeType.DOTNET)
+            val selected = RuntimeManager.getSelectedRuntime(RuntimeType.CORECLR)
 
             assertNotNull(selected)
             assertEquals("10.0.4", selected?.version)
@@ -66,10 +67,13 @@ class RuntimeManagerTest {
             AppConfig.c.selectedDotnetRuntimeVersion = "10.0.0"
             RuntimeManager.initialize(runtimesRoot)
 
-            val selected = RuntimeManager.getSelectedRuntime(RuntimeManager.RuntimeType.DOTNET)
+            val selected = RuntimeManager.getSelectedRuntime(RuntimeType.CORECLR)
 
             assertNotNull(selected)
             assertEquals("10.0.0", selected?.version)
+            assertEquals("10.0.4", RuntimeManager.getSelectedRuntime(RuntimeType.CORECLR, " 10.0.4 ")?.version)
+            assertEquals("10.0.0", RuntimeManager.getSelectedRuntime(RuntimeType.CORECLR, "missing")?.version)
+            assertEquals("10.0.0", RuntimeManager.getSelectedRuntimeVersion(RuntimeType.CORECLR))
         } finally {
             runtimesRoot.deleteRecursively()
         }
@@ -85,11 +89,30 @@ class RuntimeManagerTest {
 
             RuntimeManager.initialize(runtimesRoot)
 
-            val installed = RuntimeManager.getInstalledRuntimes(RuntimeManager.RuntimeType.BOX64)
+            val installed = RuntimeManager.getInstalledRuntimes(RuntimeType.BOX64)
 
             assertEquals(listOf("2.0.0"), installed.map { it.version })
         } finally {
             runtimesRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `coreclr discovery requires all libraries and selects the newest common version`() {
+        val root = createTempDirectory("runtime-root-")
+        try {
+            RuntimeManager.initialize(root)
+            val type = RuntimeType.CORECLR
+            val install = RuntimeManager.getRuntimeInstallPath(type, "10.0.10")
+            createDotNetRuntimeLayout(install, "10.0.2")
+            createDotNetRuntimeLayout(install, "10.0.10")
+            install.resolve("host/fxr/11.0.0").createDirectories()
+            assertEquals("10.0.10", RuntimeManager.detectVersion(type, install))
+            assertEquals(listOf("10.0.10"), RuntimeManager.getInstalledVersions(type))
+            install.resolve("shared/Microsoft.NETCore.App/10.0.10/libclrjit.so").toFile().delete()
+            assertNull(RuntimeManager.getSelectedRuntime(type))
+        } finally {
+            root.deleteRecursively()
         }
     }
 

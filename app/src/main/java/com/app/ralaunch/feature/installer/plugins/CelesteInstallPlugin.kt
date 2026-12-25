@@ -1,12 +1,13 @@
 package com.app.ralaunch.feature.installer.plugins
 
-import com.app.ralaunch.core.platform.runtime.GameLauncher
 import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.feature.installer.*
 import com.app.ralaunch.feature.installer.GameInstallPlugin.Event
 import com.app.ralaunch.feature.installer.GameInstallPlugin.Result
 import com.app.ralaunch.utils.modules.PatchModuleHandler
+import com.app.ralaunch.utils.env.patchEnvironment
+import com.app.ralaunch.utils.runtime.RuntimeLauncher
 import java.io.File
 import kotlin.io.path.Path
 
@@ -152,21 +153,20 @@ class CelesteInstallPlugin : BaseInstallPlugin() {
             )
         }
 
-        val patchResult = GameLauncher.launchDotNetAssembly(
-            outputDir.resolve("MiniInstaller.dll").toString(),
-            arrayOf(),
-            patches
+        val patchResult = RuntimeLauncher.launch(
+            executable = outputDir.resolve("MiniInstaller.dll").toPath(),
+            environment = patchEnvironment(patches)
         )
+        if (patchResult.exitCode != 0) {
+            throw Exception(
+                Strings.installer.celeste.everest.miniInstallerFailed(patchResult.exitCode),
+                patchResult.error?.let { IllegalStateException(it) }
+            )
+        }
 
         outputDir.resolve("everest-launch.txt")
             .writeText("# Splash screen disabled by Rotating Art Launcher\n--disable-splash\n")
         outputDir.resolve("EverestXDGFlag")
             .writeText("") // 创建一个空文件作为标记，告诉 Everest 使用 XDG 数据目录（Linux/MacOS）
-
-        if (patchResult != 0) {
-            throw Exception(
-                Strings.installer.celeste.everest.miniInstallerFailed(patchResult)
-            )
-        }
     }
 }
