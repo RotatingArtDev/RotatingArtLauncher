@@ -1,9 +1,12 @@
 package com.app.ralaunch.ui.screen
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -109,7 +112,10 @@ fun InitializationScreen(
     }
 
     // ====== 权限请求 ======
-    @SuppressLint("UseKtx")
+    // 权限弹窗关闭后由 MainActivity.onResume 重新检查权限。
+    val legacyStorageLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { }
     fun requestManageStoragePermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             try {
@@ -124,6 +130,11 @@ fun InitializationScreen(
                     // 忽略
                 }
             }
+        } else {
+            legacyStorageLauncher.launch(arrayOf(
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ))
         }
     }
 

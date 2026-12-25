@@ -4,6 +4,7 @@ import timber.log.Timber
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
+import java.io.IOException
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -96,7 +97,15 @@ data class ControlPackInfo(
         
         fun fromFile(path: java.nio.file.Path): ControlPackInfo? {
             if (!path.exists()) return null
-            return fromJson(path.readText())
+            return try {
+                fromJson(path.readText())
+            } catch (e: IOException) {
+                Timber.w(e, "Cannot read control pack manifest: %s", path)
+                null
+            } catch (e: SecurityException) {
+                Timber.w(e, "Cannot access control pack manifest: %s", path)
+                null
+            }
         }
     }
     

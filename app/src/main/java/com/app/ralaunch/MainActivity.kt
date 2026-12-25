@@ -3,7 +3,6 @@ package com.app.ralaunch
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.SharedPreferences
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -64,14 +63,13 @@ class MainActivity : ComponentActivity() {
 
         prefs = getSharedPreferences(AppConstants.PREFS_NAME, 0)
 
-        // 初始化权限状态
-        hasStoragePermission = checkManageStoragePermission()
+        updateStoragePermission()
 
         setContent {
             var shouldShowMainScreen by remember { mutableStateOf(prefs.getBoolean(AppConstants.InitKeys.COMPONENTS_EXTRACTED, false)) }
 
             RaLaunchTheme {
-                if (shouldShowMainScreen) {
+                if (hasStoragePermission && shouldShowMainScreen) {
                     MainScreen()
                 } else {
                     InitializationScreen(
@@ -84,27 +82,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /**
-     * 检查是否拥有管理所有文件的权限
-     */
-    private fun checkManageStoragePermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            android.os.Environment.isExternalStorageManager()
-        } else {
-            true
-        }
+    private fun updateStoragePermission() {
+        hasStoragePermission = (application as RaLaunchApp).initializeControlPacksIfPermitted()
+        prefs.edit { putBoolean(AppConstants.InitKeys.PERMISSIONS_GRANTED, hasStoragePermission) }
     }
 
-    /**
-     * 当Activity从设置页面返回时，重新检查权限
-     */
     override fun onResume() {
         super.onResume()
-        // 更新权限状态，Compose会自动重组
-        hasStoragePermission = checkManageStoragePermission()
-        if (hasStoragePermission) {
-            prefs.edit { putBoolean(AppConstants.InitKeys.PERMISSIONS_GRANTED, true) }
-        }
+        updateStoragePermission()
         hideSystemUI()
     }
 

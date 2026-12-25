@@ -64,6 +64,9 @@ class ControlPackManagerTest {
         val root = newRoot()
         writePack(root, "pack_b", "B")
         writePack(root, "pack_a", "A")
+        // manifest 存在但无法作为文件读取
+        root.resolve(ControlPackManager.INSTALLED_DIR_NAME).resolve("unreadable")
+            .resolve(ControlPackInfo.MANIFEST_FILE_NAME).createDirectories()
         // 无 manifest 的目录
         root.resolve(ControlPackManager.INSTALLED_DIR_NAME).resolve("no_manifest").createDirectories()
         // manifest id 与目录名不一致

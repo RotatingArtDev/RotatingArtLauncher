@@ -12,6 +12,7 @@ import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.common.util.DensityAdapter
 import com.app.ralaunch.core.common.util.LocaleManager
 import com.app.ralaunch.core.di.KoinInitializer
+import com.app.ralaunch.core.di.service.PermissionManagerServiceV1
 import com.app.ralaunch.core.di.service.StoragePathsProviderServiceV1
 import com.app.ralaunch.utils.runtime.RuntimeManager
 import timber.log.Timber
@@ -86,8 +87,8 @@ class RaLaunchApp : Application(), KoinComponent {
         // 7. 初始化模块管理器（modules 目录固定后才能被各组件直接使用）
         ModuleManager.initialize(Path(StoragePathsProviderServiceV1(this).modulesDirPathFull()))
 
-        // 8. 初始化控件包管理器（ControlPacks 目录固定后才能被各组件直接使用）
-        ControlPackManager.initialize(Path(StoragePathsProviderServiceV1(this).controlPacksDirPathFull()))
+        // 8. 游戏进程也需要控件包，但共享目录只能在授权后访问。
+        initializeControlPacksIfPermitted()
 
         // 9. 应用主题设置
         applyThemeFromSettings()
@@ -105,6 +106,20 @@ class RaLaunchApp : Application(), KoinComponent {
         setupEnvironmentVariables()
 
         applyIconAlias()
+    }
+
+    private var controlPacksInitialized = false
+
+    fun initializeControlPacksIfPermitted(): Boolean {
+        if (!PermissionManagerServiceV1.hasStoragePermission(this)) {
+            controlPacksInitialized = false
+            return false
+        }
+        if (!controlPacksInitialized) {
+            ControlPackManager.initialize(Path(StoragePathsProviderServiceV1(this).controlPacksDirPathFull()))
+            controlPacksInitialized = true
+        }
+        return true
     }
 
     override fun attachBaseContext(base: Context) {
