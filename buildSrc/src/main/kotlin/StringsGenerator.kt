@@ -23,18 +23,41 @@
 
 import com.squareup.kotlinpoet.*
 import com.squareup.kotlinpoet.ParameterizedTypeName.Companion.parameterizedBy
+import org.gradle.api.DefaultTask
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputDirectory
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
 import org.json.JSONObject
 import java.io.File
 import java.util.Locale
+
+abstract class GenerateStringsTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val resourcesDir: DirectoryProperty
+
+    @get:Input
+    abstract val packageName: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        StringsGenerator.generateForModule(resourcesDir.get().asFile, outputDir.get().asFile, packageName.get())
+    }
+}
 
 object StringsGenerator {
     /**
     ◦ 为指定模块生成字符串代码（遍历所有JSON文件，生成接口和实现）
      */
-    fun generateForModule(moduleDir: File, packageName: String = "com.app.ralaunch") {
-        val resourcesDir = File(moduleDir, "src/main/localization")
-        val outputDir = File(moduleDir, "build/generated/strings")
-
+    fun generateForModule(resourcesDir: File, outputDir: File, packageName: String) {
         outputDir.deleteRecursively()
         outputDir.mkdirs()
 
@@ -72,7 +95,7 @@ object StringsGenerator {
             }
         }
 
-        println("✅ Generated ${jsonFiles.size} strings objects and interface for module: ${moduleDir.name}")
+        println("✅ Generated ${jsonFiles.size} strings objects and interface in $outputDir")
     }
 
     private fun generateBaseInterface(

@@ -1,7 +1,9 @@
 package com.app.ralaunch.ui.screen.settings
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -22,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,7 +36,7 @@ import com.app.ralaunch.BuildConfig
 import com.app.ralaunch.MainActivity
 import com.app.ralaunch.R
 import com.app.ralaunch.core.ui.dialog.LicenseInfo
-import com.app.ralaunch.feature.settings.ui.openSponsorsPage
+import com.app.ralaunch.feature.sponsor.ui.SponsorsActivity
 import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.strings.generated.ZhHans
@@ -72,6 +75,7 @@ import java.util.*
 
 @Composable
 fun AboutScreen() {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -240,7 +244,7 @@ fun AboutScreen() {
                     title = Strings.settings.about.sponsorWall,
                     description = Strings.settings.about.sponsorWallDesc,
                     trailingContent = {},
-                    onClick = { openSponsorsPage(MainActivity.context!!) })
+                    onClick = { openSponsorsPage(context) })
 
                 SettingItem(
                     icon = Icons.Rounded.Verified,
@@ -655,4 +659,12 @@ private fun openUrl(url: String): Boolean {
         Timber.e(e, "Unable to open link: $url, error: ")
     }
     return false
+}
+
+private fun openSponsorsPage(context: Context) {
+    try {
+        context.startActivity(Intent(context, SponsorsActivity::class.java))
+    } catch (e: Exception) {
+        Toast.makeText(context, Strings.settings.cannotOpenSponsors, Toast.LENGTH_SHORT).show()
+    }
 }

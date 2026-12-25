@@ -11,11 +11,8 @@ import com.app.ralaunch.core.di.service.ThemeManagerServiceV1
 import com.app.ralaunch.core.logging.service.LogExportHelper
 import com.app.ralaunch.core.platform.AppConstants
 import com.app.ralaunch.feature.filebrowser.vm.FileBrowserViewModel
-import com.app.ralaunch.feature.init.vm.InitializationViewModel
 import com.app.ralaunch.feature.installer.vm.InstallerViewModel
 import com.app.ralaunch.utils.LauncherUpdateChecker
-import com.app.ralaunch.feature.main.vm.MainViewModel
-import com.app.ralaunch.feature.main.vm.GameInfoEditViewModel
 import com.app.ralaunch.feature.script.JavaScriptExecutor
 import com.app.ralaunch.core.model.AppInfo
 import com.app.ralaunch.feature.sponsor.SponsorRepositoryService
@@ -78,17 +75,6 @@ val appModule = module {
     // ==================== ViewModels ====================
 
     viewModel {
-        MainViewModel(
-            appContext = androidContext(),
-            launcherUpdateChecker = get()
-        )
-    }
-
-    viewModel {
-        GameInfoEditViewModel()
-    }
-
-    viewModel {
         InstallerViewModel(
             appContext = androidContext()
         )
@@ -96,13 +82,6 @@ val appModule = module {
 
     viewModel {
         FileBrowserViewModel()
-    }
-
-    viewModel {
-        InitializationViewModel(
-            appContext = androidContext(),
-            prefs = get()
-        )
     }
 
     viewModel {

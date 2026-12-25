@@ -13,7 +13,7 @@ import com.app.ralaunch.core.theme.RaLaunchTheme
 import com.app.ralaunch.utils.controls.bridges.SDLInputBridge
 import com.app.ralaunch.ui.controls.overlay.GameControlsOverlay
 import com.app.ralaunch.ui.controls.views.ControlLayout
-import com.app.ralaunch.feature.main.ui.background.FPSDisplayView
+import com.app.ralaunch.feature.game.ui.FPSDisplayView
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import org.libsdl.app.SDLSurface

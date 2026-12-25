@@ -7,15 +7,15 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val generateStrings by tasks.registering {
-    description = "generated strings code"
-    val out = layout.buildDirectory.dir("generated/strings")
-    outputs.dir(out)
-
-    StringsGenerator.generateForModule(
-        moduleDir = layout.projectDirectory.asFile,
-        packageName = "com.app.ralaunch.strings.generated"
-    )
+androidComponents {
+    onVariants { variant ->
+        val variantName = variant.name.replaceFirstChar { it.uppercase() }
+        val generateStrings = tasks.register<GenerateStringsTask>("generate${variantName}Strings") {
+            resourcesDir.set(layout.projectDirectory.dir("src/main/localization"))
+            packageName.set("com.app.ralaunch.strings.generated")
+        }
+        variant.sources.kotlin?.addGeneratedSourceDirectory(generateStrings, GenerateStringsTask::outputDir)
+    }
 }
 
 android {
@@ -188,14 +188,4 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.mockk)
     testImplementation(libs.robolectric)
-}
-
-afterEvaluate {
-    android.sourceSets.getByName("main") {
-        kotlin.directories.add("build/generated/strings")
-    }
-}
-
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-    dependsOn(generateStrings)
 }

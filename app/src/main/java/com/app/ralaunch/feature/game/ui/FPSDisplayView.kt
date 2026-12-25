@@ -1,4 +1,4 @@
-package com.app.ralaunch.feature.main.ui.background
+package com.app.ralaunch.feature.game.ui
 
 import android.app.ActivityManager
 import android.content.Context

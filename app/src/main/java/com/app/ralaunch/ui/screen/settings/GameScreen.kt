@@ -33,8 +33,8 @@ import com.app.ralaunch.core.model.AppSettings
 import com.app.ralaunch.core.model.FpsLimit
 import com.app.ralaunch.core.model.QualityLevel
 import com.app.ralaunch.utils.RendererManager
+import com.app.ralaunch.core.ui.dialog.RendererOption
 import com.app.ralaunch.core.ui.dialog.RendererSelectDialog
-import com.app.ralaunch.feature.settings.ui.buildRendererOptions
 import com.app.ralaunch.strings.StringsResource.Strings
 import kotlinx.coroutines.flow.map
 import com.app.ralaunch.ui.component.SectionTitle
@@ -339,3 +339,13 @@ private fun QualityLevel.displayName(): String = when (this) {
     QualityLevel.MEDIUM -> Strings.settings.game.qualityMedium
     QualityLevel.LOW -> Strings.settings.game.qualityLow
 }
+
+@Composable
+private fun buildRendererOptions(): List<RendererOption> =
+    remember { RendererManager.compatible() }.map { renderer ->
+        RendererOption(
+            renderer = renderer.id,
+            name = renderer.name(),
+            description = renderer.description()
+        )
+    }
