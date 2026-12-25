@@ -8,7 +8,7 @@ import android.content.res.Configuration
 import android.os.Build
 import android.system.Os
 import androidx.appcompat.app.AppCompatDelegate
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.common.util.DensityAdapter
 import com.app.ralaunch.core.common.util.LocaleManager
 import com.app.ralaunch.core.di.KoinInitializer

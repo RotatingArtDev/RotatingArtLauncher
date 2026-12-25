@@ -12,7 +12,7 @@ import com.app.ralaunch.R
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.RaLaunchApp
 import com.app.ralaunch.utils.modules.PatchModuleHandler
-import com.app.ralaunch.core.common.util.NativeMethods
+import com.app.ralaunch.utils.NativeMethods
 import com.app.ralaunch.utils.env.patchEnvironment
 import com.app.ralaunch.utils.runtime.RuntimeLauncher
 import timber.log.Timber

@@ -21,7 +21,7 @@ import com.app.ralaunch.core.theme.AppThemeState
 import com.app.ralaunch.core.theme.RaLaunchTheme
 import androidx.lifecycle.lifecycleScope
 import com.app.ralaunch.utils.controls.ControlPackManager
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.common.DynamicColorManager
 import com.app.ralaunch.utils.controls.textures.TextureLoader
 import com.app.ralaunch.core.common.util.DensityAdapter

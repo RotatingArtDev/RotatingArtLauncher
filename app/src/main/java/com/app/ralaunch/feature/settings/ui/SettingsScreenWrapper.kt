@@ -91,7 +91,7 @@ import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.core.ui.dialog.defaultLanguages
 import com.app.ralaunch.core.common.util.AssetIntegrityChecker
 import com.app.ralaunch.core.common.util.LocaleManager
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.logging.LogFilePolicy
 import com.app.ralaunch.core.model.AppInfo
 import com.app.ralaunch.core.model.AppSettings

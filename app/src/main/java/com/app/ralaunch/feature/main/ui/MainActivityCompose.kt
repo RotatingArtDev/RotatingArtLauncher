@@ -68,7 +68,7 @@ import coil.compose.AsyncImage
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.core.error.ErrorHandler
 import com.app.ralaunch.core.common.MessageHelper
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import timber.log.Timber
 import com.app.ralaunch.core.common.util.DensityAdapter
 import com.app.ralaunch.core.di.service.PermissionManagerServiceV1

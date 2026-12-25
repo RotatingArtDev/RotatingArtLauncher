@@ -16,7 +16,7 @@ import com.app.ralaunch.core.logging.service.LogExportHelper
 import com.app.ralaunch.core.platform.android.provider.RaLaunchFileProvider
 import com.app.ralaunch.core.ui.dialog.RendererOption
 import com.app.ralaunch.core.model.BackgroundType
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.platform.AppConstants
 import com.app.ralaunch.core.theme.AppThemeState
 import com.app.ralaunch.feature.sponsor.ui.SponsorsActivity

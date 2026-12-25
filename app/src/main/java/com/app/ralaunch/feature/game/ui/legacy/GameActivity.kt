@@ -23,7 +23,7 @@ import com.app.ralaunch.feature.game.GameVirtualControlsManager
 import com.app.ralaunch.core.error.ui.CrashReportActivity
 import com.app.ralaunch.feature.game.legacy.GameContract
 import com.app.ralaunch.feature.game.legacy.GamePresenter
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.common.GameFullscreenManager
 import timber.log.Timber
 import com.app.ralaunch.core.common.util.DensityAdapter

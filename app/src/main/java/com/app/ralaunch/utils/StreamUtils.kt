@@ -1,4 +1,4 @@
-package com.app.ralaunch.core.common.util
+package com.app.ralaunch.utils
 
 import java.io.IOException
 import java.io.InputStream

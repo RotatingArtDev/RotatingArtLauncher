@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.runtime
 
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.utils.env.AndroidProcess
 import com.app.ralaunch.utils.env.EnvVars
 import com.app.ralaunch.utils.env.runtimeEnvironment

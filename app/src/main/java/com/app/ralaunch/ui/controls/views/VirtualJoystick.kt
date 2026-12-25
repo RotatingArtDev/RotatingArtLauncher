@@ -13,7 +13,7 @@ import com.app.ralaunch.utils.VibrationManager
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.utils.controls.textures.TextureLoader
 import com.app.ralaunch.utils.controls.textures.TextureRenderer
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import java.io.File
 import kotlin.math.atan2
 import kotlin.math.cos

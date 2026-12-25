@@ -5,7 +5,7 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 
 /**
  * 震动管理器（虚拟控件触感反馈）

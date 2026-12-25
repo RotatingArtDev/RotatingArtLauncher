@@ -1,7 +1,7 @@
 package com.app.ralaunch.utils.runtime
 
 import com.app.ralaunch.RaLaunchApp
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.platform.AppConstants
 import com.app.ralaunch.utils.runtime.coreclr.CoreClrRuntime
 import java.nio.file.Path
@@ -38,12 +38,14 @@ object RuntimeManager {
         val rootPath: Path
     )
 
-    private val backends = mapOf<RuntimeType, RuntimeBackend>(RuntimeType.CORECLR to CoreClrRuntime)
+    private val backends = mapOf(
+        RuntimeType.CORECLR to CoreClrRuntime
+    )
     val supportedTypes: Set<RuntimeType> get() = backends.keys
 
     internal fun backend(type: RuntimeType): RuntimeBackend? = backends[type]
 
-    private var runtimesRootPath: Path? = null
+    private lateinit var runtimesRootPath: Path
 
     fun initialize(
         runtimesRootPath: Path = RaLaunchApp.getAppContext().filesDir.toPath().resolve(AppConstants.Dirs.RUNTIMES)
@@ -52,7 +54,7 @@ object RuntimeManager {
     }
 
     fun getRuntimesRootPath(): Path {
-        return runtimesRootPath ?: throw IllegalStateException("RuntimeManager not initialized")
+        return runtimesRootPath
     }
 
     fun getRuntimeTypeRootPath(type: RuntimeType): Path {

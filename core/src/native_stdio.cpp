@@ -9,7 +9,7 @@
 
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_app_ralaunch_core_common_util_NativeMethods_nativeChdir(JNIEnv *env, jclass clazz,
+Java_com_app_ralaunch_utils_NativeMethods_nativeChdir(JNIEnv *env, jclass clazz,
                                                                  jstring path) {
     if (path == nullptr) {
         return -1;
@@ -38,7 +38,7 @@ static int s_stdin_write_fd = -1;
  */
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_app_ralaunch_core_common_util_NativeMethods_nativeSetupStdinPipe(JNIEnv *env,
+Java_com_app_ralaunch_utils_NativeMethods_nativeSetupStdinPipe(JNIEnv *env,
                                                                           jclass clazz) {
     int pipefd[2]; // [0]=read, [1]=write
     if (pipe(pipefd) != 0) {
@@ -90,7 +90,7 @@ Java_com_app_ralaunch_core_common_util_NativeMethods_nativeSetupStdinPipe(JNIEnv
  */
 extern "C"
 JNIEXPORT jint JNICALL
-Java_com_app_ralaunch_core_common_util_NativeMethods_nativeWriteStdin(JNIEnv *env, jclass clazz,
+Java_com_app_ralaunch_utils_NativeMethods_nativeWriteStdin(JNIEnv *env, jclass clazz,
                                                                       jstring input) {
     if (s_stdin_write_fd < 0) {
         LOGW("stdin pipe not setup, ignoring write");
@@ -131,7 +131,7 @@ Java_com_app_ralaunch_core_common_util_NativeMethods_nativeWriteStdin(JNIEnv *en
  */
 extern "C"
 JNIEXPORT void JNICALL
-Java_com_app_ralaunch_core_common_util_NativeMethods_nativeCloseStdinPipe(JNIEnv *env,
+Java_com_app_ralaunch_utils_NativeMethods_nativeCloseStdinPipe(JNIEnv *env,
                                                                           jclass clazz) {
     if (s_stdin_write_fd >= 0) {
         close(s_stdin_write_fd);

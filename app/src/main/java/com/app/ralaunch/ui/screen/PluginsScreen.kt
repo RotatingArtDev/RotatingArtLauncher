@@ -49,8 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.Switch
-import com.app.ralaunch.core.common.util.StreamUtils
-import com.app.ralaunch.core.common.util.TemporaryFileAcquirer
+import com.app.ralaunch.utils.StreamUtils
+import com.app.ralaunch.utils.TemporaryFileAcquirer
 import com.app.ralaunch.models.ModuleItem
 import com.app.ralaunch.utils.ModuleManager
 import kotlinx.coroutines.Dispatchers

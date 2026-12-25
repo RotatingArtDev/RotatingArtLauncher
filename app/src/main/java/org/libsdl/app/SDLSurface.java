@@ -18,8 +18,8 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowManager;
-import android.os.Handler;
-import android.os.Looper;
+
+import com.app.ralaunch.config.AppConfig;
 
 /**
     SDLSurface. This is what we draw on, so we need to know when it's created
@@ -242,7 +242,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
             // 所有触摸事件都发送给 SDL，SDL 层会根据 consumed fingers 列表决定是否转换为鼠标事件
 
             // if touch events are disabled in settings, do not report any touches
-            if (!com.app.ralaunch.core.config.AppConfig.INSTANCE.getC().getTouchEventEnabled()) {
+            if (!AppConfig.INSTANCE.getC().getTouchEventEnabled()) {
                 // handle touches
                 return true;
             }

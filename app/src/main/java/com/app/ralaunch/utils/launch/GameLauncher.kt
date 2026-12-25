@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.launch
 
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.utils.ThreadAffinityManager
 import com.app.ralaunch.utils.env.baseEnvironment
 import com.app.ralaunch.utils.env.gameEnvironment

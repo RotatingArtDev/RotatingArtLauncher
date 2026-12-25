@@ -1,4 +1,4 @@
-package com.app.ralaunch.core.common.util
+package com.app.ralaunch.utils
 
 /**
  * 原生方法封装

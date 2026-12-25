@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.DialogFragment
 import com.app.ralaunch.core.common.DynamicColorManager
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import timber.log.Timber
 import com.app.ralaunch.core.config.ThemeConfig
 import com.app.ralaunch.core.di.contract.IThemeManagerServiceV1

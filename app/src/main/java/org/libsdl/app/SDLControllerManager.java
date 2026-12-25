@@ -17,6 +17,8 @@ import android.view.View;
 
 import androidx.annotation.Nullable;
 
+import com.app.ralaunch.config.AppConfig;
+
 public class SDLControllerManager
 {
 
@@ -557,7 +559,7 @@ class SDLJoyStickHandler_API19_VirtualJoystick extends SDLJoystickHandler_API19 
         // Check if virtual controller should be registered as first controller
         boolean asFirst = false; // default to false
         try {
-            asFirst = com.app.ralaunch.core.config.AppConfig.INSTANCE.getC().getVirtualControllerAsFirst();
+            asFirst = AppConfig.INSTANCE.getC().getVirtualControllerAsFirst();
         } catch (Exception e) {
             // If AppConfig is not available, use default
         }
@@ -709,10 +711,10 @@ class SDLHapticHandler_API31 extends SDLHapticHandler {
     public void rumble(int device_id, float low_frequency_intensity, float high_frequency_intensity, int length) {
         // Check VIBRATOR_SERVICE
         if (device_id == deviceId_VIBRATOR_SERVICE) {
-            if (!com.app.ralaunch.core.config.AppConfig.INSTANCE.getC().getVirtualControllerVibrationEnabled())
+            if (!AppConfig.INSTANCE.getC().getVirtualControllerVibrationEnabled())
                 return;
 
-            float vibrationIntensity = com.app.ralaunch.core.config.AppConfig.INSTANCE.getC().getVirtualControllerVibrationIntensity();
+            float vibrationIntensity = AppConfig.INSTANCE.getC().getVirtualControllerVibrationIntensity();
             low_frequency_intensity *= vibrationIntensity;
             high_frequency_intensity *= vibrationIntensity;
 

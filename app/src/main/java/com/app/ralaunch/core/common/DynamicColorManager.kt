@@ -6,7 +6,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import androidx.annotation.ColorInt
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import timber.log.Timber
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions

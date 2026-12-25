@@ -311,7 +311,7 @@ object ModuleManager {
      * 忽略旧字段 type，保留未知类型；拒绝空列表和非法类型名。
      */
     private fun parseTypes(meta: JsonObject): Map<String, JsonObject>? {
-        return buildMap<String, JsonObject> {
+        return buildMap {
             when (val types = meta["types"]) {
                 is JsonObject -> types.forEach { (name, config) ->
                     if (name.isBlank() || config !is JsonObject) return null

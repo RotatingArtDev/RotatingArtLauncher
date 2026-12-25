@@ -15,7 +15,7 @@ import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.utils.controls.bridges.SDLInputBridge
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import kotlin.math.pow
 import kotlin.math.sqrt
 

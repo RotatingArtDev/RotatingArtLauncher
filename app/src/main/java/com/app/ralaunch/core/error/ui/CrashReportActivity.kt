@@ -7,7 +7,7 @@ import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.common.DynamicColorManager
 import com.app.ralaunch.core.theme.RaLaunchTheme
 import com.app.ralaunch.core.common.util.DensityAdapter

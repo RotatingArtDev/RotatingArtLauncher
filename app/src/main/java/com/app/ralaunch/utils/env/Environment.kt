@@ -1,7 +1,7 @@
 package com.app.ralaunch.utils.env
 
 import android.system.Os
-import com.app.ralaunch.core.common.util.NativeMethods
+import com.app.ralaunch.utils.NativeMethods
 import java.nio.file.Path
 
 /** null 表示 unset；合并时后面的配置覆盖前面的配置。 */

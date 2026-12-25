@@ -6,7 +6,7 @@ import android.os.Build
 import android.os.LocaleList
 import com.app.ralaunch.R
 import com.app.ralaunch.RaLaunchApp
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.platform.AppConstants
 import org.json.JSONObject
 import java.io.File

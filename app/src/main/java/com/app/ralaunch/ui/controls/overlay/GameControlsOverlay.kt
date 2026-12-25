@@ -35,7 +35,7 @@ import com.app.ralaunch.utils.controls.textures.TextureLoader
 import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
 import com.app.ralaunch.ui.controls.views.GridOverlayView
 import com.app.ralaunch.ui.controls.editor.*
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.platform.network.easytier.EasyTierConnectionState
 import com.app.ralaunch.core.platform.network.easytier.EasyTierManager
 import kotlinx.coroutines.flow.SharedFlow

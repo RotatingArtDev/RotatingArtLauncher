@@ -13,7 +13,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import com.app.ralaunch.utils.controls.bridges.SDLInputBridge
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import java.io.BufferedReader
 import java.io.FileReader
 import kotlin.math.max

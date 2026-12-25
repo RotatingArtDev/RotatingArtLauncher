@@ -1,4 +1,4 @@
-package com.app.ralaunch.core.common.util
+package com.app.ralaunch.utils
 
 import android.content.Context
 import org.koin.java.KoinJavaComponent

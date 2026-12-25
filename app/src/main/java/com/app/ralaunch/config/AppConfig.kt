@@ -1,4 +1,4 @@
-package com.app.ralaunch.core.config
+package com.app.ralaunch.config
 
 import android.content.Context
 import com.app.ralaunch.core.platform.AppConstants
@@ -9,11 +9,11 @@ import java.io.File
 /**
  * 应用配置（settings.json 唯一持久化来源），直接引用本对象，不经 Koin 注入。
  *
- * 继承 [AppSettingsFlowJsonConfigGenerated]（FlowJsonConfig）：
+ * 继承 [com.app.ralaunch.jsonconfig.AppSettingsFlowJsonConfigGenerated]（FlowJsonConfig）：
  * - `AppConfig.c.x`：字段读写（仅内存状态，不落盘）；
  * - `AppConfig.s.x`：字段读写，写后自动落盘（s = save）；
- * - [value]：当前配置快照；[state] / [flowOf]：监听配置变化；
- * - [update]：多字段原子更新（不落盘）；[updateSave]：多字段原子更新并落盘；[load]：启动时加载磁盘配置。
+ * - [com.app.ralaunch.jsonconfig.FlowJsonConfigBase.value]：当前配置快照；[com.app.ralaunch.jsonconfig.FlowJsonConfigBase.state] / [com.app.ralaunch.jsonconfig.FlowJsonConfigBase.flowOf]：监听配置变化；
+ * - [com.app.ralaunch.jsonconfig.FlowJsonConfigBase.update]：多字段原子更新（不落盘）；[com.app.ralaunch.jsonconfig.FlowJsonConfigBase.updateSave]：多字段原子更新并落盘；[load]：启动时加载磁盘配置。
  */
 object AppConfig : AppSettingsFlowJsonConfigGenerated() {
 

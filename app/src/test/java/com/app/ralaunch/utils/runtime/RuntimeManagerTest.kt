@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.runtime
 
-import com.app.ralaunch.core.config.AppConfig
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.core.model.AppSettings
 import io.mockk.every
 import io.mockk.mockkObject
