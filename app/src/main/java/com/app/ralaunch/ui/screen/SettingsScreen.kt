@@ -172,7 +172,7 @@ fun SettingsScreen() {
                 ) {
                     when (page) {
                         0 -> AppearanceScreen()
-                        1 -> ControlsScreen()
+                        1 -> com.app.ralaunch.ui.screen.settings.ControlsScreen()
                         2 -> GameScreen()
                         3 -> LauncherScreen()
                         4 -> AdvancedScreen()

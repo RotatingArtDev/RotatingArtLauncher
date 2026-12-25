@@ -1,6 +1,5 @@
-package com.app.ralaunch.ui.controls.layouts
+package com.app.ralaunch.ui.screen
 
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +37,12 @@ import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.core.ui.component.AnchoredActionItem
 import com.app.ralaunch.core.ui.component.AnchoredActionMenu
 import com.app.ralaunch.core.ui.component.AnchoredActionMenuStyle
+import com.app.ralaunch.ui.controls.layouts.ControlLayoutState
+import com.app.ralaunch.ui.controls.layouts.CreateLayoutDialog
+import com.app.ralaunch.ui.controls.layouts.LocalLayoutPreviewDialog
+import com.app.ralaunch.ui.controls.layouts.RenameLayoutDialog
+import com.app.ralaunch.ui.controls.layouts.exportPackToZip
+import com.app.ralaunch.ui.controls.layouts.importPackFromUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
@@ -47,7 +52,7 @@ import kotlinx.coroutines.launch
  * 从 ControlLayoutComposeFragment 提取，去除 Fragment 依赖
  */
 @Composable
-fun ControlLayoutsScreen(
+fun ControlsScreen(
     onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -193,10 +198,11 @@ private fun ControlLayoutScreen(
     onPreviewClick: (ControlPackInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+    // 页面背景与项目统一：不透明 Surface(tonalElevation = 2.dp)，遮住窗口背景渐变，
+    // 且与 NavigationRail 的 surfaceColorAtElevation(2.dp) 及其他页面一致
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        tonalElevation = 2.dp
     ) {
         // 双栏布局
         Row(modifier = Modifier.fillMaxSize()) {
@@ -597,7 +603,6 @@ private fun LayoutDetailPanel(
 ) {
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp)
     ) {
         AnimatedContent(

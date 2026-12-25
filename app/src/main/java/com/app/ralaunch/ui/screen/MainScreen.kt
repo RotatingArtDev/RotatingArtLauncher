@@ -51,7 +51,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.ui.controls.layouts.ControlLayoutsScreen
 
 /*******************************************************************************
  * RotatingArtLauncher - MainScreen
@@ -232,7 +231,7 @@ fun MainScreen(
                 composable("games") { GameListScreen() }
                 composable("import") { GameInstallScreen() }
                 composable("controls") {
-                    ControlLayoutsScreen(
+                    ControlsScreen(
                         onBack = { navController.popBackStack() }
                     )
                 }

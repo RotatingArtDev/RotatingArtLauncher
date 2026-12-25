@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.Cursor
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
@@ -21,11 +20,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,7 +34,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,13 +51,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
@@ -80,12 +74,10 @@ import timber.log.Timber
 import com.app.ralaunch.core.common.util.DensityAdapter
 import com.app.ralaunch.core.di.service.PermissionManagerServiceV1
 import com.app.ralaunch.core.di.service.ThemeManagerServiceV1
-import com.app.ralaunch.core.navigation.NavDestination
 import com.app.ralaunch.core.navigation.NavState
 import com.app.ralaunch.core.navigation.Screen
 import com.app.ralaunch.core.navigation.handleBackPress
 import com.app.ralaunch.core.navigation.handleEvent
-import com.app.ralaunch.core.navigation.navigateToControls
 import com.app.ralaunch.core.navigation.navigateToGameDetail
 import com.app.ralaunch.core.navigation.navigateToGames
 import com.app.ralaunch.core.navigation.navigateToSettings
@@ -94,7 +86,7 @@ import com.app.ralaunch.core.platform.android.provider.RaLaunchFileProvider
 import com.app.ralaunch.core.theme.AppThemeState
 import com.app.ralaunch.core.theme.RaLaunchTheme
 import com.app.ralaunch.core.ui.BaseActivity
-import com.app.ralaunch.ui.controls.layouts.ControlLayoutsScreen
+import com.app.ralaunch.ui.screen.ControlsScreen
 import com.app.ralaunch.feature.filebrowser.ui.FileBrowserScreenWrapper
 import com.app.ralaunch.feature.installer.ui.InstallerScreenWrapper
 import com.app.ralaunch.feature.installer.ui.rememberInstallerRouteActions
@@ -678,7 +670,7 @@ class MainActivityCompose : BaseActivity() {
                             )
                         }
                         is Screen.Controls -> {
-                            ControlLayoutsScreen(
+                            ControlsScreen(
                                 onBack = { navState.navigateToGames() }
                             )
                         }
