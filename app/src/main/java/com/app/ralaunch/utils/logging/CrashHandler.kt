@@ -10,7 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.screen.crash.CrashReportActivity
 import com.kyant.fishnet.Fishnet
 import kotlinx.coroutines.CancellationException
@@ -64,7 +64,7 @@ internal object CrashHandler {
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
                 val report = Report(
-                    System.currentTimeMillis(), error.message?.take(4096), javaTrace(app, error), error.javaClass.name
+                    System.currentTimeMillis(), error.message?.take(4096), javaTrace(error), error.javaClass.name
                 )
                 // 后台进程启动 Activity 可能被系统拦截，报告页确认收到后才能删除。
                 val crashed = session.copy(report = report)
@@ -186,13 +186,13 @@ internal object CrashHandler {
         return null
     }
 
-    private fun javaTrace(context: Context, error: Throwable): String {
+    private fun javaTrace(error: Throwable): String {
         val trace = error.stackTraceToString()
         if (trace.length > MAX_TRACE_SIZE) {
-            val suffix = "\n${context.getString(R.string.crash_logs_truncated_prefix)}"
+            val suffix = "\n${Strings.crash.logsTruncatedPrefix}"
             return trace.take(MAX_TRACE_SIZE - suffix.length) + suffix
         }
-        val header = "\n\n${context.getString(R.string.crash_stacktrace_logs_section)}\n"
+        val header = "\n\n${Strings.crash.stacktraceLogsSection}\n"
         val remaining = MAX_TRACE_SIZE - trace.length - header.length
         if (remaining <= 0) return trace
         val logs = runCatching { AppLogger.recentLogs().takeLast(remaining) }.getOrDefault("")
@@ -201,17 +201,17 @@ internal object CrashHandler {
 
     private fun show(context: Context, session: Session) = with(context) {
         val report = requireNotNull(session.report)
-        val type = report.exceptionClass ?: getString(R.string.crash_native_error_label)
+        val type = report.exceptionClass ?: Strings.crash.nativeErrorLabel
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(Date(report.time))
         val version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }
-            .getOrNull() ?: getString(R.string.crash_unknown)
+            .getOrNull() ?: Strings.crash.unknown
         val details = buildString {
-            appendLine("${getString(R.string.crash_time_occurred)}: $time")
-            appendLine("${getString(R.string.crash_app_version)}: $version")
-            appendLine("${getString(R.string.crash_device_model)}: ${Build.MANUFACTURER} ${Build.MODEL}")
-            appendLine("${getString(R.string.crash_android_version)}: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
-            appendLine("${getString(R.string.crash_error_type_label)}: $type")
-            report.message?.let { appendLine("${getString(R.string.crash_error_message_label)}: $it") }
+            appendLine("${Strings.crash.timeOccurred}: $time")
+            appendLine("${Strings.crash.appVersion}: $version")
+            appendLine("${Strings.crash.deviceModel}: ${Build.MANUFACTURER} ${Build.MODEL}")
+            appendLine("${Strings.crash.androidVersion}: ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})")
+            appendLine("${Strings.crash.errorTypeLabel}: $type")
+            report.message?.let { appendLine("${Strings.crash.errorMessageLabel}: $it") }
         }
         val trace = "${session.process} (pid ${session.pid})\n${report.trace}"
         CrashReportActivity.launch(context, trace, details, type, report.message, session.id)

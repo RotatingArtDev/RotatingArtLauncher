@@ -24,7 +24,7 @@ class CelesteInstallPlugin : BaseInstallPlugin() {
     override val pluginId = "celeste"
     override val displayName: String
         get() = Strings.installer.celeste.name
-    override val supportedGames = listOf(GameDefinition.CELESTE, GameDefinition.EVEREST)
+    override val supportedGames get() = listOf(GameDefinition.CELESTE, GameDefinition.EVEREST)
 
     override fun detectGame(gameFile: GameFile): GameDetectResult? {
         // ZIP：包含 Celeste 主程序

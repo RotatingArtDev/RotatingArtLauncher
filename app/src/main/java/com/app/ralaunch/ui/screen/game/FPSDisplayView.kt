@@ -14,6 +14,7 @@ import android.view.MotionEvent
 import android.view.View
 import com.app.ralaunch.utils.controls.bridges.SDLInputBridge
 import com.app.ralaunch.config.AppConfig
+import com.app.ralaunch.strings.StringsResource.Strings
 import java.io.BufferedReader
 import java.io.FileReader
 import kotlin.math.max
@@ -432,28 +433,28 @@ class FPSDisplayView @JvmOverloads constructor(
     private fun buildGlHint(): String {
         val fpsLow = currentFPS in 0.1f..30f
         if (fpsLow && glSleepMs >= 6f) {
-            return "Hint: FPS limiter sleep is active"
+            return Strings.fps.limiter
         }
         if (fpsLow && glSwapMs >= 25f) {
-            return "Hint: Present wait is high (GPU/VSync bottleneck)"
+            return Strings.fps.presentWait
         }
         if (fpsLow && glUploadPath.startsWith("BufferSubData") && glUploadMbPerSec >= 8f) {
-            return "Hint: BufferSubData upload bottleneck suspected"
+            return Strings.fps.upload
         }
         if (fpsLow && glUploadPath == "Mixed" && glMapRatio in 0f..35f && glUploadMbPerSec >= 8f) {
-            return "Hint: MapBufferRange coverage is low"
+            return Strings.fps.mapCoverage
         }
         if (fpsLow && glDrawPerFrame >= 700f && glDrawPerSec >= 8000f && glSwapMs in 0f..12f) {
-            return "Hint: Draw-call count per frame is too high"
+            return Strings.fps.drawCalls
         }
         if (fpsLow && glFrameMs >= 50f && glSwapMs in 0f..8f && cpuUsage in 40f..85f) {
-            return "Hint: CPU submit overhead suspected"
+            return Strings.fps.cpuSubmit
         }
         if (fpsLow && cpuUsage >= 90f && (gpuUsage < 0f || gpuUsage <= 70f)) {
-            return "Hint: CPU bottleneck suspected"
+            return Strings.fps.cpuLimit
         }
         if (fpsLow && gpuUsage >= 90f) {
-            return "Hint: GPU bottleneck suspected"
+            return Strings.fps.gpuLimit
         }
         return ""
     }
@@ -537,9 +538,9 @@ class FPSDisplayView @JvmOverloads constructor(
         
         // 构建显示信息行
         val lines = mutableListOf(fpsText)
-        // CPU 和 GPU 使用率 - 无数据时显示 N/A
-        val cpuStr = if (cpuUsage >= 0f) String.format("%.0f%%", cpuUsage) else "N/A"
-        val gpuStr = if (gpuUsage >= 0f) String.format("%.0f%%", gpuUsage) else "N/A"
+        // CPU 和 GPU 使用率
+        val cpuStr = if (cpuUsage >= 0f) String.format("%.0f%%", cpuUsage) else Strings.fps.notAvailable
+        val gpuStr = if (gpuUsage >= 0f) String.format("%.0f%%", gpuUsage) else Strings.fps.notAvailable
         lines.add("CPU: $cpuStr  GPU: $gpuStr")
         if (ramUsage.isNotEmpty()) lines.add("RAM: $ramUsage")
         if (glDiagLine.isNotEmpty()) lines.add("GL: $glDiagLine")

@@ -32,14 +32,15 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.strings.generated.En
+import com.app.ralaunch.strings.generated.ZhHans
 import com.app.ralaunch.utils.logging.LogExportHelper
 import java.io.File
 import java.text.SimpleDateFormat
@@ -67,7 +68,7 @@ fun CrashReportScreen(
     )
 
     // 解析错误详情
-    val parsedInfo = remember(errorDetails, context) { parseErrorDetails(context, errorDetails) }
+    val parsedInfo = remember(errorDetails) { parseErrorDetails(errorDetails) }
 
     Box(
         modifier = Modifier
@@ -140,7 +141,7 @@ fun CrashReportScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(R.string.crash_details_log_title),
+                                text = Strings.crash.detailsLogTitle,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -156,9 +157,9 @@ fun CrashReportScreen(
                                 Icon(
                                     imageVector = Icons.Default.KeyboardArrowDown,
                                     contentDescription = if (stackTraceExpanded) {
-                                        stringResource(R.string.crash_collapse)
+                                        Strings.crash.collapse
                                     } else {
-                                        stringResource(R.string.crash_expand)
+                                        Strings.crash.expand
                                     },
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.rotate(rotationAngle)
@@ -190,11 +191,11 @@ fun CrashReportScreen(
                                 ) {
                                     // 错误信息部分
                                     if (!parsedInfo.errorType.isNullOrEmpty() || !parsedInfo.errorMessage.isNullOrEmpty()) {
-                                        val errorTypeLabel = stringResource(R.string.crash_error_type_label)
-                                        val errorMessageLabel = stringResource(R.string.crash_error_message_label)
-                                        val exitCodeLabel = stringResource(R.string.crash_exit_code_label)
+                                        val errorTypeLabel = Strings.crash.errorTypeLabel
+                                        val errorMessageLabel = Strings.crash.errorMessageLabel
+                                        val exitCodeLabel = Strings.crash.exitCodeLabel
                                         LogSection(
-                                            title = stringResource(R.string.crash_error_info_title),
+                                            title = Strings.crash.errorInfoTitle,
                                             content = buildString {
                                                 parsedInfo.errorType?.let { append("$errorTypeLabel: $it\n") }
                                                 parsedInfo.errorMessage?.let { append("$errorMessageLabel: $it\n") }
@@ -208,13 +209,13 @@ fun CrashReportScreen(
                                     // 堆栈跟踪
                                     if (!stackTrace.isNullOrEmpty()) {
                                         LogSection(
-                                            title = stringResource(R.string.crash_stacktrace_title),
+                                            title = Strings.crash.stacktraceTitle,
                                             content = stackTrace,
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     } else {
                                         Text(
-                                            text = stringResource(R.string.crash_no_stacktrace),
+                                            text = Strings.crash.noStacktrace,
                                             color = MaterialTheme.colorScheme.outline,
                                             fontFamily = FontFamily.Monospace,
                                             fontSize = 13.sp
@@ -267,13 +268,13 @@ private fun ErrorHeaderCard(info: ParsedErrorInfo) {
 
                 Column {
                     Text(
-                        text = stringResource(R.string.crash_app_stopped),
+                        text = Strings.crash.appStopped,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.error
                     )
                     Text(
-                        text = info.errorType ?: stringResource(R.string.crash_game_exited_abnormally),
+                        text = info.errorType ?: Strings.crash.gameExitedAbnormally,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -311,7 +312,7 @@ private fun ErrorHeaderCard(info: ParsedErrorInfo) {
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = stringResource(R.string.crash_exit_code),
+                        text = Strings.crash.exitCodeLabel,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.outline
                     )
@@ -341,7 +342,7 @@ private fun DeviceInfoCard(info: ParsedErrorInfo) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = stringResource(R.string.crash_environment_info),
+                text = Strings.crash.environmentInfo,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -349,10 +350,10 @@ private fun DeviceInfoCard(info: ParsedErrorInfo) {
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            InfoRow(stringResource(R.string.crash_time_occurred), info.timestamp ?: stringResource(R.string.crash_unknown))
-            InfoRow(stringResource(R.string.crash_app_version), info.appVersion ?: stringResource(R.string.crash_unknown))
-            InfoRow(stringResource(R.string.crash_device_model), info.deviceModel ?: stringResource(R.string.crash_unknown))
-            InfoRow(stringResource(R.string.crash_android_version), info.androidVersion ?: stringResource(R.string.crash_unknown))
+            InfoRow(Strings.crash.timeOccurred, info.timestamp ?: Strings.crash.unknown)
+            InfoRow(Strings.crash.appVersion, info.appVersion ?: Strings.crash.unknown)
+            InfoRow(Strings.crash.deviceModel, info.deviceModel ?: Strings.crash.unknown)
+            InfoRow(Strings.crash.androidVersion, info.androidVersion ?: Strings.crash.unknown)
         }
     }
 }
@@ -448,7 +449,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.crash_share_log), fontSize = 14.sp, maxLines = 1)
+                Text(Strings.crash.shareLog, fontSize = 14.sp, maxLines = 1)
             }
 
             // 返回应用
@@ -468,7 +469,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.crash_return_app), fontSize = 14.sp, maxLines = 1)
+                Text(Strings.crash.returnApp, fontSize = 14.sp, maxLines = 1)
             }
         }
 
@@ -493,7 +494,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.crash_restart_app), fontSize = 14.sp, maxLines = 1)
+                Text(Strings.crash.restartApp, fontSize = 14.sp, maxLines = 1)
             }
 
             // 关闭应用
@@ -513,7 +514,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(stringResource(R.string.crash_close_app), fontSize = 14.sp, maxLines = 1)
+                Text(Strings.crash.closeApp, fontSize = 14.sp, maxLines = 1)
             }
         }
     }
@@ -530,18 +531,20 @@ private data class ParsedErrorInfo(
     val exitCode: String? = null
 )
 
-private fun parseErrorDetails(context: android.content.Context, errorDetails: String?): ParsedErrorInfo {
+private fun parseErrorDetails(errorDetails: String?): ParsedErrorInfo {
     if (errorDetails.isNullOrEmpty()) return ParsedErrorInfo()
 
     val lines = errorDetails.lines()
-    val timestampPrefixes = listOf("${context.getString(R.string.crash_time_occurred)}:", "发生时间:")
-    val appVersionPrefixes = listOf("${context.getString(R.string.crash_app_version)}:", "应用版本:")
-    val deviceModelPrefixes = listOf("${context.getString(R.string.crash_device_model)}:", "设备型号:")
-    val androidVersionPrefixes = listOf("${context.getString(R.string.crash_android_version)}:", "Android 版本:", "Android:")
-    val errorTypePrefixes = listOf("${context.getString(R.string.crash_error_type_label)}:", "错误类型:", "异常类型:")
-    val errorMessagePrefixes = listOf("${context.getString(R.string.crash_error_message_label)}:", "错误信息:", "异常信息:")
-    val exitCodePrefixes = listOf("${context.getString(R.string.crash_exit_code_label)}:", "退出代码:")
-    val nativeErrorPrefixes = listOf("${context.getString(R.string.crash_native_error_label)}:", "C层错误:")
+    // Reports can come from another process or a previous language setting.
+    val labels = listOf(En.crash, ZhHans.crash)
+    val timestampPrefixes = labels.map { "${it.timeOccurred}:" }
+    val appVersionPrefixes = labels.map { "${it.appVersion}:" }
+    val deviceModelPrefixes = labels.map { "${it.deviceModel}:" }
+    val androidVersionPrefixes = labels.map { "${it.androidVersion}:" }
+    val errorTypePrefixes = labels.map { "${it.errorTypeLabel}:" } + "异常类型:"
+    val errorMessagePrefixes = labels.map { "${it.errorMessageLabel}:" } + "异常信息:"
+    val exitCodePrefixes = labels.map { "${it.exitCodeLabel}:" }
+    val nativeErrorPrefixes = labels.map { "${it.nativeErrorLabel}:" }
 
     var timestamp: String? = null
     var appVersion: String? = null
@@ -592,18 +595,18 @@ private fun shareLog(
         val logContent = buildString {
             append("=" .repeat(60))
             append("\n")
-            append("                    ${context.getString(R.string.crash_report_file_title)}\n")
+            append("                    ${Strings.crash.reportFileTitle}\n")
             append("=" .repeat(60))
             append("\n\n")
 
             errorDetails?.takeIf { it.isNotEmpty() }?.let {
-                append("【${context.getString(R.string.crash_report_basic_info_section)}】\n")
+                append("【${Strings.crash.reportBasicInfoSection}】\n")
                 append(it)
                 append("\n\n")
             }
 
             stackTrace?.takeIf { it.isNotEmpty() }?.let {
-                append("【${context.getString(R.string.crash_report_detailed_logs_section)}】\n")
+                append("【${Strings.crash.detailsLogTitle}】\n")
                 append("-".repeat(40))
                 append("\n")
                 append(it)
@@ -611,13 +614,13 @@ private fun shareLog(
 
             exportedLogs.takeIf { it.isNotBlank() }?.let {
                 append("\n\n")
-                append("【${context.getString(R.string.settings_developer_export_logs_title)}】\n")
+                append("【${Strings.settings.advanced.exportLogs}】\n")
                 append("-".repeat(40))
                 append("\n")
                 append(it)
             }
 
-            if (isBlank()) append(context.getString(R.string.crash_report_unavailable))
+            if (isBlank()) append(Strings.crash.reportUnavailable)
         }
 
         logFile.writeText(logContent, Charsets.UTF_8)
@@ -631,17 +634,17 @@ private fun shareLog(
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, fileUri)
-            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.crash_share_subject))
-            putExtra(Intent.EXTRA_TEXT, context.getString(R.string.crash_share_text_format, sdf.format(Date())))
+            putExtra(Intent.EXTRA_SUBJECT, Strings.crash.shareSubject)
+            putExtra(Intent.EXTRA_TEXT, Strings.crash.shareTextFormat(sdf.format(Date())))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
 
         context.startActivity(
-            Intent.createChooser(shareIntent, context.getString(R.string.crash_share_chooser)).apply {
+            Intent.createChooser(shareIntent, Strings.crash.shareChooser).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
         )
     } catch (e: Exception) {
-        Toast.makeText(context, context.getString(R.string.crash_share_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, Strings.crash.shareFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
     }
 }

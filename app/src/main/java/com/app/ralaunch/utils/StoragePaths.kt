@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import android.os.Environment
 import com.app.ralaunch.RALApp
 import com.app.ralaunch.config.AppConstants
@@ -27,7 +28,7 @@ object StoragePaths {
 
     private fun externalFilesDirPath() = run {
         val externalFilesDir = requireNotNull(RALApp.instance().getExternalFilesDir(null)) {
-            "External files directory is unavailable"
+            Strings.game.externalDirectoryUnavailable
         }
         Path(externalFilesDir.absolutePath)
     }

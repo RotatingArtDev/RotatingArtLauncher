@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.models.GameList
 import com.app.ralaunch.config.AppConstants
@@ -91,7 +92,7 @@ object GameManager {
 
     /** 分配空目录，供安装插件或外部导入复制使用；完成后由调用方通过 [save] 或 [add] 登记，不提前发布半成品。 */
     suspend fun createDirectory(gameId: String): Path = withContext(Dispatchers.IO) {
-        require(gameId.isNotBlank()) { "Game type must not be blank" }
+        require(gameId.isNotBlank()) { Strings.game.typeRequired }
         val baseName = gameId.replace(UNSAFE_DIRECTORY_CHARACTERS, "_")
         createTempDirectory(gamesDirectory, "${baseName}_")
     }
@@ -107,8 +108,8 @@ object GameManager {
         name: String = directory.toAbsolutePath().fileName.toString()
     ): GameItem = withContext(Dispatchers.IO) {
         mutex.withLock {
-            require(gameId.isNotBlank()) { "Game type must not be blank" }
-            require(name.isNotBlank()) { "Game name must not be blank" }
+            require(gameId.isNotBlank()) { Strings.game.typeRequired }
+            require(name.isNotBlank()) { Strings.game.nameRequired }
             val source = directory.toRealPath()
             require(source.isDirectory()) { "Not a game directory: $source" }
             resolveFile(source, executable)
@@ -173,7 +174,7 @@ object GameManager {
     fun directory(id: String): Path {
         val directory = storagePath(id).toRealPath()
         require(directory.parent == gamesDirectory && directory.isDirectory()) {
-            "Game directory escapes managed storage: $id"
+            Strings.game.outsideStorage(id)
         }
         return directory
     }
@@ -235,11 +236,11 @@ object GameManager {
         changedGame?.let { game ->
             val config = GameItemConfig()
             config.update { game }
-            check(config.save(infoFile(game.id))) { "Failed to save game info: ${game.id}" }
+            check(config.save(infoFile(game.id))) { Strings.game.saveInfoFailed(game.id) }
         }
         // 文件写入成功后才发布状态；异常传给保存/删除操作的调用方。
         indexConfig.update { GameList(games.map { it.id }) }
-        check(indexConfig.save()) { "Failed to save game list" }
+        check(indexConfig.save()) { Strings.game.saveListFailed }
         gameState.value = games
     }
 
@@ -249,29 +250,29 @@ object GameManager {
     private fun storagePath(id: String): Path {
         val relative = Path(id)
         require(id.isNotBlank() && !relative.isAbsolute && relative.nameCount == 1 &&
-            id != "." && id != "..") { "Invalid game directory ID: $id" }
+            id != "." && id != "..") { Strings.game.invalidDirectoryId(id) }
         return gamesDirectory.resolve(relative)
     }
 
     private fun validate(game: GameItem) {
-        require(game.displayedName.isNotBlank()) { "Game name must not be blank" }
-        require(game.gameId.isNotBlank()) { "Game type must not be blank" }
+        require(game.displayedName.isNotBlank()) { Strings.game.nameRequired }
+        require(game.gameId.isNotBlank()) { Strings.game.typeRequired }
         val root = directory(game.id)
         resolveFile(root, game.gameExePathRelative)
         // 图标是可选展示资源；缺失时仍允许保存游戏配置。
         game.iconPathRelative?.let {
             val relative = Path(it)
             require(!relative.isAbsolute && root.resolve(relative).normalize().startsWith(root)) {
-                "Icon path escapes game directory: $it"
+                Strings.game.iconOutsideDirectory(it)
             }
         }
     }
 
     private fun resolveFile(root: Path, relativePath: String): Path {
         val relative = Path(relativePath)
-        require(relativePath.isNotBlank() && !relative.isAbsolute) { "Expected a relative file path" }
+        require(relativePath.isNotBlank() && !relative.isAbsolute) { Strings.game.relativePathRequired }
         val path = root.resolve(relative).toRealPath()
-        require(path.startsWith(root) && path.isRegularFile()) { "File escapes game directory: $relativePath" }
+        require(path.startsWith(root) && path.isRegularFile()) { Strings.game.fileOutsideDirectory(relativePath) }
         return path
     }
 

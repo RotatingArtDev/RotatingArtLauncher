@@ -30,8 +30,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.app.ralaunch.R
-import androidx.compose.ui.res.stringResource
+import com.app.ralaunch.strings.StringsResource.Strings
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -44,11 +43,11 @@ fun ColorPickerDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val titleText = stringResource(R.string.color_picker_title)
-    val alphaLabelText = stringResource(R.string.color_picker_alpha)
-    val presetsLabelText = stringResource(R.string.color_picker_presets)
-    val confirmText = stringResource(R.string.confirm)
-    val cancelText = stringResource(R.string.cancel)
+    val titleText = Strings.settings.appearance.colorPickerTitle
+    val alphaLabelText = Strings.colorPicker.alpha
+    val presetsLabelText = Strings.colorPicker.presets
+    val confirmText = Strings.confirm
+    val cancelText = Strings.cancel
 
     var hsvColor by remember { mutableStateOf(HsvColor.fromArgb(currentColor)) }
     // 提取当前颜色的 alpha 值

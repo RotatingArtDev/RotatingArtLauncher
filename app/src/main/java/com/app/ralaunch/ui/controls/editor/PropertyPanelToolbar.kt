@@ -28,12 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import kotlin.math.roundToInt
 
 private val PropertyToolbarWidth = 56.dp
@@ -123,7 +122,7 @@ internal fun PropertyPanelToolbar(
                 FilledTonalIconButton(onClick = onDuplicate) {
                     Icon(
                         Icons.Default.ContentCopy,
-                        contentDescription = stringResource(R.string.editor_copy)
+                        contentDescription = Strings.editor.copy
                     )
                 }
                 FilledTonalIconButton(
@@ -135,7 +134,7 @@ internal fun PropertyPanelToolbar(
                 ) {
                     Icon(
                         Icons.Default.Delete,
-                        contentDescription = stringResource(R.string.editor_delete_control)
+                        contentDescription = Strings.editor.deleteControl
                     )
                 }
             }

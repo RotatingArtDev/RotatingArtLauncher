@@ -12,7 +12,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -20,7 +19,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
 
 // ============================================================================
@@ -111,14 +110,14 @@ private fun InputModeSwitcher(
                 onClick = { onModeChanged(false) },
                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
             ) {
-                Text(stringResource(R.string.key_selector_keyboard_mode))
+                Text(Strings.keys.keyboard)
             }
             SegmentedButton(
                 selected = isGamepadMode,
                 onClick = { onModeChanged(true) },
                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
             ) {
-                Text(stringResource(R.string.key_selector_gamepad_mode))
+                Text(Strings.keys.selectorGamepadMode)
             }
         }
     }
@@ -272,14 +271,14 @@ private fun KeyboardLayoutPanel(
 
         // ===== 鼠标按键 & 特殊功能 =====
         KeyboardRow {
-            KeyCap("LMB", 50.dp, ControlData.KeyCode.MOUSE_LEFT, onKeySelected)
-            KeyCap("MMB", 50.dp, ControlData.KeyCode.MOUSE_MIDDLE, onKeySelected)
-            KeyCap("RMB", 50.dp, ControlData.KeyCode.MOUSE_RIGHT, onKeySelected)
-            KeyCap("MW↑", 50.dp, ControlData.KeyCode.MOUSE_WHEEL_UP, onKeySelected)
-            KeyCap("MW↓", 50.dp, ControlData.KeyCode.MOUSE_WHEEL_DOWN, onKeySelected)
+            KeyCap(Strings.keys.mouseLeftShort, 50.dp, ControlData.KeyCode.MOUSE_LEFT, onKeySelected)
+            KeyCap(Strings.keys.mouseMiddleShort, 50.dp, ControlData.KeyCode.MOUSE_MIDDLE, onKeySelected)
+            KeyCap(Strings.keys.mouseRightShort, 50.dp, ControlData.KeyCode.MOUSE_RIGHT, onKeySelected)
+            KeyCap(Strings.keys.wheelUpShort, 50.dp, ControlData.KeyCode.MOUSE_WHEEL_UP, onKeySelected)
+            KeyCap(Strings.keys.wheelDownShort, 50.dp, ControlData.KeyCode.MOUSE_WHEEL_DOWN, onKeySelected)
             Spacer(modifier = Modifier.width(4.dp))
-            KeyCap(stringResource(R.string.key_keyboard), 80.dp, ControlData.KeyCode.SPECIAL_KEYBOARD, onKeySelected)
-            KeyCap(stringResource(R.string.key_touchpad_buttons), 80.dp, ControlData.KeyCode.SPECIAL_TOUCHPAD_RIGHT_BUTTON, onKeySelected)
+            KeyCap(Strings.keys.keyboard, 80.dp, ControlData.KeyCode.SPECIAL_KEYBOARD, onKeySelected)
+            KeyCap(Strings.keys.touchpadButtons, 80.dp, ControlData.KeyCode.SPECIAL_TOUCHPAD_RIGHT_BUTTON, onKeySelected)
         }
     }
 }
@@ -343,9 +342,9 @@ private fun GamepadLayoutPanel(
 
         // ===== 系统按键 =====
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ControllerButton("Start", ControlData.KeyCode.XBOX_BUTTON_START, onKeySelected, width = 60.dp, height = 32.dp)
-            ControllerButton("Back", ControlData.KeyCode.XBOX_BUTTON_BACK, onKeySelected, width = 60.dp, height = 32.dp)
-            ControllerButton("Guide", ControlData.KeyCode.XBOX_BUTTON_GUIDE, onKeySelected, width = 60.dp, height = 32.dp)
+            ControllerButton(Strings.keys.gamepadStart, ControlData.KeyCode.XBOX_BUTTON_START, onKeySelected, width = 60.dp, height = 32.dp)
+            ControllerButton(Strings.keys.gamepadBack, ControlData.KeyCode.XBOX_BUTTON_BACK, onKeySelected, width = 60.dp, height = 32.dp)
+            ControllerButton(Strings.keys.gamepadGuide, ControlData.KeyCode.XBOX_BUTTON_GUIDE, onKeySelected, width = 60.dp, height = 32.dp)
         }
     }
 }

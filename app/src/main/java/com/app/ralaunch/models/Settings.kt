@@ -1,5 +1,6 @@
 package com.app.ralaunch.models
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import kotlinx.serialization.Serializable
 import com.app.ralaunch.jsonconfig.FlowJsonConfig
 
@@ -66,9 +67,15 @@ enum class FpsLimit(val value: Int) {
  * 键盘类型
  */
 @Serializable
-enum class KeyboardType(val value: String, val displayName: String) {
-    SYSTEM("system", "System"),
-    VIRTUAL("virtual", "Virtual");
+enum class KeyboardType(val value: String) {
+    SYSTEM("system"),
+    VIRTUAL("virtual");
+
+    val displayName: String
+        get() = when (this) {
+            SYSTEM -> Strings.settings.controls.systemKeyboard
+            VIRTUAL -> Strings.settings.controls.virtualKeyboard
+        }
 
     companion object {
         fun fromValue(value: String): KeyboardType =

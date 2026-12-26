@@ -14,10 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.utils.controls.KeyMapper
 import com.app.ralaunch.models.ControlData
 
 /**
@@ -31,23 +31,23 @@ fun ButtonPropertySection(
     onOpenTextureSelector: ((ControlData, String) -> Unit)?,
     onOpenPolygonEditor: ((ControlData.Button) -> Unit)?
 ) {
-    PropertySection(title = stringResource(R.string.control_editor_button_settings)) {
+    PropertySection(title = Strings.editor.buttonSettings) {
         // 按键选择
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stringResource(R.string.editor_key_mapping), style = MaterialTheme.typography.bodyMedium)
+            Text(Strings.editor.keyMapping, style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(
                 onClick = { onOpenKeySelector?.invoke(control) }
             ) {
-                Text(control.keycode.name.removePrefix("KEYBOARD_").removePrefix("MOUSE_").removePrefix("GAMEPAD_"))
+                Text(KeyMapper.getKeyName(control.keycode))
             }
         }
         
         // 输入模式选择
-        Text(stringResource(R.string.control_editor_input_mode), style = MaterialTheme.typography.labelMedium)
+        Text(Strings.editor.inputMode, style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = control.mode == ControlData.Button.Mode.KEYBOARD,
@@ -56,7 +56,7 @@ fun ButtonPropertySection(
                     updated.mode = ControlData.Button.Mode.KEYBOARD
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.key_selector_keyboard_mode)) }
+                label = { Text(Strings.keys.keyboard) }
             )
             FilterChip(
                 selected = control.mode == ControlData.Button.Mode.GAMEPAD,
@@ -65,7 +65,7 @@ fun ButtonPropertySection(
                     updated.mode = ControlData.Button.Mode.GAMEPAD
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.key_selector_gamepad_mode)) }
+                label = { Text(Strings.keys.selectorGamepadMode) }
             )
         }
         
@@ -77,8 +77,8 @@ fun ButtonPropertySection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.editor_toggle_mode), style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.editor_toggle_mode_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Strings.editor.toggleMode, style = MaterialTheme.typography.bodyMedium)
+                Text(Strings.editor.toggleModeDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Switch(
                 checked = control.isToggle,
@@ -90,7 +90,7 @@ fun ButtonPropertySection(
             )
         }
 
-        Text(stringResource(R.string.editor_control_shape), style = MaterialTheme.typography.labelMedium)
+        Text(Strings.editor.controlShape, style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = control.shape == ControlData.Button.Shape.RECTANGLE,
@@ -99,7 +99,7 @@ fun ButtonPropertySection(
                     updated.shape = ControlData.Button.Shape.RECTANGLE
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.control_shape_rectangle)) }
+                label = { Text(Strings.editor.shapeRectangle) }
             )
             FilterChip(
                 selected = control.shape == ControlData.Button.Shape.CIRCLE,
@@ -108,7 +108,7 @@ fun ButtonPropertySection(
                     updated.shape = ControlData.Button.Shape.CIRCLE
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.control_shape_circle)) }
+                label = { Text(Strings.editor.shapeCircle) }
             )
             FilterChip(
                 selected = control.shape == ControlData.Button.Shape.POLYGON,
@@ -124,7 +124,7 @@ fun ButtonPropertySection(
                     }
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.control_editor_polygon)) }
+                label = { Text(Strings.editor.polygon) }
             )
         }
         
@@ -137,30 +137,27 @@ fun ButtonPropertySection(
                 Icon(Icons.Default.Edit, null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    stringResource(
-                        R.string.control_editor_polygon_edit_with_vertex_count,
-                        control.polygonPoints.size
-                    )
+                    Strings.editor.polygonEditWithVertexCount(control.polygonPoints.size)
                 )
             }
         }
     }
 
     // 按钮纹理设置
-    PropertySection(title = stringResource(R.string.control_editor_texture)) {
+    PropertySection(title = Strings.editor.texture) {
         TextureSettingItem(
-            label = stringResource(R.string.control_texture_normal),
+            label = Strings.editor.textureStates.normal,
             hasTexture = control.texture.normal.enabled,
             onClick = { onOpenTextureSelector?.invoke(control, "normal") }
         )
         TextureSettingItem(
-            label = stringResource(R.string.control_texture_pressed),
+            label = Strings.editor.textureStates.pressed,
             hasTexture = control.texture.pressed.enabled,
             onClick = { onOpenTextureSelector?.invoke(control, "pressed") }
         )
         if (control.isToggle) {
             TextureSettingItem(
-                label = stringResource(R.string.control_texture_toggled),
+                label = Strings.editor.textureStates.toggled,
                 hasTexture = control.texture.toggled.enabled,
                 onClick = { onOpenTextureSelector?.invoke(control, "toggled") }
             )
@@ -174,9 +171,9 @@ fun ButtonPropertySection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.control_editor_custom_shape), style = MaterialTheme.typography.bodyMedium)
+                    Text(Strings.editor.customShape, style = MaterialTheme.typography.bodyMedium)
                     Text(
-                        stringResource(R.string.control_editor_custom_shape_hint),
+                        Strings.editor.customShapeHint,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -204,24 +201,24 @@ fun JoystickPropertySection(
     onOpenJoystickKeyMapping: ((ControlData.Joystick) -> Unit)?,
     onOpenTextureSelector: ((ControlData, String) -> Unit)?
 ) {
-    PropertySection(title = stringResource(R.string.control_editor_joystick_settings)) {
+    PropertySection(title = Strings.editor.joystickSettings) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stringResource(R.string.editor_key_mapping), style = MaterialTheme.typography.bodyMedium)
+            Text(Strings.editor.keyMapping, style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(
                 onClick = { onOpenJoystickKeyMapping?.invoke(control) }
             ) {
                 Icon(Icons.Default.Gamepad, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(R.string.control_editor_set))
+                Text(Strings.editor.set)
             }
         }
 
         PropertySlider(
-            label = stringResource(R.string.control_editor_joystick_knob_size),
+            label = Strings.editor.joystickKnobSize,
             value = control.stickKnobSize,
             onValueChange = {
                 val updated = control.deepCopy() as ControlData.Joystick
@@ -231,7 +228,7 @@ fun JoystickPropertySection(
         )
         
         PropertySlider(
-            label = stringResource(R.string.control_editor_joystick_knob_opacity),
+            label = Strings.editor.joystickKnobOpacity,
             value = control.stickOpacity,
             onValueChange = {
                 val updated = control.deepCopy() as ControlData.Joystick
@@ -246,9 +243,9 @@ fun JoystickPropertySection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.control_editor_right_stick_mode), style = MaterialTheme.typography.bodyMedium)
+                Text(Strings.editor.rightStickMode, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    stringResource(R.string.control_editor_right_stick_mode_hint),
+                    Strings.editor.rightStickModeHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -263,7 +260,7 @@ fun JoystickPropertySection(
             )
         }
 
-        Text(stringResource(R.string.control_editor_input_mode), style = MaterialTheme.typography.labelMedium)
+        Text(Strings.editor.inputMode, style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = control.mode == ControlData.Joystick.Mode.KEYBOARD,
@@ -272,7 +269,7 @@ fun JoystickPropertySection(
                     updated.mode = ControlData.Joystick.Mode.KEYBOARD
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.key_selector_keyboard_mode)) }
+                label = { Text(Strings.keys.keyboard) }
             )
             FilterChip(
                 selected = control.mode == ControlData.Joystick.Mode.GAMEPAD,
@@ -281,7 +278,7 @@ fun JoystickPropertySection(
                     updated.mode = ControlData.Joystick.Mode.GAMEPAD
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.key_selector_gamepad_mode)) }
+                label = { Text(Strings.keys.selectorGamepadMode) }
             )
             FilterChip(
                 selected = control.mode == ControlData.Joystick.Mode.MOUSE,
@@ -290,7 +287,7 @@ fun JoystickPropertySection(
                     updated.mode = ControlData.Joystick.Mode.MOUSE
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.control_editor_mouse)) }
+                label = { Text(Strings.editor.mouse) }
             )
         }
         
@@ -303,14 +300,14 @@ fun JoystickPropertySection(
     }
 
     // 摇杆纹理设置
-    PropertySection(title = stringResource(R.string.control_editor_texture)) {
+    PropertySection(title = Strings.editor.texture) {
         TextureSettingItem(
-            label = stringResource(R.string.control_texture_background),
+            label = Strings.editor.textureStates.background,
             hasTexture = control.texture.background.enabled,
             onClick = { onOpenTextureSelector?.invoke(control, "background") }
         )
         TextureSettingItem(
-            label = stringResource(R.string.control_texture_knob),
+            label = Strings.editor.textureStates.knob,
             hasTexture = control.texture.knob.enabled,
             onClick = { onOpenTextureSelector?.invoke(control, "knob") }
         )
@@ -326,16 +323,16 @@ fun TouchPadPropertySection(
     onUpdate: (ControlData) -> Unit,
     onOpenTextureSelector: ((ControlData, String) -> Unit)?
 ) {
-    PropertySection(title = stringResource(R.string.control_editor_touchpad_settings)) {
+    PropertySection(title = Strings.editor.touchpadSettings) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.editor_double_click_joystick), style = MaterialTheme.typography.bodyMedium)
+                Text(Strings.editor.doubleClickJoystick, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    stringResource(R.string.editor_double_click_joystick_desc),
+                    Strings.editor.doubleClickJoystickDesc,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -357,9 +354,9 @@ fun TouchPadPropertySection(
         MouseModeSettings()
     }
     
-    PropertySection(title = stringResource(R.string.control_editor_texture)) {
+    PropertySection(title = Strings.editor.texture) {
         TextureSettingItem(
-            label = stringResource(R.string.control_texture_background),
+            label = Strings.editor.textureStates.background,
             hasTexture = control.texture.background.enabled,
             onClick = { onOpenTextureSelector?.invoke(control, "background") }
         )
@@ -375,8 +372,8 @@ fun MouseWheelPropertySection(
     onUpdate: (ControlData) -> Unit,
     onOpenTextureSelector: ((ControlData, String) -> Unit)?
 ) {
-    PropertySection(title = stringResource(R.string.control_editor_mousewheel_settings)) {
-        Text(stringResource(R.string.control_editor_wheel_direction), style = MaterialTheme.typography.labelMedium)
+    PropertySection(title = Strings.editor.mousewheelSettings) {
+        Text(Strings.editor.wheelDirection, style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = control.orientation == ControlData.MouseWheel.Orientation.VERTICAL,
@@ -385,7 +382,7 @@ fun MouseWheelPropertySection(
                     updated.orientation = ControlData.MouseWheel.Orientation.VERTICAL
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.control_editor_vertical)) }
+                label = { Text(Strings.editor.vertical) }
             )
             FilterChip(
                 selected = control.orientation == ControlData.MouseWheel.Orientation.HORIZONTAL,
@@ -394,7 +391,7 @@ fun MouseWheelPropertySection(
                     updated.orientation = ControlData.MouseWheel.Orientation.HORIZONTAL
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.control_editor_horizontal)) }
+                label = { Text(Strings.editor.horizontal) }
             )
         }
         
@@ -406,9 +403,9 @@ fun MouseWheelPropertySection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.editor_mousewheel_reverse), style = MaterialTheme.typography.bodyMedium)
+                Text(Strings.editor.mousewheelReverse, style = MaterialTheme.typography.bodyMedium)
                 Text(
-                    stringResource(R.string.editor_mousewheel_reverse_desc),
+                    Strings.editor.mousewheelReverseDesc,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -424,7 +421,7 @@ fun MouseWheelPropertySection(
         }
         
         PropertySlider(
-            label = stringResource(R.string.editor_mousewheel_sensitivity),
+            label = Strings.editor.mousewheelSensitivity,
             value = (control.scrollSensitivity - 10f) / 90f,
             onValueChange = {
                 val updated = control.deepCopy() as ControlData.MouseWheel
@@ -434,7 +431,7 @@ fun MouseWheelPropertySection(
         )
         
         PropertySlider(
-            label = stringResource(R.string.editor_mousewheel_ratio),
+            label = Strings.editor.mousewheelRatio,
             value = (control.scrollRatio - 0.1f) / 4.9f,
             onValueChange = {
                 val updated = control.deepCopy() as ControlData.MouseWheel
@@ -444,9 +441,9 @@ fun MouseWheelPropertySection(
         )
     }
     
-    PropertySection(title = stringResource(R.string.control_editor_texture)) {
+    PropertySection(title = Strings.editor.texture) {
         TextureSettingItem(
-            label = stringResource(R.string.control_texture_background),
+            label = Strings.editor.textureStates.background,
             hasTexture = control.texture.background.enabled,
             onClick = { onOpenTextureSelector?.invoke(control, "background") }
         )
@@ -462,7 +459,7 @@ fun TextPropertySection(
     onUpdate: (ControlData) -> Unit,
     onOpenTextureSelector: ((ControlData, String) -> Unit)?
 ) {
-    PropertySection(title = stringResource(R.string.control_editor_text_settings)) {
+    PropertySection(title = Strings.editor.textSettings) {
         OutlinedTextField(
             value = control.displayText,
             onValueChange = { 
@@ -470,14 +467,14 @@ fun TextPropertySection(
                 updated.displayText = it
                 onUpdate(updated)
             },
-            label = { Text(stringResource(R.string.editor_text_content)) },
+            label = { Text(Strings.editor.textContent) },
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(8.dp)
         )
         
         Spacer(modifier = Modifier.height(8.dp))
         
-        Text(stringResource(R.string.editor_control_shape), style = MaterialTheme.typography.labelMedium)
+        Text(Strings.editor.controlShape, style = MaterialTheme.typography.labelMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = control.shape == ControlData.Text.Shape.RECTANGLE,
@@ -486,7 +483,7 @@ fun TextPropertySection(
                     updated.shape = ControlData.Text.Shape.RECTANGLE
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.control_shape_rectangle)) }
+                label = { Text(Strings.editor.shapeRectangle) }
             )
             FilterChip(
                 selected = control.shape == ControlData.Text.Shape.CIRCLE,
@@ -495,14 +492,14 @@ fun TextPropertySection(
                     updated.shape = ControlData.Text.Shape.CIRCLE
                     onUpdate(updated)
                 },
-                label = { Text(stringResource(R.string.control_shape_circle)) }
+                label = { Text(Strings.editor.shapeCircle) }
             )
         }
     }
     
-    PropertySection(title = stringResource(R.string.control_editor_texture)) {
+    PropertySection(title = Strings.editor.texture) {
         TextureSettingItem(
-            label = stringResource(R.string.control_texture_background),
+            label = Strings.editor.textureStates.background,
             hasTexture = control.texture.background.enabled,
             onClick = { onOpenTextureSelector?.invoke(control, "background") }
         )
@@ -517,7 +514,7 @@ fun RadialMenuPropertySection(
     control: ControlData.RadialMenu,
     onUpdate: (ControlData) -> Unit
 ) {
-    PropertySection(title = stringResource(R.string.control_editor_radial_menu_settings)) {
+    PropertySection(title = Strings.editor.radialMenuSettings) {
         // 预览展开开关
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -525,9 +522,9 @@ fun RadialMenuPropertySection(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.control_editor_preview_expanded), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                Text(Strings.editor.previewExpanded, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    stringResource(R.string.control_editor_preview_expanded_hint),
+                    Strings.editor.previewExpandedHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -547,7 +544,7 @@ fun RadialMenuPropertySection(
         HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
         
         Text(
-            stringResource(R.string.control_editor_radial_sector_count, control.sectorCount),
+            Strings.editor.radialSectorCount(control.sectorCount),
             style = MaterialTheme.typography.labelMedium
         )
         Slider(
@@ -571,7 +568,7 @@ fun RadialMenuPropertySection(
         )
         
         PropertySlider(
-            label = stringResource(R.string.control_editor_expanded_size),
+            label = Strings.editor.expandedSize,
             value = control.expandedScale / 4f,
             onValueChange = { newValue ->
                 val updated = control.deepCopy() as ControlData.RadialMenu
@@ -583,7 +580,7 @@ fun RadialMenuPropertySection(
         )
         
         PropertySlider(
-            label = stringResource(R.string.control_editor_dead_zone),
+            label = Strings.editor.deadZone,
             value = control.deadZoneRatio,
             onValueChange = { newValue ->
                 val updated = control.deepCopy() as ControlData.RadialMenu
@@ -595,7 +592,7 @@ fun RadialMenuPropertySection(
         )
 
         Text(
-            stringResource(R.string.control_editor_expand_animation_ms, control.expandDuration),
+            Strings.editor.expandAnimationMs(control.expandDuration),
             style = MaterialTheme.typography.labelMedium
         )
         Slider(
@@ -616,7 +613,7 @@ fun RadialMenuPropertySection(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stringResource(R.string.control_editor_show_dividers), style = MaterialTheme.typography.bodyMedium)
+            Text(Strings.editor.showDividers, style = MaterialTheme.typography.bodyMedium)
             Switch(
                 checked = control.showDividers,
                 onCheckedChange = {
@@ -630,9 +627,9 @@ fun RadialMenuPropertySection(
         }
     }
 
-    PropertySection(title = stringResource(R.string.control_editor_radial_menu_colors)) {
+    PropertySection(title = Strings.editor.radialMenuColors) {
         ColorPickerRow(
-            label = stringResource(R.string.control_editor_selected_highlight),
+            label = Strings.editor.selectedHighlight,
             color = Color(control.selectedColor),
             onColorSelected = { color ->
                 val updated = control.deepCopy() as ControlData.RadialMenu
@@ -644,7 +641,7 @@ fun RadialMenuPropertySection(
         )
         
         ColorPickerRow(
-            label = stringResource(R.string.control_editor_divider_color),
+            label = Strings.editor.dividerColor,
             color = Color(control.dividerColor),
             onColorSelected = { color ->
                 val updated = control.deepCopy() as ControlData.RadialMenu
@@ -656,7 +653,7 @@ fun RadialMenuPropertySection(
         )
     }
     
-    PropertySection(title = stringResource(R.string.control_editor_sector_key_binding)) {
+    PropertySection(title = Strings.editor.sectorKeyBinding) {
         val sectorCount = control.sectorCount.coerceAtMost(control.sectors.size)
         for (i in 0 until sectorCount) {
             val sector = control.sectors[i]
@@ -700,9 +697,9 @@ fun DPadPropertySection(
     control: ControlData.DPad,
     onUpdate: (ControlData) -> Unit
 ) {
-    PropertySection(title = stringResource(R.string.control_editor_direction_keys)) {
+    PropertySection(title = Strings.editor.directionKeys) {
         DPadKeyRow(
-            label = stringResource(R.string.key_arrow_up),
+            label = Strings.keys.arrowUp,
             keycode = control.upKeycode,
             onKeycodeChange = { keycode ->
                 val updated = control.deepCopy() as ControlData.DPad
@@ -712,7 +709,7 @@ fun DPadPropertySection(
         )
         
         DPadKeyRow(
-            label = stringResource(R.string.key_arrow_down),
+            label = Strings.keys.arrowDown,
             keycode = control.downKeycode,
             onKeycodeChange = { keycode ->
                 val updated = control.deepCopy() as ControlData.DPad
@@ -722,7 +719,7 @@ fun DPadPropertySection(
         )
         
         DPadKeyRow(
-            label = stringResource(R.string.key_arrow_left),
+            label = Strings.keys.arrowLeft,
             keycode = control.leftKeycode,
             onKeycodeChange = { keycode ->
                 val updated = control.deepCopy() as ControlData.DPad
@@ -732,7 +729,7 @@ fun DPadPropertySection(
         )
         
         DPadKeyRow(
-            label = stringResource(R.string.key_arrow_right),
+            label = Strings.keys.arrowRight,
             keycode = control.rightKeycode,
             onKeycodeChange = { keycode ->
                 val updated = control.deepCopy() as ControlData.DPad

@@ -18,14 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.math.roundToInt
 import com.app.ralaunch.utils.logging.ConsoleManager
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.models.ControlLayout
 import com.app.ralaunch.utils.controls.ControlPackManager
@@ -172,7 +171,7 @@ fun GameControlsOverlay(
                 val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
                     it.controls = mutableListOf()
                 }
-                InGameControlOperations.addButton(layout, context)
+                InGameControlOperations.addButton(layout)
                 controlLayoutView.loadLayout(layout)
                 currentLayout = layout
                 hasUnsavedChanges = true
@@ -182,7 +181,7 @@ fun GameControlsOverlay(
                 val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
                     it.controls = mutableListOf()
                 }
-                InGameControlOperations.addJoystick(layout, ControlData.Joystick.Mode.KEYBOARD, false, context)
+                InGameControlOperations.addJoystick(layout, ControlData.Joystick.Mode.KEYBOARD, false)
                 controlLayoutView.loadLayout(layout)
                 currentLayout = layout
                 hasUnsavedChanges = true
@@ -192,7 +191,7 @@ fun GameControlsOverlay(
                 val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
                     it.controls = mutableListOf()
                 }
-                InGameControlOperations.addTouchPad(layout, context)
+                InGameControlOperations.addTouchPad(layout)
                 controlLayoutView.loadLayout(layout)
                 currentLayout = layout
                 hasUnsavedChanges = true
@@ -202,7 +201,7 @@ fun GameControlsOverlay(
                 val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
                     it.controls = mutableListOf()
                 }
-                InGameControlOperations.addMouseWheel(layout, context)
+                InGameControlOperations.addMouseWheel(layout)
                 controlLayoutView.loadLayout(layout)
                 currentLayout = layout
                 hasUnsavedChanges = true
@@ -212,7 +211,7 @@ fun GameControlsOverlay(
                 val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
                     it.controls = mutableListOf()
                 }
-                InGameControlOperations.addText(layout, context)
+                InGameControlOperations.addText(layout)
                 controlLayoutView.loadLayout(layout)
                 currentLayout = layout
                 hasUnsavedChanges = true
@@ -222,7 +221,7 @@ fun GameControlsOverlay(
                 val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
                     it.controls = mutableListOf()
                 }
-                InGameControlOperations.addRadialMenu(layout, context)
+                InGameControlOperations.addRadialMenu(layout)
                 controlLayoutView.loadLayout(layout)
                 currentLayout = layout
                 hasUnsavedChanges = true
@@ -232,7 +231,7 @@ fun GameControlsOverlay(
                 val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
                     it.controls = mutableListOf()
                 }
-                InGameControlOperations.addDPad(layout, context)
+                InGameControlOperations.addDPad(layout)
                 controlLayoutView.loadLayout(layout)
                 currentLayout = layout
                 hasUnsavedChanges = true
@@ -360,7 +359,7 @@ fun GameControlsOverlay(
             state = menuState,
             callbacks = callbacks
         )
-        val copySuffix = stringResource(R.string.editor_copy_suffix)
+        val copySuffix = Strings.editor.copySuffix
         val isPropertyPanelVisible = menuState.isInEditMode && selectedControl != null
 
         // 右侧属性面板 (仅编辑模式下选中控件时显示，可拖动)

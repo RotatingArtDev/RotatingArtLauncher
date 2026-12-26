@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils.extractor
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -54,11 +55,11 @@ sealed interface ArchiveSource {
 
         override fun openInputStream(): InputStream =
             resolver.openInputStream(uri)
-                ?: throw IOException("无法打开 SAF URI: $uri")
+                ?: throw IOException(Strings.extractor.openFailed(uri))
 
         override fun openSeekableChannel(): FileChannel {
             val pfd = resolver.openFileDescriptor(uri, "r")
-                ?: throw IOException("无法打开 SAF URI: $uri")
+                ?: throw IOException(Strings.extractor.openFailed(uri))
             // AutoCloseInputStream 强持有 pfd：通道存活期间（FileChannelImpl 以
             // parent 引用持有 stream），pfd 不会被终结器/CloseGuard 提前关闭；
             // channel.close() 依次联动关闭 stream 与 pfd，共享的 FileDescriptor

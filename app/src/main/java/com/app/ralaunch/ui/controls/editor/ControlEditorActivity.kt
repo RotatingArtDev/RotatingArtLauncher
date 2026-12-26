@@ -94,7 +94,7 @@ class ControlEditorActivity : AppCompatActivity() {
             return
         }
         
-        editorState = ControlEditorState(applicationContext, lifecycleScope).also {
+        editorState = ControlEditorState(lifecycleScope).also {
             it.loadLayout(packId)
         }
 

@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import android.app.Activity
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +57,7 @@ object LauncherUpdateChecker {
     ): Result<LauncherUpdateInfo?> {
         val currentVersion = parseVersion(currentVersionName)
             ?: return Result.failure(
-                IllegalArgumentException("Invalid current version: $currentVersionName")
+                IllegalArgumentException(Strings.update.invalidVersion(currentVersionName))
             )
 
         val configResult = fetchVersionConfigRelease(context)
@@ -72,8 +73,7 @@ object LauncherUpdateChecker {
                 }
                 val releaseNotes = buildString {
                     if (configRelease.publishedAt.isNotBlank()) {
-                        append("发布日期：")
-                        append(configRelease.publishedAt.trim())
+                        append(Strings.update.releaseDate(configRelease.publishedAt.trim()))
                         append('\n')
                         append('\n')
                     }
@@ -85,7 +85,7 @@ object LauncherUpdateChecker {
                             append('\n')
                             append('\n')
                         }
-                        append("更新内容：")
+                        append(Strings.update.changelog)
                         append('\n')
                         configRelease.changelog.forEach { item ->
                             append("• ")
@@ -189,7 +189,7 @@ object LauncherUpdateChecker {
         return Result.failure(
             primaryError
                 ?: fallbackError
-                ?: IllegalStateException("Unable to load version config")
+                ?: IllegalStateException(Strings.update.versionConfigFailed)
         )
     }
 
@@ -255,7 +255,7 @@ object LauncherUpdateChecker {
             latestError
                 ?: listError
                 ?: redirectError
-                ?: IllegalStateException("Unable to resolve latest release")
+                ?: IllegalStateException(Strings.update.latestReleaseFailed)
         )
     }
 
@@ -279,7 +279,7 @@ object LauncherUpdateChecker {
                     .substringBefore('?')
                     .substringBefore('#')
                     .trim()
-                    .ifBlank { throw IllegalStateException("Cannot parse tag from $finalUrl") }
+                    .ifBlank { throw IllegalStateException(Strings.update.invalidReleaseUrl(finalUrl)) }
             } finally {
                 connection.disconnect()
             }

@@ -73,7 +73,9 @@ internal object GameInstallController {
             mutableState.update { it.copy(loadingSlot = slot, errorMessage = null) }
             try {
                 val picked = withContext(Dispatchers.IO) {
-                    val name = queryDisplayName(appContext, uri) ?: uri.lastPathSegment ?: "selected_file"
+                    val name = queryDisplayName(appContext, uri)?.takeIf { it.isNotBlank() }
+                        ?: uri.lastPathSegment?.takeIf { it.isNotBlank() }
+                        ?: Strings.importScreen.selectedFile
                     val file = GameFile.of(appContext, uri)
                     val definition = when (slot) {
                         ImportSlot.GAME -> GameInstaller.detectGame(file)?.definition

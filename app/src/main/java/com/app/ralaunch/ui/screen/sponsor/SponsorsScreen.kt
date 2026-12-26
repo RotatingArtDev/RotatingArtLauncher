@@ -26,12 +26,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.Sponsor
 import com.app.ralaunch.models.SponsorRepository
 import com.app.ralaunch.models.SponsorTier
@@ -71,7 +70,7 @@ fun SponsorsScreen(
             title = { Text(sponsor.name) },
             text = {
                 Text(
-                    text = sponsorMessage(context, sponsor),
+                    text = sponsorMessage(sponsor),
                     modifier = Modifier.verticalScroll(rememberScrollState())
                 )
             },
@@ -79,10 +78,10 @@ fun SponsorsScreen(
                 TextButton(onClick = {
                     selectedSponsor = null
                     openUrl(context, sponsor.website)
-                }) { Text(stringResource(R.string.view)) }
+                }) { Text(Strings.view) }
             },
             dismissButton = {
-                TextButton(onClick = { selectedSponsor = null }) { Text(stringResource(R.string.close)) }
+                TextButton(onClick = { selectedSponsor = null }) { Text(Strings.close) }
             }
         )
     }
@@ -105,9 +104,9 @@ fun SponsorsScreen(
                 }
                 repository == null || repository.sponsors.isEmpty() -> {
                     val message = if (repository == null) {
-                        stringResource(R.string.sponsors_error) + "\n" + result?.exceptionOrNull()?.message.orEmpty()
+                        Strings.sponsors.error + "\n" + result?.exceptionOrNull()?.message.orEmpty()
                     } else {
-                        stringResource(R.string.sponsors_empty)
+                        Strings.sponsors.empty
                     }
                     ErrorState(message = message, onRetry = { result = null })
                 }
@@ -121,7 +120,7 @@ fun SponsorsScreen(
                         tiers = repository.tiers,
                         onSponsorClick = { sponsor ->
                             if (sponsor.website.isBlank()) {
-                                Toast.makeText(context, sponsorMessage(context, sponsor), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, sponsorMessage(sponsor), Toast.LENGTH_SHORT).show()
                             } else {
                                 selectedSponsor = sponsor
                             }
@@ -142,7 +141,7 @@ fun SponsorsScreen(
             )
 
             Text(
-                text = stringResource(R.string.sponsors_tip_gesture),
+                text = Strings.sponsors.tipGesture,
                 color = Color.White.copy(alpha = 0.4f),
                 fontSize = 12.sp,
                 modifier = Modifier
@@ -187,14 +186,14 @@ private fun SponsorsTopBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(R.string.back),
+                contentDescription = Strings.back,
                 tint = Color.White
             )
         }
         
         // 标题
         Text(
-            text = stringResource(R.string.sponsors_wall_title),
+            text = Strings.sponsors.wallTitle,
             color = Color.White,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -212,7 +211,7 @@ private fun SponsorsTopBar(
         ) {
             Icon(
                 imageVector = Icons.Default.Favorite,
-                contentDescription = stringResource(R.string.become_sponsor),
+                contentDescription = Strings.sponsors.becomeSponsor,
                 tint = MaterialTheme.colorScheme.error
             )
         }
@@ -274,7 +273,7 @@ private fun LoadingState() {
             )
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = stringResource(R.string.sponsors_loading),
+                text = Strings.sponsors.loading,
                 color = Color.White.copy(alpha = 0.9f),
                 fontSize = 15.sp
             )
@@ -325,7 +324,7 @@ private fun ErrorState(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.retry))
+                Text(Strings.retry)
             }
         }
     }
@@ -548,11 +547,11 @@ private fun tierCelebration(tier: SponsorTier, position: Offset): List<Party> = 
     }
 }
 
-private fun sponsorMessage(context: android.content.Context, sponsor: Sponsor) = buildString {
+private fun sponsorMessage(sponsor: Sponsor) = buildString {
     append(sponsor.name)
     if (sponsor.bio.isNotEmpty()) append("\n\n").append(sponsor.bio)
     if (sponsor.joinDate.isNotEmpty()) {
-        append("\n\n").append(context.getString(R.string.sponsors_join_date_format, sponsor.joinDate))
+        append("\n\n").append(Strings.sponsors.joinDateFormat(sponsor.joinDate))
     }
 }
 
@@ -560,7 +559,7 @@ private fun openUrl(context: android.content.Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     } catch (_: Exception) {
-        Toast.makeText(context, R.string.error_open_browser, Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, Strings.sponsors.cannotOpenBrowser, Toast.LENGTH_SHORT).show()
     }
 }
 

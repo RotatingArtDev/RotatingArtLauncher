@@ -2,7 +2,7 @@ package com.app.ralaunch.ui.controls.layouts
 
 import android.net.Uri
 import android.widget.Toast
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.utils.controls.ControlPackManager
 import java.nio.file.Files
 import kotlin.io.path.deleteIfExists
@@ -26,14 +26,14 @@ internal suspend fun exportPackToZip(
                     inputStream.copyTo(outputStream)
                 }
             }
-            Toast.makeText(context, context.getString(R.string.control_export_success), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, Strings.layouts.exportSuccess, Toast.LENGTH_SHORT).show()
         }.onFailure { error ->
-            Toast.makeText(context, context.getString(R.string.control_export_failed, error.message ?: ""), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, Strings.layouts.exportFailed(error.message ?: ""), Toast.LENGTH_SHORT).show()
         }
 
         tempFile.deleteIfExists()
     } catch (e: Exception) {
-        Toast.makeText(context, context.getString(R.string.control_export_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, Strings.layouts.exportFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -58,14 +58,14 @@ internal suspend fun importPackFromUri(
 
         result.onSuccess { packInfo ->
             onSuccess()
-            Toast.makeText(context, context.getString(R.string.control_import_success, packInfo.name), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, Strings.layouts.importSuccess(packInfo.name), Toast.LENGTH_SHORT).show()
         }.onFailure { error ->
-            Toast.makeText(context, context.getString(R.string.control_import_failed, error.message ?: ""), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, Strings.layouts.importFailed(error.message ?: ""), Toast.LENGTH_SHORT).show()
         }
 
         tempFile.deleteIfExists()
 
     } catch (e: Exception) {
-        Toast.makeText(context, context.getString(R.string.control_import_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, Strings.layouts.importFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
     }
 }

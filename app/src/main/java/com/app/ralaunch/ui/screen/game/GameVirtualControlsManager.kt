@@ -8,7 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.utils.logging.ConsoleManager
 import com.app.ralaunch.ui.theme.RaLaunchTheme
 import com.app.ralaunch.utils.controls.bridges.SDLInputBridge
@@ -194,7 +194,7 @@ class GameVirtualControlsManager {
             it.isControlsVisible = visible
             Toast.makeText(
                 activity,
-                if (visible) R.string.game_menu_controls_on else R.string.game_menu_controls_off,
+                if (visible) Strings.game.menuControlsOn else Strings.game.menuControlsOff,
                 Toast.LENGTH_SHORT
             ).show()
         }

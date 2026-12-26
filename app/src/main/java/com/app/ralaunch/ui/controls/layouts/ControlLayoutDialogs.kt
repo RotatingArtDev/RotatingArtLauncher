@@ -17,14 +17,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlPackInfo
 import java.io.File
 
@@ -33,26 +32,26 @@ internal fun CreateLayoutDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val defaultName = stringResource(R.string.control_new_layout_button)
+    val defaultName = Strings.layouts.newLayoutButton
     var name by remember(defaultName) { mutableStateOf(defaultName) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.control_create_layout)) },
+        title = { Text(Strings.layouts.createLayout) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text(stringResource(R.string.layout_name_hint)) },
+                label = { Text(Strings.layouts.nameHint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }) { Text(stringResource(R.string.confirm)) }
+            TextButton(onClick = { onConfirm(name) }) { Text(Strings.confirm) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(Strings.cancel) }
         }
     )
 }
@@ -67,21 +66,21 @@ internal fun RenameLayoutDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.control_rename_layout)) },
+        title = { Text(Strings.layouts.renameLayout) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text(stringResource(R.string.layout_name_hint)) },
+                label = { Text(Strings.layouts.nameHint) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }) { Text(stringResource(R.string.confirm)) }
+            TextButton(onClick = { onConfirm(name) }) { Text(Strings.confirm) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = onDismiss) { Text(Strings.cancel) }
         }
     )
 }
@@ -137,7 +136,7 @@ internal fun LocalLayoutPreviewDialog(
                     if (previewImages.isNotEmpty()) {
                         AsyncImage(
                             model = previewImages.first(),
-                            contentDescription = stringResource(R.string.control_layout_preview_image),
+                            contentDescription = Strings.layouts.previewImage,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Fit
                         )
@@ -151,7 +150,7 @@ internal fun LocalLayoutPreviewDialog(
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
-                                text = stringResource(R.string.pack_no_preview),
+                                text = Strings.layouts.noPreview,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                             )
@@ -183,7 +182,7 @@ internal fun LocalLayoutPreviewDialog(
                             onClick = onDismiss,
                             modifier = Modifier.size(40.dp)
                         ) {
-                            Icon(Icons.Default.Close, stringResource(R.string.close))
+                            Icon(Icons.Default.Close, Strings.close)
                         }
                     }
                     
@@ -203,7 +202,7 @@ internal fun LocalLayoutPreviewDialog(
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
-                                text = pack.author.ifBlank { stringResource(R.string.control_layout_custom_author) },
+                                text = pack.author.ifBlank { Strings.controlPack.customLayout },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -212,7 +211,7 @@ internal fun LocalLayoutPreviewDialog(
                         Spacer(modifier = Modifier.height(4.dp))
                         
                         Text(
-                            text = stringResource(R.string.pack_version_short, pack.version),
+                            text = "v${pack.version}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -260,7 +259,7 @@ internal fun LocalLayoutPreviewDialog(
                         ) {
                             Icon(Icons.Default.Edit, null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.control_layout_edit))
+                            Text(Strings.layouts.edit)
                         }
                     }
                 }

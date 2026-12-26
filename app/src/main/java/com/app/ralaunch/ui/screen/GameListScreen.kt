@@ -47,7 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -55,7 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.utils.GameManager
 import kotlinx.coroutines.launch
@@ -113,7 +112,7 @@ fun GameListScreen(modifier: Modifier = Modifier) {
             if (game == null) {
                 Toast.makeText(
                     context,
-                    context.getString(R.string.main_select_game_first),
+                    Strings.main.selectGameFirst,
                     Toast.LENGTH_SHORT
                 ).show()
             } else {
@@ -123,7 +122,7 @@ fun GameListScreen(modifier: Modifier = Modifier) {
                             Timber.e(it, "Launch failed: ${game.displayedName}")
                             Toast.makeText(
                                 context,
-                                context.getString(R.string.game_launch_failed),
+                                Strings.game.launchFailed,
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -137,8 +136,8 @@ fun GameListScreen(modifier: Modifier = Modifier) {
     pendingDeletion?.let { game ->
         AlertDialog(
             onDismissRequest = { pendingDeletion = null },
-            title = { Text(stringResource(R.string.delete)) },
-            text = { Text(stringResource(R.string.main_delete_game_confirm_message, game.displayedName)) },
+            title = { Text(Strings.delete) },
+            text = { Text(Strings.main.deleteGameConfirmMessage(game.displayedName)) },
             confirmButton = {
                 TextButton(onClick = {
                     pendingDeletion = null
@@ -147,7 +146,7 @@ fun GameListScreen(modifier: Modifier = Modifier) {
                             .onSuccess {
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.main_game_deleted),
+                                    Strings.main.gameDeleted,
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
@@ -155,16 +154,16 @@ fun GameListScreen(modifier: Modifier = Modifier) {
                                 Timber.e(it, "Delete failed: ${game.id}")
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.error_operation_failed),
+                                    Strings.operationFailed,
                                     Toast.LENGTH_SHORT
                                 ).show()
                             }
                     }
-                }) { Text(stringResource(R.string.delete)) }
+                }) { Text(Strings.delete) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeletion = null }) {
-                    Text(stringResource(R.string.cancel))
+                    Text(Strings.cancel)
                 }
             }
         )
@@ -364,7 +363,7 @@ private fun GameDetailPanel(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = stringResource(R.string.main_launch_game),
+                    text = Strings.main.launchGame,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -379,7 +378,7 @@ private fun GameDetailPanel(
             ) {
                 Icon(
                     imageVector = Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.delete)
+                    contentDescription = Strings.delete
                 )
             }
         }
@@ -434,7 +433,7 @@ private fun EmptyGameListContent(modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = stringResource(R.string.patch_no_games),
+            text = Strings.main.noGames,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -459,13 +458,13 @@ private fun EmptySelectionContent(modifier: Modifier = Modifier) {
         )
         Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = stringResource(R.string.main_no_game_selected),
+            text = Strings.main.noGameSelected,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.main_select_game),
+            text = Strings.main.selectGame,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

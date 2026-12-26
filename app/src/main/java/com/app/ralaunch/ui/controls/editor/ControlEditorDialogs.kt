@@ -19,13 +19,12 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.controls.KeyMapper
 import com.app.ralaunch.utils.controls.ControlPackManager
@@ -55,9 +54,7 @@ fun DPadKeyRow(
         Box {
             OutlinedButton(onClick = { expanded = true }) {
                 Text(
-                    keycode.name
-                        .removePrefix("KEYBOARD_")
-                        .removePrefix("XBOX_BUTTON_"),
+                    KeyMapper.getKeyName(keycode),
                     maxLines = 1
                 )
             }
@@ -72,14 +69,14 @@ fun DPadKeyRow(
                     ControlData.KeyCode.KEYBOARD_A to "A",
                     ControlData.KeyCode.KEYBOARD_S to "S",
                     ControlData.KeyCode.KEYBOARD_D to "D",
-                    ControlData.KeyCode.KEYBOARD_UP to stringResource(R.string.key_arrow_up),
-                    ControlData.KeyCode.KEYBOARD_DOWN to stringResource(R.string.key_arrow_down),
-                    ControlData.KeyCode.KEYBOARD_LEFT to stringResource(R.string.key_arrow_left),
-                    ControlData.KeyCode.KEYBOARD_RIGHT to stringResource(R.string.key_arrow_right),
-                    ControlData.KeyCode.XBOX_BUTTON_DPAD_UP to stringResource(R.string.control_editor_gamepad_arrow_up),
-                    ControlData.KeyCode.XBOX_BUTTON_DPAD_DOWN to stringResource(R.string.control_editor_gamepad_arrow_down),
-                    ControlData.KeyCode.XBOX_BUTTON_DPAD_LEFT to stringResource(R.string.control_editor_gamepad_arrow_left),
-                    ControlData.KeyCode.XBOX_BUTTON_DPAD_RIGHT to stringResource(R.string.control_editor_gamepad_arrow_right)
+                    ControlData.KeyCode.KEYBOARD_UP to Strings.keys.arrowUp,
+                    ControlData.KeyCode.KEYBOARD_DOWN to Strings.keys.arrowDown,
+                    ControlData.KeyCode.KEYBOARD_LEFT to Strings.keys.arrowLeft,
+                    ControlData.KeyCode.KEYBOARD_RIGHT to Strings.keys.arrowRight,
+                    ControlData.KeyCode.XBOX_BUTTON_DPAD_UP to Strings.editor.gamepadArrowUp,
+                    ControlData.KeyCode.XBOX_BUTTON_DPAD_DOWN to Strings.editor.gamepadArrowDown,
+                    ControlData.KeyCode.XBOX_BUTTON_DPAD_LEFT to Strings.editor.gamepadArrowLeft,
+                    ControlData.KeyCode.XBOX_BUTTON_DPAD_RIGHT to Strings.editor.gamepadArrowRight
                 )
                 
                 commonKeys.forEach { pair ->
@@ -115,8 +112,8 @@ fun ExitConfirmDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-        title = { Text(stringResource(R.string.editor_exit_title), fontWeight = FontWeight.Bold) },
-        text = { Text(stringResource(R.string.control_editor_unsaved_changes_exit_confirm)) },
+        title = { Text(Strings.editor.exitEditor, fontWeight = FontWeight.Bold) },
+        text = { Text(Strings.editor.unsavedChangesExitConfirm) },
         confirmButton = {
             Button(
                 onClick = onSaveAndExit,
@@ -124,19 +121,19 @@ fun ExitConfirmDialog(
             ) {
                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(stringResource(R.string.editor_save_and_exit))
+                Text(Strings.editor.saveAndExit)
             }
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.cancel))
+                    Text(Strings.cancel)
                 }
                 OutlinedButton(
                     onClick = onExitWithoutSaving,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
-                    Text(stringResource(R.string.control_editor_do_not_save))
+                    Text(Strings.editor.doNotSave)
                 }
             }
         }
@@ -152,15 +149,14 @@ fun JoystickKeyMappingDialog(
     onUpdateKeys: (Array<ControlData.KeyCode>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
     val configuration = LocalConfiguration.current
     val maxDialogHeight = configuration.screenHeightDp.dp * 0.85f
     val contentScrollState = rememberScrollState()
     val directions = listOf(
-        stringResource(R.string.key_arrow_up),
-        stringResource(R.string.key_arrow_right),
-        stringResource(R.string.key_arrow_down),
-        stringResource(R.string.key_arrow_left)
+        Strings.keys.arrowUp,
+        Strings.keys.arrowRight,
+        Strings.keys.arrowDown,
+        Strings.keys.arrowLeft
     )
     
     var keys by remember { mutableStateOf(currentKeys.clone()) }
@@ -184,7 +180,7 @@ fun JoystickKeyMappingDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    stringResource(R.string.editor_joystick_key_mapping),
+                    Strings.editor.joystickKeyMapping,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -208,7 +204,7 @@ fun JoystickKeyMappingDialog(
                                     ControlData.KeyCode.KEYBOARD_A
                                 )
                             },
-                            label = { Text(stringResource(R.string.control_editor_wasd_keys)) }
+                            label = { Text("WASD") }
                         )
                         SuggestionChip(
                             onClick = {
@@ -219,7 +215,7 @@ fun JoystickKeyMappingDialog(
                                     ControlData.KeyCode.KEYBOARD_LEFT
                                 )
                             },
-                            label = { Text(stringResource(R.string.control_editor_arrow_keys_compact)) }
+                            label = { Text(Strings.editor.arrowKeysCompact) }
                         )
                     }
 
@@ -241,8 +237,8 @@ fun JoystickKeyMappingDialog(
                             Spacer(modifier = Modifier.width(12.dp))
 
                             val keyCode = keys.getOrNull(index)
-                            val displayName = keyCode?.let { KeyMapper.getKeyName(context, it) }
-                                ?: stringResource(R.string.editor_combo_keys_not_set)
+                            val displayName = keyCode?.let { KeyMapper.getKeyName(it) }
+                                ?: Strings.editor.comboKeysNotSet
 
                             OutlinedButton(
                                 onClick = { selectingDirectionIndex = index },
@@ -272,11 +268,11 @@ fun JoystickKeyMappingDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.cancel))
+                        Text(Strings.cancel)
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(onClick = { onUpdateKeys(keys) }) {
-                        Text(stringResource(R.string.confirm))
+                        Text(Strings.confirm)
                     }
                 }
             }
@@ -323,12 +319,12 @@ fun EditorSettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        stringResource(R.string.control_editor_settings),
+                        Strings.editor.settings,
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
+                        Icon(Icons.Default.Close, contentDescription = Strings.close)
                     }
                 }
 
@@ -340,9 +336,9 @@ fun EditorSettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(stringResource(R.string.control_editor_grid_display), style = MaterialTheme.typography.bodyLarge)
+                        Text(Strings.editor.gridDisplay, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            stringResource(R.string.control_editor_grid_align_hint),
+                            Strings.editor.gridAlignHint,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -359,15 +355,15 @@ fun EditorSettingsDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column {
-                        Text(stringResource(R.string.control_editor_snap_threshold), style = MaterialTheme.typography.bodyLarge)
+                        Text(Strings.editor.snapThreshold, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            stringResource(R.string.control_editor_snap_sensitivity_hint),
+                            Strings.editor.snapSensitivityHint,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     Text(
-                        stringResource(R.string.control_editor_snap_threshold_value),
+                        "10px",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -379,7 +375,7 @@ fun EditorSettingsDialog(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(stringResource(R.string.control_editor_done))
+                    Text(Strings.editor.done)
                 }
             }
         }
@@ -421,9 +417,9 @@ fun TextureSettingItem(
             }
             Text(
                 text = if (hasTexture) {
-                    stringResource(R.string.control_texture_enabled)
+                    Strings.editor.textureStates.enabled
                 } else {
-                    stringResource(R.string.control_texture_disabled)
+                    Strings.editor.textureStates.disabled
                 },
                 style = MaterialTheme.typography.labelSmall,
                 color = if (hasTexture) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -484,13 +480,13 @@ fun TextureSelectorDialog(
     }
 
     val textureTypeName = when (textureType) {
-        "normal" -> stringResource(R.string.control_texture_normal)
-        "pressed" -> stringResource(R.string.control_texture_pressed)
-        "toggled" -> stringResource(R.string.control_texture_toggled)
-        "background" -> stringResource(R.string.control_texture_background)
-        "knob" -> stringResource(R.string.control_texture_knob)
-        "backgroundPressed" -> stringResource(R.string.control_editor_texture_background_pressed)
-        "knobPressed" -> stringResource(R.string.control_editor_texture_knob_pressed)
+        "normal" -> Strings.editor.textureStates.normal
+        "pressed" -> Strings.editor.textureStates.pressed
+        "toggled" -> Strings.editor.textureStates.toggled
+        "background" -> Strings.editor.textureStates.background
+        "knob" -> Strings.editor.textureStates.knob
+        "backgroundPressed" -> Strings.editor.textureBackgroundPressed
+        "knobPressed" -> Strings.editor.textureKnobPressed
         else -> textureType
     }
 
@@ -520,14 +516,14 @@ fun TextureSelectorDialog(
                 ) {
                     Column {
                         Text(
-                            stringResource(R.string.control_editor_custom_texture),
+                            Strings.editor.customTexture,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(textureTypeName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
+                        Icon(Icons.Default.Close, contentDescription = Strings.close)
                     }
                 }
 
@@ -555,7 +551,7 @@ fun TextureSelectorDialog(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(
-                                    stringResource(R.string.control_editor_texture_set),
+                                    Strings.editor.textureSet,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -563,7 +559,7 @@ fun TextureSelectorDialog(
                                     text = if (currentPath.isNotEmpty()) {
                                         currentPath.substringAfterLast("/")
                                     } else {
-                                        stringResource(R.string.control_texture_disabled)
+                                        Strings.editor.textureStates.disabled
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -583,7 +579,7 @@ fun TextureSelectorDialog(
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Text(
-                                    stringResource(R.string.control_layout_preview),
+                                    Strings.layouts.preview,
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium
                                 )
@@ -616,7 +612,7 @@ fun TextureSelectorDialog(
                                                 text = if (currentPath.isNotEmpty()) {
                                                     currentPath.substringAfterLast("/")
                                                 } else {
-                                                    stringResource(R.string.control_texture_disabled)
+                                                    Strings.editor.textureStates.disabled
                                                 },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -647,7 +643,7 @@ fun TextureSelectorDialog(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(stringResource(R.string.control_editor_enable_custom_texture), style = MaterialTheme.typography.bodyLarge)
+                                Text(Strings.editor.enableCustomTexture, style = MaterialTheme.typography.bodyLarge)
                                 Text(
                                     text = textureTypeName,
                                     style = MaterialTheme.typography.bodySmall,
@@ -670,9 +666,9 @@ fun TextureSelectorDialog(
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 if (currentPath.isEmpty()) {
-                                    stringResource(R.string.control_editor_select_image)
+                                    Strings.editor.selectImage
                                 } else {
-                                    stringResource(R.string.control_editor_change_image)
+                                    Strings.editor.changeImage
                                 }
                             )
                         }
@@ -691,7 +687,7 @@ fun TextureSelectorDialog(
                             ) {
                                 Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(stringResource(R.string.control_texture_clear))
+                                Text(Strings.editor.textureStates.clear)
                             }
                         }
 

@@ -340,13 +340,15 @@ object StringsGenerator {
         normalKeys.forEach { (key, value) ->
             when (value) {
                 is String -> {
+                    val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
+                        .replace("\n", "\\n").replace("\r", "\\r")
                     if (hasPlaceholders(value)) {
                         val params = extractPlaceholders(value)
                         sb.append("$indent  override fun $key(")
                         sb.append(params.joinToString(", ") { "$it: Any" })
-                        sb.append("): String = \"${value.replace("\"", "\\\"")}\"\n")
+                        sb.append("): String = \"$escaped\"\n")
                     } else {
-                        sb.append("$indent  override val $key: String = \"${value.replace("\"", "\\\"")}\"\n")
+                        sb.append("$indent  override val $key: String = \"$escaped\"\n")
                     }
                 }
                 is Map<*, *> -> {
@@ -394,7 +396,7 @@ object StringsGenerator {
         return matches.map {
             val group = it.groupValues[1]
             if (group.isNotEmpty()) group else "param"
-        }.toList()
+        }.distinct().toList()
     }
 }
 

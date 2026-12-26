@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils.installer
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import kotlinx.serialization.Serializable
 
 /**
@@ -28,8 +29,8 @@ data class GameDefinition(
 ) {
     companion object {
         // Celeste 游戏定义
-        val CELESTE = GameDefinition(
-            displayName = "Celeste",
+        val CELESTE get() = GameDefinition(
+            displayName = Strings.installer.gameTitles.celeste,
             launchTarget = "Celeste.exe",
             iconPatterns = listOf("Celeste"),
             isModLoader = false,
@@ -37,8 +38,8 @@ data class GameDefinition(
         )
 
         // Everest Mod Loader 定义
-        val EVEREST = GameDefinition(
-            displayName = "Celeste (Everest)",
+        val EVEREST get() = GameDefinition(
+            displayName = Strings.installer.gameTitles.everest,
             launchTarget = "Celeste.dll",
             iconPatterns = listOf("Celeste"),
             isModLoader = true,
@@ -46,8 +47,8 @@ data class GameDefinition(
         )
 
         // Terraria 游戏定义
-        val TERRARIA = GameDefinition(
-            displayName = "Terraria",
+        val TERRARIA get() = GameDefinition(
+            displayName = Strings.installer.gameTitles.terraria,
             launchTarget = "Terraria.exe",
             iconPatterns = listOf("Terraria"),
             isModLoader = false,
@@ -55,8 +56,8 @@ data class GameDefinition(
         )
 
         // tModLoader 定义
-        val TMODLOADER = GameDefinition(
-            displayName = "Terraria (tModLoader)",
+        val TMODLOADER get() = GameDefinition(
+            displayName = Strings.installer.gameTitles.tModLoader,
             launchTarget = "tModLoader.dll",
             iconPatterns = listOf("tModLoader", "Terraria"),
             isModLoader = true,
@@ -64,8 +65,8 @@ data class GameDefinition(
         )
 
         // Stardew Valley 游戏定义
-        val STARDEW_VALLEY = GameDefinition(
-            displayName = "Stardew Valley",
+        val STARDEW_VALLEY get() = GameDefinition(
+            displayName = Strings.installer.gameTitles.stardewValley,
             launchTarget = "Stardew Valley.exe",
             iconPatterns = listOf("Stardew Valley", "StardewValley"),
             isModLoader = false,
@@ -73,8 +74,8 @@ data class GameDefinition(
         )
 
         // SMAPI Mod Loader 定义
-        val SMAPI = GameDefinition(
-            displayName = "Stardew Valley (SMAPI)",
+        val SMAPI get() = GameDefinition(
+            displayName = Strings.installer.gameTitles.smapi,
             launchTarget = "StardewModdingAPI.dll",
             iconPatterns = listOf("Stardew Valley", "StardewValley", "SMAPI"),
             isModLoader = true,

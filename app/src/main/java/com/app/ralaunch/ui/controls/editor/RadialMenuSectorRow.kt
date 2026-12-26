@@ -11,10 +11,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.utils.controls.KeyMapper
 import com.app.ralaunch.models.ControlData
 
 /**
@@ -52,7 +52,7 @@ fun RadialMenuSectorRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                stringResource(R.string.control_editor_sector_label_number, index + 1),
+                Strings.editor.sectorLabelNumber(index + 1),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
@@ -64,7 +64,7 @@ fun RadialMenuSectorRow(
                     modifier = Modifier.height(18.dp)
                 ) {
                     Text(
-                        stringResource(R.string.control_editor_selected),
+                        Strings.editor.selected,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.padding(horizontal = 6.dp)
@@ -81,7 +81,7 @@ fun RadialMenuSectorRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stringResource(R.string.control_editor_label), style = MaterialTheme.typography.bodySmall)
+            Text(Strings.editor.label, style = MaterialTheme.typography.bodySmall)
             if (isEditingLabel) {
                 OutlinedTextField(
                     value = editLabel,
@@ -97,7 +97,7 @@ fun RadialMenuSectorRow(
                             },
                             modifier = Modifier.size(20.dp)
                         ) {
-                            Icon(Icons.Default.Check, contentDescription = stringResource(R.string.confirm), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Check, contentDescription = Strings.confirm, modifier = Modifier.size(16.dp))
                         }
                     }
                 )
@@ -108,7 +108,7 @@ fun RadialMenuSectorRow(
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        sector.label.ifEmpty { stringResource(R.string.editor_combo_keys_not_set) },
+                        sector.label.ifEmpty { Strings.editor.comboKeysNotSet },
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1
                     )
@@ -124,20 +124,14 @@ fun RadialMenuSectorRow(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(stringResource(R.string.editor_key_mapping), style = MaterialTheme.typography.bodySmall)
+            Text(Strings.editor.keyMapping, style = MaterialTheme.typography.bodySmall)
             OutlinedButton(
                 onClick = { showKeyDialog = true },
                 modifier = Modifier.height(36.dp),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
             ) {
                 Text(
-                    sector.keycode.name
-                        .removePrefix("KEYBOARD_")
-                        .removePrefix("MOUSE_")
-                        .removePrefix("XBOX_BUTTON_")
-                        .removePrefix("XBOX_TRIGGER_")
-                        .removePrefix("SPECIAL_")
-                        .let { if (it == "UNKNOWN") stringResource(R.string.editor_key_not_bound) else it },
+                    KeyMapper.getKeyName(sector.keycode),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1
                 )

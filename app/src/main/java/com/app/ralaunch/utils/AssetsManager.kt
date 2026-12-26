@@ -63,6 +63,7 @@ object AssetsManager {
         val name: String,
         val description: String,
         val fileName: String,
+        val runtimeType: RuntimeType,
         val needsExtraction: Boolean = true,
         val isInstalled: Boolean = false,
         val progress: Int = 0,
@@ -82,19 +83,6 @@ object AssetsManager {
         val isCancelled: Boolean = false
     )
 
-    // ====== Component Configuration ======
-
-    private val componentList = listOf(
-        ComponentConfig("dotnet", "Microsoft .NET Runtime", "dotnet.tar.xz", true)
-    )
-
-    private data class ComponentConfig(
-        val name: String,
-        val description: String,
-        val fileName: String,
-        val needsExtraction: Boolean
-    )
-
     // ====== State Flow ======
 
     private val _state = MutableStateFlow(InstallState())
@@ -104,16 +92,14 @@ object AssetsManager {
 
     // ====== Initialization ======
 
-    private fun getInitialComponents(): List<ComponentState> {
-        return componentList.map {
-            ComponentState(
-                name = it.name,
-                description = it.description,
-                fileName = it.fileName,
-                needsExtraction = it.needsExtraction
-            )
-        }
-    }
+    private fun getInitialComponents() = listOf(
+        ComponentState(
+            name = Strings.settings.game.dotnetRuntime,
+            description = Strings.initialization.componentDotnetDesc,
+            fileName = "dotnet.tar.xz",
+            runtimeType = RuntimeType.CORECLR
+        )
+    )
 
     // ====== Public Methods ======
 
@@ -228,7 +214,7 @@ object AssetsManager {
             components.forEachIndexed { index, component ->
                 // Check if cancelled
                 if (_state.value.isCancelled) {
-                    throw CancellationException("Installation cancelled by user")
+                    throw CancellationException(Strings.installer.cancelled)
                 }
 
                 if (!component.needsExtraction) {
@@ -243,16 +229,15 @@ object AssetsManager {
 
                 if (_state.value.isCancelled) {
                     deleteFileSafely(tempFile, context.cacheDir)
-                    throw CancellationException("Installation cancelled by user")
+                    throw CancellationException(Strings.installer.cancelled)
                 }
 
                 updateComponent(index, 30, false, Strings.initialization.extracting)
 
-                val runtimeType = RuntimeType.fromDirName(component.name)
-                    ?: error("Unsupported component: ${component.name}")
+                val runtimeType = component.runtimeType
 
                 val stagingRootDir = Path(context.cacheDir.absolutePath, "runtime-staging")
-                val stagingDir = stagingRootDir.resolve(component.name)
+                val stagingDir = stagingRootDir.resolve(runtimeType.dirName)
 
                 // Clean staging directory
                 if (stagingDir.exists()) {
@@ -269,7 +254,7 @@ object AssetsManager {
                     .callback { event ->
                         if (event is ArchiveExtractor.Event.Progress && event.progress < 1f) {
                             if (_state.value.isCancelled) {
-                                throw CancellationException("Installation cancelled by user")
+                                throw CancellationException(Strings.installer.cancelled)
                             }
                             val files = event.processedEntries
                             if (files % 10 == 0) {
@@ -285,7 +270,7 @@ object AssetsManager {
                 }
 
                 if (_state.value.isCancelled) {
-                    throw CancellationException("Installation cancelled by user")
+                    throw CancellationException(Strings.installer.cancelled)
                 }
 
                 // Detect version

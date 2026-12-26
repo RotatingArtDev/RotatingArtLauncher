@@ -20,6 +20,7 @@ import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
 import com.app.ralaunch.utils.controls.ControlSpecialActionHandler
+import com.app.ralaunch.utils.controls.KeyMapper
 import com.app.ralaunch.utils.controls.textures.TextureLoader
 import java.io.File
 import kotlin.math.atan2
@@ -432,10 +433,7 @@ class VirtualRadialMenu(
                 } else {
                     // 纯文本模式
                     val label = sector.label.ifEmpty {
-                        sector.keycode.name
-                            .removePrefix("KEYBOARD_")
-                            .removePrefix("MOUSE_")
-                            .removePrefix("XBOX_BUTTON_")
+                        KeyMapper.getKeyName(sector.keycode)
                     }
 
                     val fontSize = if (isHighlighted) dpToPx(13f) else dpToPx(11f)
@@ -503,8 +501,7 @@ class VirtualRadialMenu(
         
         if (displaySector >= 0) {
             val selectedLabel = data.sectors[displaySector].label.ifEmpty {
-                data.sectors[displaySector].keycode.name
-                    .removePrefix("KEYBOARD_").removePrefix("MOUSE_").removePrefix("XBOX_BUTTON_")
+                KeyMapper.getKeyName(data.sectors[displaySector].keycode)
             }
             mTextPaint.textSize = dpToPx(11f) * mExpandProgress
             mTextPaint.alpha = (255 * mExpandProgress).toInt()

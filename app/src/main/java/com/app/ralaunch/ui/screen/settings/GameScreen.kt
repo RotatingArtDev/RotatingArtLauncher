@@ -207,9 +207,7 @@ fun GameScreen() {
                             )
                         ) {
                             Text(
-                                text = if (targetFps.value == 0)
-                                    Strings.settings.game.fpsUnlimited
-                                else "${targetFps.value} fps",
+                                text = targetFps.displayName(),
                                 style = MaterialTheme.typography.labelMedium
                             )
                             Icon(
@@ -226,9 +224,7 @@ fun GameScreen() {
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = if (limit.value == 0)
-                                                Strings.settings.game.fpsUnlimited
-                                            else "${limit.value}",
+                                            text = limit.displayName(),
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                     },
@@ -333,7 +329,13 @@ fun GameScreen() {
     }
 }
 
-/** 画质预设的旧字符串系统显示名（旧设置界面专用） */
+private fun FpsLimit.displayName(): String = when (this) {
+    FpsLimit.UNLIMITED -> Strings.settings.game.fpsUnlimited
+    FpsLimit.FPS_30 -> Strings.settings.game.fps30
+    FpsLimit.FPS_45 -> Strings.settings.game.fps45
+    FpsLimit.FPS_60 -> Strings.settings.game.fps60
+}
+
 private fun QualityLevel.displayName(): String = when (this) {
     QualityLevel.HIGH -> Strings.settings.game.qualityHigh
     QualityLevel.MEDIUM -> Strings.settings.game.qualityMedium

@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils.runtime
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.RALApp
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.config.AppConstants
@@ -85,10 +86,10 @@ object RuntimeManager {
     }
 
     internal fun requireInstalled(path: Path, runtime: RuntimeSelection): InstalledRuntime {
-        check(runtime.type in supportedTypes) { "Unsupported runtime: ${runtime.type.displayName}" }
-        require(path.isRegularFile()) { "Executable not found: $path" }
+        check(runtime.type in supportedTypes) { Strings.runtime.unsupported(runtime.type.displayName) }
+        require(path.isRegularFile()) { Strings.runtime.executableMissing(path) }
         return checkNotNull(getSelectedRuntime(runtime.type, runtime.version)) {
-            "No installed ${runtime.type.displayName} runtime"
+            Strings.runtime.missingInstallation(runtime.type.displayName)
         }
     }
 
@@ -120,7 +121,7 @@ object RuntimeManager {
     }
 
     fun detectVersion(type: RuntimeType, root: Path): String? =
-        checkNotNull(backend(type)) { "Archive extraction not configured for $type" }.detectVersion(root)
+        checkNotNull(backend(type)) { Strings.runtime.extractionUnavailable(type.displayName) }.detectVersion(root)
 }
 
 internal fun compareVersions(left: String, right: String): Int {

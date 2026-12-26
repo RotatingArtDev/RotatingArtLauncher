@@ -20,11 +20,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.controls.editor.*
 import kotlin.math.roundToInt
 
@@ -293,7 +292,7 @@ private fun EditorMenu(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             MenuHeader(
-                title = stringResource(R.string.control_editor_menu_editor),
+                title = Strings.editor.menuEditor,
                 onClose = { state.isExpanded = false }
             )
             
@@ -302,28 +301,28 @@ private fun EditorMenu(
             // 使用 ControlEditorScreen 中定义的 MenuRowItem
             MenuRowItem(
                 icon = Icons.Default.AddCircle,
-                label = stringResource(R.string.control_editor_component_library),
+                label = Strings.editor.componentLibrary,
                 isActive = state.isPaletteVisible,
                 onClick = { state.togglePalette() }
             )
             
             MenuRowItem(
                 icon = if (state.isGhostMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                label = stringResource(R.string.control_editor_ghost_mode),
+                label = Strings.editor.ghostMode,
                 isActive = state.isGhostMode,
                 onClick = { state.toggleGhostMode() }
             )
 
             MenuRowItem(
                 icon = if (state.isGridVisible) Icons.Default.GridOn else Icons.Default.GridOff,
-                label = stringResource(R.string.control_editor_grid_display),
+                label = Strings.editor.gridDisplay,
                 isActive = state.isGridVisible,
                 onClick = { state.toggleGrid() }
             )
 
             MenuRowItem(
                 icon = Icons.Default.Settings,
-                label = stringResource(R.string.control_editor_settings),
+                label = Strings.editor.settings,
                 isActive = false,
                 onClick = { callbacks.onOpenSettings() }
             )
@@ -332,7 +331,7 @@ private fun EditorMenu(
 
             MenuRowItem(
                 icon = Icons.Default.Save,
-                label = stringResource(R.string.control_editor_save_layout),
+                label = Strings.editor.saveLayout,
                 isActive = false,
                 onClick = { callbacks.onSave() },
                 tint = MaterialTheme.colorScheme.primary
@@ -340,7 +339,7 @@ private fun EditorMenu(
 
             MenuRowItem(
                 icon = Icons.Default.ExitToApp,
-                label = stringResource(R.string.control_editor_exit_editor),
+                label = Strings.editor.exitEditor,
                 isActive = false,
                 onClick = { callbacks.onExit() },
                 tint = MaterialTheme.colorScheme.error
@@ -374,7 +373,7 @@ private fun InGameMenu(
         ) {
             // 可拖动的标题栏
             DraggableMenuHeader(
-                title = stringResource(R.string.control_editor_game_menu),
+                title = Strings.editor.gameMenu,
                 onClose = { state.isExpanded = false },
                 onDrag = { delta -> state.updateMenuPanelOffset(delta) }
             )
@@ -393,9 +392,9 @@ private fun InGameMenu(
                 MenuRowItem(
                     icon = if (state.isInEditMode) Icons.Default.Close else Icons.Default.Edit,
                     label = if (state.isInEditMode) {
-                        stringResource(R.string.control_editor_exit_edit_mode)
+                        Strings.editor.exitEditMode
                     } else {
-                        stringResource(R.string.control_editor_enter_edit_mode)
+                        Strings.editor.enterEditMode
                     },
                     isActive = state.isInEditMode,
                     onClick = { 
@@ -410,21 +409,21 @@ private fun InGameMenu(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         MenuRowItem(
                             icon = Icons.Default.AddCircle,
-                            label = stringResource(R.string.control_editor_component_library),
+                            label = Strings.editor.componentLibrary,
                             isActive = state.isPaletteVisible,
                             onClick = { state.togglePalette() }
                         )
                         
                         MenuRowItem(
                             icon = if (state.isGridVisible) Icons.Default.GridOn else Icons.Default.GridOff,
-                            label = stringResource(R.string.control_editor_grid_display),
+                            label = Strings.editor.gridDisplay,
                             isActive = state.isGridVisible,
                             onClick = { state.toggleGrid() }
                         )
 
                         MenuRowItem(
                             icon = Icons.Default.Save,
-                            label = stringResource(R.string.control_editor_save_layout),
+                            label = Strings.editor.saveLayout,
                             isActive = false,
                             onClick = { callbacks.onSave() },
                             tint = MaterialTheme.colorScheme.primary
@@ -441,9 +440,9 @@ private fun InGameMenu(
                         MenuRowItem(
                             icon = if (state.isControlsVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                             label = if (state.isControlsVisible) {
-                                stringResource(R.string.control_editor_hide_controls)
+                                Strings.editor.hideControls
                             } else {
-                                stringResource(R.string.control_editor_show_controls)
+                                Strings.editor.showControls
                             },
                             isActive = !state.isControlsVisible,
                             onClick = { 
@@ -457,18 +456,18 @@ private fun InGameMenu(
                             HorizontalDivider()
                             
                             val activePackName = state.availablePacks
-                                .find { it.first == state.activePackId }?.second ?: stringResource(R.string.control_editor_not_selected)
+                                .find { it.first == state.activePackId }?.second ?: Strings.editor.notSelected
                             
                             MenuRowItem(
                                 icon = Icons.Default.SwapHoriz,
-                                label = stringResource(R.string.control_editor_layout_switch),
+                                label = Strings.editor.layoutSwitch,
                                 isActive = false,
                                 onClick = { state.isLayoutPickerVisible = true }
                             )
                             
                             // 当前布局名称提示
                             Text(
-                                text = stringResource(R.string.control_editor_current_layout, activePackName),
+                                text = Strings.editor.currentLayout(activePackName),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(start = 44.dp)
@@ -480,7 +479,7 @@ private fun InGameMenu(
                         // FPS 显示开关
                         MenuSwitchItem(
                             icon = Icons.Default.Speed,
-                            label = stringResource(R.string.control_editor_fps_display),
+                            label = Strings.editor.fpsDisplay,
                             checked = state.isFpsDisplayEnabled,
                             onCheckedChange = { 
                                 state.isFpsDisplayEnabled = it
@@ -491,7 +490,7 @@ private fun InGameMenu(
                         // 触摸事件开关
                         MenuSwitchItem(
                             icon = Icons.Default.TouchApp,
-                            label = stringResource(R.string.control_editor_touch_controls),
+                            label = Strings.editor.touchControls,
                             checked = state.isTouchEventEnabled,
                             onCheckedChange = { 
                                 state.isTouchEventEnabled = it
@@ -504,7 +503,7 @@ private fun InGameMenu(
                         // 调试日志
                         MenuSwitchItem(
                             icon = Icons.Default.BugReport,
-                            label = stringResource(R.string.control_editor_debug_log),
+                            label = Strings.editor.debugLog,
                             checked = state.isDebugLogEnabled,
                             onCheckedChange = {
                                 state.isDebugLogEnabled = it
@@ -519,13 +518,13 @@ private fun InGameMenu(
                 // 隐藏悬浮球
                 MenuRowItem(
                     icon = Icons.Default.VisibilityOff,
-                    label = stringResource(R.string.control_editor_hide_floating_ball),
+                    label = Strings.editor.hideFloatingBall,
                     isActive = false,
                     onClick = { state.toggleFloatingBallVisibility() }
                 )
                 
                 Text(
-                    text = stringResource(R.string.control_editor_back_to_show),
+                    text = Strings.editor.backToShow,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 12.dp)
@@ -536,7 +535,7 @@ private fun InGameMenu(
                 // 退出游戏
                 MenuRowItem(
                     icon = Icons.Default.ExitToApp,
-                    label = stringResource(R.string.control_editor_exit_game),
+                    label = Strings.editor.exitGame,
                     isActive = false,
                     onClick = { callbacks.onExitGame() },
                     tint = MaterialTheme.colorScheme.error
@@ -565,7 +564,7 @@ private fun MenuHeader(
         IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
             Icon(
                 Icons.Default.Close,
-                contentDescription = stringResource(R.string.control_editor_collapse_menu),
+                contentDescription = Strings.editor.collapseMenu,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -600,7 +599,7 @@ private fun DraggableMenuHeader(
             // 拖动指示器
             Icon(
                 Icons.Default.DragIndicator, 
-                contentDescription = stringResource(R.string.control_editor_drag),
+                contentDescription = Strings.editor.drag,
                 modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -614,7 +613,7 @@ private fun DraggableMenuHeader(
         IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
             Icon(
                 Icons.Default.Close,
-                contentDescription = stringResource(R.string.control_editor_collapse_menu),
+                contentDescription = Strings.editor.collapseMenu,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -674,7 +673,7 @@ private fun LayoutPickerDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(stringResource(R.string.control_editor_layout_switch))
+            Text(Strings.editor.layoutSwitch)
         },
         text = {
             LazyColumn(
@@ -717,7 +716,7 @@ private fun LayoutPickerDialog(
                             if (isSelected) {
                                 Icon(
                                     imageVector = Icons.Default.Check,
-                                    contentDescription = stringResource(R.string.control_editor_selected),
+                                    contentDescription = Strings.editor.selected,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
@@ -729,7 +728,7 @@ private fun LayoutPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.close))
+                Text(Strings.close)
             }
         }
     )

@@ -19,11 +19,10 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.config.AppConfig
 import kotlin.math.roundToInt
@@ -84,7 +83,7 @@ fun PropertyPanel(
                     if (onDrag != null) {
                         Icon(
                             Icons.Default.DragIndicator,
-                            contentDescription = stringResource(R.string.control_editor_drag),
+                            contentDescription = Strings.editor.drag,
                             modifier = Modifier.size(20.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -94,7 +93,7 @@ fun PropertyPanel(
                             .weight(1f)
                             .clipToBounds()
                             .basicMarquee(),
-                        text = stringResource(R.string.editor_edit_control_properties),
+                        text = Strings.editor.editControlProperties,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -108,27 +107,27 @@ fun PropertyPanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close))
+                        Icon(Icons.Default.Close, contentDescription = Strings.close)
                     }
                 }
             }
 
             if (control != null) {
-                PropertySection(title = stringResource(R.string.editor_category_basic)) {
+                PropertySection(title = Strings.editor.categoryBasic) {
                     OutlinedTextField(
                         value = control.name,
                         onValueChange = { 
                             val updated = control.deepCopy().apply { name = it }
                             onUpdate(updated)
                         },
-                        label = { Text(stringResource(R.string.editor_control_name)) },
+                        label = { Text(Strings.editor.controlName) },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         shape = RoundedCornerShape(8.dp)
                     )
 
                     PropertySlider(
-                        label = stringResource(R.string.editor_opacity_title),
+                        label = Strings.editor.opacityTitle,
                         value = control.opacity,
                         onValueChange = { 
                             val updated = control.deepCopy().apply { opacity = it }
@@ -138,9 +137,9 @@ fun PropertyPanel(
                 }
 
                 // ===== 尺寸与位置 =====
-                PropertySection(title = stringResource(R.string.editor_category_position)) {
+                PropertySection(title = Strings.editor.categoryPosition) {
                     PropertySlider(
-                        label = stringResource(R.string.editor_position_x),
+                        label = Strings.editor.positionX,
                         value = control.x,
                         onValueChange = { 
                             val updated = control.deepCopy().apply { x = it }
@@ -148,7 +147,7 @@ fun PropertyPanel(
                         }
                     )
                     PropertySlider(
-                        label = stringResource(R.string.editor_position_y),
+                        label = Strings.editor.positionY,
                         value = control.y,
                         onValueChange = { 
                             val updated = control.deepCopy().apply { y = it }
@@ -160,7 +159,7 @@ fun PropertyPanel(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.editor_auto_size), style = MaterialTheme.typography.bodyMedium)
+                        Text(Strings.editor.autoSize, style = MaterialTheme.typography.bodyMedium)
                         Switch(
                             checked = control.isSizeRatioLocked,
                             onCheckedChange = {
@@ -173,7 +172,7 @@ fun PropertyPanel(
                     }
                     
                     PropertySlider(
-                        label = stringResource(R.string.editor_width),
+                        label = Strings.editor.width,
                         value = control.width,
                         valueRange = 0.02f..0.5f,
                         snapStep = 0.005f,
@@ -190,7 +189,7 @@ fun PropertyPanel(
                     )
                     
                     PropertySlider(
-                        label = stringResource(R.string.editor_height),
+                        label = Strings.editor.height,
                         value = control.height,
                         valueRange = 0.02f..0.5f,
                         snapStep = 0.005f,
@@ -206,7 +205,7 @@ fun PropertyPanel(
                         }
                     )
                     PropertySlider(
-                        label = stringResource(R.string.editor_rotation),
+                        label = Strings.editor.rotation,
                         value = control.rotation / 360f,
                         onValueChange = {
                             val updated = control.deepCopy().apply { rotation = it * 360f }
@@ -270,9 +269,9 @@ fun PropertyPanel(
                 }
 
                 // ===== 外观设置 =====
-                PropertySection(title = stringResource(R.string.editor_category_appearance)) {
+                PropertySection(title = Strings.editor.categoryAppearance) {
                     ColorPickerRow(
-                        label = stringResource(R.string.editor_bg_color),
+                        label = Strings.editor.bgColor,
                         color = Color(control.bgColor),
                         onColorSelected = { color ->
                             val updated = control.deepCopy().apply { bgColor = color.toArgb() }
@@ -281,7 +280,7 @@ fun PropertyPanel(
                     )
                     
                     ColorPickerRow(
-                        label = stringResource(R.string.editor_stroke_color),
+                        label = Strings.editor.strokeColor,
                         color = Color(control.strokeColor),
                         onColorSelected = { color ->
                             val updated = control.deepCopy().apply { strokeColor = color.toArgb() }
@@ -290,7 +289,7 @@ fun PropertyPanel(
                     )
                     
                     ColorPickerRow(
-                        label = stringResource(R.string.control_editor_text_color),
+                        label = Strings.editor.textColor,
                         color = Color(control.textColor),
                         onColorSelected = { color ->
                             val updated = control.deepCopy().apply { textColor = color.toArgb() }
@@ -299,7 +298,7 @@ fun PropertyPanel(
                     )
                     
                     PropertySlider(
-                        label = stringResource(R.string.editor_corner_radius),
+                        label = Strings.editor.cornerRadius,
                         value = control.cornerRadius / 50f,
                         onValueChange = {
                             val updated = control.deepCopy().apply { cornerRadius = it * 50f }
@@ -307,7 +306,7 @@ fun PropertyPanel(
                         }
                     )
                     PropertySlider(
-                        label = stringResource(R.string.control_editor_border_width),
+                        label = Strings.editor.borderWidth,
                         value = control.strokeWidth / 10f,
                         onValueChange = {
                             val updated = control.deepCopy().apply { strokeWidth = it * 10f }
@@ -315,7 +314,7 @@ fun PropertyPanel(
                         }
                     )
                     PropertySlider(
-                        label = stringResource(R.string.editor_border_opacity),
+                        label = Strings.editor.borderOpacity,
                         value = control.borderOpacity,
                         onValueChange = {
                             val updated = control.deepCopy().apply { borderOpacity = it }
@@ -323,7 +322,7 @@ fun PropertyPanel(
                         }
                     )
                     PropertySlider(
-                        label = stringResource(R.string.editor_text_opacity),
+                        label = Strings.editor.textOpacity,
                         value = control.textOpacity,
                         onValueChange = {
                             val updated = control.deepCopy().apply { textOpacity = it }
@@ -333,10 +332,10 @@ fun PropertyPanel(
                 }
 
                 // ===== 高级设置 =====
-                PropertySection(title = stringResource(R.string.control_editor_advanced)) {
+                PropertySection(title = Strings.editor.advanced) {
                     PropertySwitchRow(
-                        title = stringResource(R.string.editor_visible_in_game),
-                        description = stringResource(R.string.control_editor_visibility_hint),
+                        title = Strings.editor.visibleInGame,
+                        description = Strings.editor.visibilityHint,
                         checked = control.isVisible,
                         onCheckedChange = {
                             val updated = control.deepCopy().apply { isVisible = it }
@@ -344,8 +343,8 @@ fun PropertyPanel(
                         }
                     )
                     PropertySwitchRow(
-                        title = stringResource(R.string.editor_pass_through),
-                        description = stringResource(R.string.editor_pass_through_desc),
+                        title = Strings.editor.passThrough,
+                        description = Strings.editor.passThroughDesc,
                         checked = control.isPassThrough,
                         onCheckedChange = {
                             val updated = control.deepCopy().apply { isPassThrough = it }
@@ -471,7 +470,7 @@ fun MouseModeSettings() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(stringResource(R.string.editor_mouse_speed), style = MaterialTheme.typography.labelMedium)
+                Text(Strings.editor.mouseSpeed, style = MaterialTheme.typography.labelMedium)
                 Text("$mouseSpeed%", style = MaterialTheme.typography.labelSmall)
             }
             Slider(
@@ -488,9 +487,9 @@ fun MouseModeSettings() {
             )
         }
         
-        Text(stringResource(R.string.editor_mouse_range), style = MaterialTheme.typography.labelMedium)
+        Text(Strings.editor.mouseRange, style = MaterialTheme.typography.labelMedium)
         Text(
-            stringResource(R.string.control_editor_mouse_range_hint),
+            Strings.editor.mouseRangeHint,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -500,7 +499,7 @@ fun MouseModeSettings() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(stringResource(R.string.editor_mouse_range_left), style = MaterialTheme.typography.labelSmall)
+                Text(Strings.editor.mouseRangeLeft, style = MaterialTheme.typography.labelSmall)
                 Text("${(rangeLeft * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
             }
             Slider(
@@ -521,7 +520,7 @@ fun MouseModeSettings() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(stringResource(R.string.editor_mouse_range_top), style = MaterialTheme.typography.labelSmall)
+                Text(Strings.editor.mouseRangeTop, style = MaterialTheme.typography.labelSmall)
                 Text("${(rangeTop * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
             }
             Slider(
@@ -542,7 +541,7 @@ fun MouseModeSettings() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(stringResource(R.string.editor_mouse_range_right), style = MaterialTheme.typography.labelSmall)
+                Text(Strings.editor.mouseRangeRight, style = MaterialTheme.typography.labelSmall)
                 Text("${(rangeRight * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
             }
             Slider(
@@ -563,7 +562,7 @@ fun MouseModeSettings() {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(stringResource(R.string.editor_mouse_range_bottom), style = MaterialTheme.typography.labelSmall)
+                Text(Strings.editor.mouseRangeBottom, style = MaterialTheme.typography.labelSmall)
                 Text("${(rangeBottom * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
             }
             Slider(
@@ -595,7 +594,7 @@ fun MouseModeSettings() {
                         )
                     }
                 },
-                label = { Text(stringResource(R.string.control_editor_full_screen)) }
+                label = { Text(Strings.editor.fullScreen) }
             )
             SuggestionChip(
                 onClick = {
@@ -609,7 +608,7 @@ fun MouseModeSettings() {
                         )
                     }
                 },
-                label = { Text(stringResource(R.string.control_editor_half_screen)) }
+                label = { Text(Strings.editor.halfScreen) }
             )
         }
     }

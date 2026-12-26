@@ -48,7 +48,7 @@ class SmapiInstallPlugin : BaseInstallPlugin() {
     override val pluginId = "smapi"
     override val displayName: String
         get() = Strings.installer.smapi.name
-    override val supportedGames = listOf(GameDefinition.STARDEW_VALLEY, GameDefinition.SMAPI)
+    override val supportedGames get() = listOf(GameDefinition.STARDEW_VALLEY, GameDefinition.SMAPI)
 
     override fun detectGame(gameFile: GameFile): GameDetectResult? {
         // GOG 安装器：game_data.zip 内 gameinfo 首行为游戏名

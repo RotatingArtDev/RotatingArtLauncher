@@ -195,7 +195,7 @@ class ArchiveExtractor private constructor(private val options: Options) {
     ) {
         val archiverName = ArchiveStreamFactory.detect(input)
         if (archiverName == ArchiveStreamFactory.SEVEN_Z) {
-            require(supportsSevenZ) { "7z archives wrapped in a compressor are not supported" }
+            require(supportsSevenZ) { Strings.extractor.sevenZip.nestedUnsupported }
             extractSevenZip(root, source, state)
             return
         }
@@ -301,7 +301,7 @@ class ArchiveExtractor private constructor(private val options: Options) {
 
         val target = (root / relativePath).normalize()
         require(target.startsWith(root)) {
-            "Archive entry escapes destination directory: $target"
+            Strings.extractor.entryOutsideDestination(target)
         }
         return target
     }
@@ -312,7 +312,7 @@ class ArchiveExtractor private constructor(private val options: Options) {
     private fun extractSymlink(root: Path, target: Path, linkTarget: String) {
         val resolvedTarget = requireNotNull(target.parent).resolve(linkTarget).normalize()
         require(resolvedTarget.startsWith(root)) {
-            "Archive symlink escapes destination directory: $resolvedTarget"
+            Strings.extractor.linkOutsideDestination(resolvedTarget)
         }
         target.parent?.createDirectories()
         target.deleteIfExists()

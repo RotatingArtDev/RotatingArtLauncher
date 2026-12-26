@@ -151,7 +151,7 @@ object AnnouncementUtils {
                 Timber.v("HTTP response code: $responseCode")
 
                 if (responseCode != HttpURLConnection.HTTP_OK) {
-                    val errorMsg = "HTTP error: $responseCode for URL: $urlString"
+                    val errorMsg = StringsResource.Strings.announcement.httpError(responseCode, urlString)
                     Timber.e(errorMsg)
                     throw Exception(errorMsg)
                 }
@@ -212,7 +212,7 @@ object AnnouncementUtils {
 
         } catch (e: Exception) {
             Timber.e(e, "Failed to parse announcement JSON response")
-            throw Exception("Failed to parse announcement data: ${e.message}")
+            throw Exception(StringsResource.Strings.announcement.parseFailed(e.message ?: StringsResource.Strings.unknownError), e)
         }
     }
 

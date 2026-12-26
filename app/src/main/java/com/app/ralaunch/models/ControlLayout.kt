@@ -1,5 +1,6 @@
 package com.app.ralaunch.models
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
 import kotlinx.serialization.json.Json
@@ -19,7 +20,7 @@ import kotlin.io.path.writeText
 @Serializable
 data class ControlLayout(
     /** 布局名称 */
-    var name: String = "Custom Layout",
+    var name: String = Strings.controlPack.customLayout,
     
     /** 布局版本（用于兼容性检查） */
     var version: Int = 3,

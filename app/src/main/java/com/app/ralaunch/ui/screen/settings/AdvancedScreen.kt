@@ -50,7 +50,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.MainActivity
-import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.SectionTitle
 
@@ -90,6 +89,16 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *******************************************************************************/
 
+
+private fun AppLogger.LogLevel.displayName(): String = when (this) {
+    AppLogger.LogLevel.VERBOSE -> Strings.settings.advanced.logVerbose
+    AppLogger.LogLevel.DEBUG -> Strings.settings.advanced.debug
+    AppLogger.LogLevel.INFO -> Strings.settings.advanced.logInfo
+    AppLogger.LogLevel.WARN -> Strings.settings.advanced.logWarn
+    AppLogger.LogLevel.ERROR -> Strings.settings.advanced.logError
+    AppLogger.LogLevel.ASSERT -> Strings.settings.advanced.logAssert
+    AppLogger.LogLevel.NONE -> Strings.settings.advanced.logNone
+}
 
 @Composable
 fun AdvancedScreen() {
@@ -176,7 +185,6 @@ fun AdvancedScreen() {
                     description = Strings.settings.advanced.logLevelDesc,
                     trailingContent = {
                         var expanded by remember { mutableStateOf(false) }
-                        val levels = AppLogger.LogLevel.entries.map { it.name }
 
                         Box {
                             OutlinedButton(
@@ -187,7 +195,7 @@ fun AdvancedScreen() {
                                 )
                             ) {
                                 Text(
-                                    text = AppLogger.LogLevel.fromName(logLevel).name,
+                                    text = AppLogger.LogLevel.fromName(logLevel).displayName(),
                                     style = MaterialTheme.typography.labelMedium
                                 )
                                 Icon(
@@ -200,16 +208,15 @@ fun AdvancedScreen() {
                                 expanded = expanded,
                                 onDismissRequest = { expanded = false }
                             ) {
-                                levels.forEachIndexed { index, theme ->
+                                AppLogger.LogLevel.entries.forEach { level ->
                                     DropdownMenuItem(
                                         text = {
                                             Text(
-                                                text = theme,
+                                                text = level.displayName(),
                                                 style = MaterialTheme.typography.bodyMedium
                                             )
                                         },
                                         onClick = {
-                                            val level = AppLogger.LogLevel.entries[index]
                                             AppConfig.s.logLevel = level.name
                                             AppLogger.updateLoggingConfig()
                                             expanded = false

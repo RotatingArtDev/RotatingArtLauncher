@@ -24,14 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.controls.editor.ControlEditorActivity
 import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.ui.component.AnchoredActionItem
@@ -56,7 +55,7 @@ fun ControlsScreen(
     onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val state = remember { ControlLayoutState(context.applicationContext) }
+    val state = remember { ControlLayoutState() }
     val uiState by state.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var exportingPackId by remember { mutableStateOf<String?>(null) }
@@ -106,7 +105,7 @@ fun ControlsScreen(
                         ControlEditorActivity.start(context, newPack.id)
                     }
                     .onFailure { error ->
-                        Toast.makeText(context, error.message ?: "", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, error.message ?: Strings.operationFailed, Toast.LENGTH_SHORT).show()
                     }
             }
         },
@@ -115,7 +114,7 @@ fun ControlsScreen(
         onSetDefault = {
             scope.launch {
                 state.setDefaultLayout(it)
-                Toast.makeText(context, context.getString(R.string.control_set_as_default), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, Strings.layouts.setAsDefault, Toast.LENGTH_SHORT).show()
             }
         },
         onToggleQuickSwitch = { packId, enabled ->
@@ -128,7 +127,7 @@ fun ControlsScreen(
             scope.launch {
                 state.renameLayout(pack, name)
                     .onFailure { error ->
-                        Toast.makeText(context, error.message ?: "", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, error.message ?: Strings.operationFailed, Toast.LENGTH_SHORT).show()
                     }
             }
         },
@@ -137,7 +136,7 @@ fun ControlsScreen(
         onDeleteConfirm = {
             scope.launch {
                 if (state.deleteLayout(it)) {
-                    Toast.makeText(context, context.getString(R.string.control_layout_deleted), Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, Strings.layouts.deleted, Toast.LENGTH_SHORT).show()
                 }
             }
         },
@@ -268,18 +267,18 @@ private fun ControlLayoutScreen(
     showDeleteDialog?.let { pack ->
         AlertDialog(
             onDismissRequest = onDeleteDismiss,
-            title = { Text(stringResource(R.string.control_delete_layout)) },
-            text = { Text(stringResource(R.string.control_layout_delete_irreversible_confirm, pack.name)) },
+            title = { Text(Strings.layouts.deleteLayout) },
+            text = { Text(Strings.layouts.deleteIrreversibleConfirm(pack.name)) },
             confirmButton = {
                 TextButton(
                     onClick = { onDeleteConfirm(pack) },
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.error
                     )
-                ) { Text(stringResource(R.string.delete)) }
+                ) { Text(Strings.delete) }
             },
             dismissButton = {
-                TextButton(onClick = onDeleteDismiss) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = onDeleteDismiss) { Text(Strings.cancel) }
             }
         )
     }
@@ -317,14 +316,14 @@ private fun LayoutListPanel(
         AnchoredActionItem(
             key = "import",
             icon = Icons.Default.FileOpen,
-            contentDescription = stringResource(R.string.import_layout),
+            contentDescription = Strings.layouts.importLayout,
             containerColor = MaterialTheme.colorScheme.tertiaryContainer,
             onClick = onImportClick
         ),
         AnchoredActionItem(
             key = "create",
             icon = Icons.Default.Add,
-            contentDescription = stringResource(R.string.control_new_layout_button),
+            contentDescription = Strings.layouts.newLayoutButton,
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             onClick = onCreateClick
         )
@@ -354,7 +353,7 @@ private fun LayoutListPanel(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    stringResource(R.string.control_layout_empty_title),
+                    Strings.layouts.emptyTitle,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -362,13 +361,13 @@ private fun LayoutListPanel(
                 FilledTonalButton(onClick = onCreateClick) {
                     Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.control_new_layout_button))
+                    Text(Strings.layouts.newLayoutButton)
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 OutlinedButton(onClick = onImportClick) {
                     Icon(Icons.Default.FileOpen, null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.import_layout))
+                    Text(Strings.layouts.importLayout)
                 }
             }
         } else {
@@ -424,8 +423,8 @@ private fun LayoutListPanel(
                 mainButtonSize = mainFabSize,
                 mainIconCollapsed = Icons.Default.Menu,
                 mainIconExpanded = Icons.Default.Close,
-                mainContentDescriptionCollapsed = stringResource(R.string.control_layout_show_quick_actions),
-                mainContentDescriptionExpanded = stringResource(R.string.control_layout_hide_quick_actions),
+                mainContentDescriptionCollapsed = Strings.layouts.showQuickActions,
+                mainContentDescriptionExpanded = Strings.layouts.hideQuickActions,
                 mainContainerColorCollapsed = MaterialTheme.colorScheme.primaryContainer,
                 mainContainerColorExpanded = MaterialTheme.colorScheme.primary,
                 mainContentColorCollapsed = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -513,7 +512,7 @@ private fun LayoutListItem(
                             color = MaterialTheme.colorScheme.primary
                         ) {
                             Text(
-                                text = stringResource(R.string.layout_default_tag),
+                                text = Strings.layouts.defaultTag,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
@@ -527,7 +526,7 @@ private fun LayoutListItem(
                             color = MaterialTheme.colorScheme.tertiary
                         ) {
                             Text(
-                                text = stringResource(R.string.control_layout_quick_switch_tag),
+                                text = Strings.layouts.quickSwitchTag,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onTertiary,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
@@ -536,7 +535,7 @@ private fun LayoutListItem(
                     }
                 }
                 Text(
-                    text = pack.author.ifBlank { stringResource(R.string.control_layout_custom_author) },
+                    text = pack.author.ifBlank { Strings.controlPack.customLayout },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -545,37 +544,37 @@ private fun LayoutListItem(
             // 更多菜单
             Box {
                 IconButton(onClick = onShowMoreMenu, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.MoreVert, stringResource(R.string.control_layout_more_actions), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.MoreVert, Strings.layouts.moreActions, modifier = Modifier.size(18.dp))
                 }
                 DropdownMenu(
                     expanded = showMoreMenu,
                     onDismissRequest = onDismissMoreMenu
                 ) {
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.control_layout_edit)) },
+                        text = { Text(Strings.layouts.edit) },
                         onClick = { onDoubleClick(); onDismissMoreMenu() },
                         leadingIcon = { Icon(Icons.Default.Edit, null) }
                     )
                     if (!isDefault) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_set_default)) },
+                            text = { Text(Strings.layouts.setDefault) },
                             onClick = { onSetDefault(); onDismissMoreMenu() },
                             leadingIcon = { Icon(Icons.Default.Check, null) }
                         )
                     }
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.control_rename_layout)) },
+                        text = { Text(Strings.layouts.renameLayout) },
                         onClick = onRenameClick,
                         leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, null) }
                     )
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.export)) },
+                        text = { Text(Strings.export) },
                         onClick = onExportClick,
                         leadingIcon = { Icon(Icons.Default.FileUpload, null) }
                     )
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) },
+                        text = { Text(Strings.delete, color = MaterialTheme.colorScheme.error) },
                         onClick = onDeleteClick,
                         leadingIcon = {
                             Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
@@ -665,7 +664,7 @@ private fun LayoutDetailPanel(
                                         Spacer(modifier = Modifier.width(8.dp))
                                         AssistChip(
                                             onClick = {},
-                                            label = { Text(stringResource(R.string.layout_default_tag)) },
+                                            label = { Text(Strings.layouts.defaultTag) },
                                             leadingIcon = {
                                                 Icon(
                                                     Icons.Default.Star,
@@ -678,7 +677,7 @@ private fun LayoutDetailPanel(
                                 }
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = currentLayout.author.ifBlank { stringResource(R.string.control_layout_custom_author) },
+                                    text = currentLayout.author.ifBlank { Strings.controlPack.customLayout },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -713,12 +712,12 @@ private fun LayoutDetailPanel(
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = stringResource(R.string.control_layout_quick_switch_title),
+                                        text = Strings.layouts.quickSwitchTitle,
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.Medium
                                     )
                                     Text(
-                                        text = stringResource(R.string.control_layout_quick_switch_subtitle),
+                                        text = Strings.layouts.quickSwitchSubtitle,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -744,7 +743,7 @@ private fun LayoutDetailPanel(
                             add(
                                 LayoutActionSpec(
                                     icon = Icons.Default.Visibility,
-                                    label = stringResource(R.string.control_layout_preview),
+                                    label = Strings.layouts.preview,
                                     onClick = onPreviewClick,
                                     emphasized = false
                                 )
@@ -753,7 +752,7 @@ private fun LayoutDetailPanel(
                                 add(
                                     LayoutActionSpec(
                                         icon = Icons.Default.Star,
-                                        label = stringResource(R.string.action_set_default),
+                                        label = Strings.layouts.setDefault,
                                         onClick = onSetDefault,
                                         emphasized = false
                                     )
@@ -762,7 +761,7 @@ private fun LayoutDetailPanel(
                             add(
                                 LayoutActionSpec(
                                     icon = Icons.Default.Edit,
-                                    label = stringResource(R.string.control_layout_edit),
+                                    label = Strings.layouts.edit,
                                     onClick = onEditClick,
                                     emphasized = true
                                 )
@@ -830,7 +829,7 @@ private fun LayoutDetailPanel(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = stringResource(R.string.control_layout_select_one),
+                            text = Strings.layouts.selectOne,
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
                         )

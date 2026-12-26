@@ -5,6 +5,7 @@ import com.app.ralaunch.jsonconfig.ControlPackManagerStateFlowJsonConfigGenerate
 import com.app.ralaunch.models.ControlLayout
 import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.models.ControlPackManagerState
+import com.app.ralaunch.strings.StringsResource.Strings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -134,7 +135,7 @@ object ControlPackManager {
     suspend fun select(id: String?) = withContext(Dispatchers.IO) {
         mutex.withLock {
             if (id != null) {
-                require(packState.value.any { it.id == id }) { "Unknown control pack: $id" }
+                require(packState.value.any { it.id == id }) { Strings.controlPack.notFound(id) }
             }
             persistStateLocked { it.copy(selectedPackId = id) }
         }
@@ -145,7 +146,7 @@ object ControlPackManager {
     suspend fun setQuickSwitch(id: String, enabled: Boolean) = withContext(Dispatchers.IO) {
         mutex.withLock {
             if (enabled) {
-                require(packState.value.any { it.id == id }) { "Unknown control pack: $id" }
+                require(packState.value.any { it.id == id }) { Strings.controlPack.notFound(id) }
                 persistStateLocked { state ->
                     if (id in state.quickSwitchPackIds) state
                     else state.copy(quickSwitchPackIds = state.quickSwitchPackIds + id)
@@ -188,7 +189,7 @@ object ControlPackManager {
     /** 保存布局到指定包，并同步 manifest 的名称与更新时间。 */
     suspend fun save(id: String, layout: ControlLayout) = withContext(Dispatchers.IO) {
         mutex.withLock {
-            val current = requireNotNull(get(id)) { "Unknown control pack: $id" }
+            val current = requireNotNull(get(id)) { Strings.controlPack.notFound(id) }
             val dir = directory(id)
             layout.saveTo(dir.resolve(ControlPackInfo.LAYOUT_FILE_NAME))
             val updated = current.copy(name = layout.name, updatedAt = System.currentTimeMillis())
@@ -201,7 +202,7 @@ object ControlPackManager {
     suspend fun rename(id: String, newName: String) = withContext(Dispatchers.IO) {
         mutex.withLock {
             require(newName.isNotBlank()) { "Control pack name must not be blank" }
-            val current = requireNotNull(get(id)) { "Unknown control pack: $id" }
+            val current = requireNotNull(get(id)) { Strings.controlPack.notFound(id) }
             val dir = directory(id)
             layout(id)?.let { existing ->
                 existing.name = newName
@@ -250,7 +251,7 @@ object ControlPackManager {
     fun directory(id: String): Path {
         val dir = storagePath(id).toRealPath()
         require(dir.parent == packsDirectory && dir.isDirectory()) {
-            "Control pack directory escapes managed storage: $id"
+            Strings.controlPack.invalidDirectory(id)
         }
         return dir
     }
@@ -259,7 +260,7 @@ object ControlPackManager {
     fun storagePath(id: String): Path {
         val relative = Path(id)
         require(id.isNotBlank() && !relative.isAbsolute && relative.nameCount == 1 &&
-            id != "." && id != "..") { "Invalid control pack ID: $id" }
+            id != "." && id != "..") { Strings.controlPack.invalidId(id) }
         return packsDirectory.resolve(relative)
     }
 
@@ -311,12 +312,12 @@ object ControlPackManager {
                             Timber.i("Found manifest in subdirectory: %s", prefixToRemove)
                         }
                     }
-                    requireNotNull(manifestEntry) { "Invalid pack: missing manifest.json" }
+                    requireNotNull(manifestEntry) { Strings.controlPack.missingManifest }
 
                     val manifestContent = zip.getInputStream(manifestEntry).bufferedReader().readText()
                     val info = requireNotNull(
                         ControlPackInfo.fromJson(manifestContent)
-                    ) { "Invalid manifest.json" }
+                    ) { Strings.controlPack.invalidManifest }
 
                     // storagePath 校验 id 为单段相对名，防目录穿越
                     val packDir = storagePath(info.id)
@@ -332,7 +333,7 @@ object ControlPackManager {
 
                         val targetFile = packDir.resolve(entryName).normalize()
                         require(targetFile.startsWith(packDir)) {
-                            "Zip entry escapes pack directory: ${entry.name}"
+                            Strings.controlPack.unsafeEntry(entry.name)
                         }
                         if (entry.isDirectory) {
                             targetFile.createDirectories()
@@ -360,7 +361,7 @@ object ControlPackManager {
     suspend fun export(id: String, target: Path): Result<Path> = withContext(Dispatchers.IO) {
         mutex.withLock {
             runCatching {
-                require(packState.value.any { it.id == id }) { "Pack not found: $id" }
+                require(packState.value.any { it.id == id }) { Strings.controlPack.notFound(id) }
                 val packDir = directory(id)
                 ZipArchiveOutputStream(Files.newOutputStream(target)).use { zip ->
                     Files.walk(packDir).use { stream ->
@@ -414,6 +415,6 @@ object ControlPackManager {
     /** 在 mutex 内调用；状态文件写入成功后才返回，异常传给变更操作的调用方。 */
     private fun persistStateLocked(transform: (ControlPackManagerState) -> ControlPackManagerState) {
         stateConfig.update { transform(it) }
-        check(stateConfig.save()) { "Failed to save pack manager state" }
+        check(stateConfig.save()) { Strings.controlPack.saveStateFailed }
     }
 }

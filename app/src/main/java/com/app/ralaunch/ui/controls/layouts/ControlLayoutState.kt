@@ -1,7 +1,6 @@
 package com.app.ralaunch.ui.controls.layouts
 
-import android.content.Context
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.utils.controls.ControlPackManager
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,9 +37,7 @@ data class ControlLayoutUiState(
         get() = layouts.find { it.id == previewPackId }
 }
 
-class ControlLayoutState(
-    private val appContext: Context
-) {
+class ControlLayoutState {
     private val _uiState = MutableStateFlow(ControlLayoutUiState())
     val uiState: StateFlow<ControlLayoutUiState> = _uiState.asStateFlow()
 
@@ -117,11 +114,11 @@ class ControlLayoutState(
     /** 校验由调用方完成后在协程中执行；成功后自动选中首个布局。 */
     suspend fun createNewLayout(name: String): Result<ControlPackInfo> {
         if (name.isBlank()) {
-            return Result.failure(IllegalArgumentException(appContext.getString(R.string.layout_name_hint)))
+            return Result.failure(IllegalArgumentException(Strings.layouts.nameHint))
         }
 
         if (ControlPackManager.currentPacks.any { it.name.equals(name, ignoreCase = true) }) {
-            return Result.failure(IllegalArgumentException(appContext.getString(R.string.control_layout_name_exists)))
+            return Result.failure(IllegalArgumentException(Strings.layouts.nameExists))
         }
 
         return runCatching {
@@ -147,11 +144,11 @@ class ControlLayoutState(
 
     suspend fun renameLayout(pack: ControlPackInfo, newName: String): Result<Unit> {
         if (newName.isBlank()) {
-            return Result.failure(IllegalArgumentException(appContext.getString(R.string.layout_name_hint)))
+            return Result.failure(IllegalArgumentException(Strings.layouts.nameHint))
         }
 
         if (ControlPackManager.currentPacks.any { it.id != pack.id && it.name.equals(newName, ignoreCase = true) }) {
-            return Result.failure(IllegalArgumentException(appContext.getString(R.string.control_layout_name_exists)))
+            return Result.failure(IllegalArgumentException(Strings.layouts.nameExists))
         }
 
         return runCatching { ControlPackManager.rename(pack.id, newName) }

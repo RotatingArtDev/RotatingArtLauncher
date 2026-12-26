@@ -1,10 +1,9 @@
 package com.app.ralaunch.ui.controls.editor
 
-import android.content.Context
 import androidx.compose.ui.geometry.Offset
 
 import kotlinx.coroutines.CoroutineScope
-import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.models.ControlLayout
 import com.app.ralaunch.utils.controls.ControlPackManager
@@ -19,12 +18,11 @@ import java.util.UUID
  * 管理编辑器状态、选中控件以及数据持久化
  */
 class ControlEditorState(
-    private val appContext: Context,
     private val scope: CoroutineScope
 ) {
 
-    private fun nextControlName(baseLabelResId: Int, count: Int): String {
-        return "${appContext.getString(baseLabelResId)} $count"
+    private fun nextControlName(baseLabel: String, count: Int): String {
+        return "$baseLabel $count"
     }
 
     // 菜单偏移位置 (自由拖拽)
@@ -219,50 +217,50 @@ class ControlEditorState(
         
         val newControl = when (type) {
             "button" -> ControlData.Button().apply {
-                name = nextControlName(R.string.editor_default_button_name, controls.size + 1)
+                name = nextControlName(Strings.editor.defaultButtonName, controls.size + 1)
                 x = 0.5f
                 y = 0.5f
                 width = 0.1f
                 height = 0.1f
             }
             "joystick" -> ControlData.Joystick().apply {
-                name = nextControlName(R.string.editor_control_type_joystick, controls.size + 1)
+                name = nextControlName(Strings.editor.controlTypeJoystick, controls.size + 1)
                 x = 0.2f
                 y = 0.7f
                 width = 0.25f
                 height = 0.25f
             }
             "touchpad" -> ControlData.TouchPad().apply {
-                name = nextControlName(R.string.editor_default_touchpad_name, controls.size + 1)
+                name = nextControlName(Strings.editor.defaultTouchpadName, controls.size + 1)
                 x = 0.7f
                 y = 0.7f
                 width = 0.3f
                 height = 0.3f
             }
             "mousewheel" -> ControlData.MouseWheel().apply {
-                name = nextControlName(R.string.editor_default_mousewheel_name, controls.size + 1)
+                name = nextControlName(Strings.editor.defaultMousewheelName, controls.size + 1)
                 x = 0.9f
                 y = 0.5f
                 width = 0.08f
                 height = 0.15f
             }
             "text" -> ControlData.Text().apply {
-                name = nextControlName(R.string.editor_default_text_name, controls.size + 1)
-                displayText = appContext.getString(R.string.editor_default_text_name)
+                name = nextControlName(Strings.editor.defaultTextName, controls.size + 1)
+                displayText = Strings.editor.defaultTextName
                 x = 0.5f
                 y = 0.3f
                 width = 0.15f
                 height = 0.05f
             }
             "radialmenu" -> ControlData.RadialMenu().apply {
-                name = nextControlName(R.string.control_editor_radial_menu_label, controls.size + 1)
+                name = nextControlName(Strings.editor.radialMenuLabel, controls.size + 1)
                 x = 0.5f
                 y = 0.5f
                 width = 0.12f
                 height = 0.12f
             }
             "dpad" -> ControlData.DPad().apply {
-                name = nextControlName(R.string.control_editor_dpad_label, controls.size + 1)
+                name = nextControlName(Strings.editor.dpadLabel, controls.size + 1)
                 x = 0.15f
                 y = 0.65f
                 width = 0.25f
@@ -303,7 +301,7 @@ class ControlEditorState(
         // 深拷贝控件并生成新的 ID 和名称
         val duplicated = selected.deepCopy().apply {
             id = UUID.randomUUID().toString()
-            name = "${selected.name}_${appContext.getString(R.string.editor_copy_suffix)}"
+            name = "${selected.name}_${Strings.editor.copySuffix}"
             // 稍微偏移位置，避免完全重叠
             x = (x + 0.05f).coerceAtMost(0.95f)
             y = (y + 0.05f).coerceAtMost(0.95f)

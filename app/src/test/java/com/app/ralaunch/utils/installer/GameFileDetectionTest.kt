@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils.installer
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import android.app.Application
 import com.app.ralaunch.utils.extractor.SafUriSources
 import com.app.ralaunch.utils.GameManager
@@ -54,7 +55,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectGame(GameFile.of(sh))!!
 
-        assertEquals("Terraria", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.terraria, result.definition.displayName)
         assertEquals("v1.4.5.6", result.version)
     }
 
@@ -68,7 +69,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectGame(GameFile.of(sh))!!
 
-        assertEquals("Stardew Valley", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.stardewValley, result.definition.displayName)
         assertEquals("v1.6.15", result.version)
     }
 
@@ -84,7 +85,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectGame(GameFile.of(context, uri))!!
 
-        assertEquals("Terraria", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.terraria, result.definition.displayName)
         assertEquals("v1.4.5.6", result.version)
     }
 
@@ -95,7 +96,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectGame(GameFile.of(sample))!!
 
-        assertEquals("Terraria", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.terraria, result.definition.displayName)
         assertEquals("v1.4.5.6", result.version)
     }
 
@@ -118,7 +119,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectGame(GameFile.of(zip))!!
 
-        assertEquals("Terraria", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.terraria, result.definition.displayName)
     }
 
     @Test
@@ -127,7 +128,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectGame(GameFile.of(zip))!!
 
-        assertEquals("Stardew Valley", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.stardewValley, result.definition.displayName)
     }
 
     @Test
@@ -136,7 +137,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectGame(GameFile.of(zip))!!
 
-        assertEquals("Celeste", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.celeste, result.definition.displayName)
     }
 
     @Test
@@ -147,7 +148,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectGame(GameFile.of(zip))!!
 
-        assertEquals("Celeste", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.celeste, result.definition.displayName)
     }
 
     @Test
@@ -157,7 +158,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectModLoader(GameFile.of(zip))!!
 
-        assertEquals("Terraria (tModLoader)", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.tModLoader, result.definition.displayName)
     }
 
     @Test
@@ -167,7 +168,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectModLoader(GameFile.of(zip))!!
 
-        assertEquals("Celeste (Everest)", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.everest, result.definition.displayName)
     }
 
     @Test
@@ -177,7 +178,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectModLoader(GameFile.of(zip))!!
 
-        assertEquals("Stardew Valley (SMAPI)", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.smapi, result.definition.displayName)
         assertEquals("4.5.2", result.version)
     }
 
@@ -203,7 +204,7 @@ class GameFileDetectionTest {
 
         val result = GameInstaller.detectModLoader(GameFile.of(zip))!!
 
-        assertEquals("Stardew Valley (SMAPI)", result.definition.displayName)
+        assertEquals(Strings.installer.gameTitles.smapi, result.definition.displayName)
     }
 
     @Test

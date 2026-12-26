@@ -23,12 +23,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 
 @Composable
 fun FloatingBall(
@@ -67,7 +67,7 @@ fun FloatingBall(
     ) {
         Icon(
             painter = painterResource(id = R.drawable.ic_ral),
-            contentDescription = stringResource(R.string.control_editor_menu),
+            contentDescription = Strings.editor.menu,
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier.size(20.dp)
         )
@@ -117,7 +117,7 @@ fun ActionWindowMenu(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.control_editor_quick_menu),
+                    text = Strings.editor.quickMenu,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -125,7 +125,7 @@ fun ActionWindowMenu(
                 IconButton(onClick = onCloseMenu, modifier = Modifier.size(24.dp)) {
                     Icon(
                         Icons.Default.Close,
-                        contentDescription = stringResource(R.string.control_editor_collapse_menu),
+                        contentDescription = Strings.editor.collapseMenu,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -143,28 +143,28 @@ fun ActionWindowMenu(
             ) {
                 MenuRowItem(
                     icon = Icons.Default.AddCircle,
-                    label = stringResource(R.string.control_editor_component_library),
+                    label = Strings.editor.componentLibrary,
                     isActive = isPaletteVisible,
                     onClick = onTogglePalette
                 )
                 
                 MenuRowItem(
                     icon = if (isGhostMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    label = stringResource(R.string.control_editor_ghost_mode),
+                    label = Strings.editor.ghostMode,
                     isActive = isGhostMode,
                     onClick = onToggleGhostMode
                 )
 
                 MenuRowItem(
                     icon = if (isGridVisible) Icons.Default.GridOn else Icons.Default.GridOff,
-                    label = stringResource(R.string.control_editor_grid_display),
+                    label = Strings.editor.gridDisplay,
                     isActive = isGridVisible,
                     onClick = onToggleGrid
                 )
 
                 MenuRowItem(
                     icon = Icons.Default.Settings,
-                    label = stringResource(R.string.control_editor_settings),
+                    label = Strings.editor.settings,
                     isActive = false,
                     onClick = onOpenSettings
                 )
@@ -173,7 +173,7 @@ fun ActionWindowMenu(
 
                 MenuRowItem(
                     icon = Icons.Default.Save,
-                    label = stringResource(R.string.control_editor_save_layout),
+                    label = Strings.editor.saveLayout,
                     isActive = false,
                     onClick = onSave,
                     tint = MaterialTheme.colorScheme.primary
@@ -181,7 +181,7 @@ fun ActionWindowMenu(
 
                 MenuRowItem(
                     icon = Icons.Default.ExitToApp,
-                    label = stringResource(R.string.control_editor_exit_editor),
+                    label = Strings.editor.exitEditor,
                     isActive = false,
                     onClick = onExit,
                     tint = MaterialTheme.colorScheme.error
@@ -241,13 +241,13 @@ fun ComponentPalette(
     onClose: () -> Unit
 ) {
     val paletteItems = listOf(
-        Triple(Icons.Default.RadioButtonChecked, stringResource(R.string.control_editor_button_label), "button"),
-        Triple(Icons.Default.Games, stringResource(R.string.control_editor_joystick_label), "joystick"),
-        Triple(Icons.Default.TouchApp, stringResource(R.string.control_editor_touch_label), "touchpad"),
-        Triple(Icons.Default.Mouse, stringResource(R.string.control_editor_mousewheel_label), "mousewheel"),
-        Triple(Icons.Default.TextFields, stringResource(R.string.control_editor_text_label), "text"),
-        Triple(Icons.Default.DonutLarge, stringResource(R.string.control_editor_radial_menu_label), "radialmenu"),
-        Triple(Icons.Default.Gamepad, stringResource(R.string.control_editor_dpad_label), "dpad")
+        Triple(Icons.Default.RadioButtonChecked, Strings.editor.defaultButtonName, "button"),
+        Triple(Icons.Default.Games, Strings.editor.controlTypeJoystick, "joystick"),
+        Triple(Icons.Default.TouchApp, Strings.editor.touchLabel, "touchpad"),
+        Triple(Icons.Default.Mouse, Strings.editor.defaultMousewheelName, "mousewheel"),
+        Triple(Icons.Default.TextFields, Strings.editor.defaultTextName, "text"),
+        Triple(Icons.Default.DonutLarge, Strings.editor.radialMenuLabel, "radialmenu"),
+        Triple(Icons.Default.Gamepad, Strings.editor.dpadLabel, "dpad")
     )
 
     Surface(
@@ -269,12 +269,12 @@ fun ComponentPalette(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    stringResource(R.string.control_editor_component_library),
+                    Strings.editor.componentLibrary,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close), modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.Close, contentDescription = Strings.close, modifier = Modifier.size(16.dp))
                 }
             }
 

@@ -174,7 +174,7 @@ fun AboutScreen() {
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = "RotatingArt Launcher",
+                                text = Strings.appName,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -641,7 +641,7 @@ private fun formatDate(dateString: String): String {
         // 日期格式跟随应用语言（而非系统区域设置）
         val isZh = StringsResource.Strings === ZhHans
         val outputFormat = SimpleDateFormat(
-            if (isZh) "yyyy年MM月dd日" else "MMM d, yyyy",
+            Strings.settings.about.datePattern,
             if (isZh) Locale.CHINA else Locale.US
         )
         date?.let { outputFormat.format(it) } ?: dateString

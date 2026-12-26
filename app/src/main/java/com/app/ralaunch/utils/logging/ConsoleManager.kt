@@ -1,9 +1,6 @@
 package com.app.ralaunch.utils.logging
 
-import androidx.annotation.StringRes
-import com.app.ralaunch.R
-import com.app.ralaunch.RALApp
-import com.app.ralaunch.utils.LocaleManager
+import com.app.ralaunch.strings.StringsResource.Strings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -138,7 +135,7 @@ object ConsoleManager {
             id = nextId.getAndIncrement(),
             timestamp = timeFormat.format(Date()),
             level = LogLevel.W,
-            tag = getLocalizedString(R.string.console_hint_tag),
+            tag = Strings.consoleHint.tag,
             message = message
         ))
     }
@@ -151,79 +148,43 @@ object ConsoleManager {
         when {
             // 世界选择菜单
             m.contains("new world") && m.contains("n") ->
-                addHint("world_select", getLocalizedString(
-                    R.string.console_hint_world_select
-                ))
+                addHint("world_select", Strings.consoleHint.worldSelect)
 
             // 端口输入
             m.contains("server port") || (m.contains("port") && m.contains("7777")) ->
-                addHint("port", getLocalizedString(
-                    R.string.console_hint_port
-                ))
+                addHint("port", Strings.consoleHint.port)
 
             // 最大玩家数
             m.contains("max player") || m.contains("maxplayers") ->
-                addHint("maxplayers", getLocalizedString(
-                    R.string.console_hint_max_players
-                ))
+                addHint("maxplayers", Strings.consoleHint.maxPlayers)
 
             // 密码
             m.contains("server password") ->
-                addHint("password", getLocalizedString(
-                    R.string.console_hint_password
-                ))
+                addHint("password", Strings.consoleHint.password)
 
             // 服务器启动成功
             m.contains("listening on port") || m.contains("server started") -> {
                 // 尝试提取端口号
                 val portMatch = Regex("""port\s*:?\s*(\d+)""", RegexOption.IGNORE_CASE).find(msg)
                 val port = portMatch?.groupValues?.get(1) ?: "7777"
-                addHint("server_ready",
-                    getLocalizedString(
-                        R.string.console_hint_server_ready,
-                        port
-                    )
-                )
+                addHint("server_ready", Strings.consoleHint.serverReady(port))
             }
 
             // 自动转发
             m.contains("auto-forwarding port") || m.contains("upnp") ->
-                addHint("upnp", getLocalizedString(
-                    R.string.console_hint_upnp
-                ))
+                addHint("upnp", Strings.consoleHint.upnp)
 
             // Mods 加载
             m.contains("loading mods") || m.contains("loading mod") ->
-                addHint("mods_loading", getLocalizedString(
-                    R.string.console_hint_mods_loading
-                ))
+                addHint("mods_loading", Strings.consoleHint.modsLoading)
 
             // 世界生成中
             m.contains("generating world") || m.contains("world generation") ->
-                addHint("worldgen", getLocalizedString(
-                    R.string.console_hint_world_generating
-                ))
+                addHint("worldgen", Strings.consoleHint.worldGenerating)
 
             // 世界保存
             m.contains("saving world") ->
-                addHint("saving", getLocalizedString(
-                    R.string.console_hint_saving_world
-                ))
-        }
-    }
-
-    private fun getLocalizedString(
-        @StringRes resId: Int,
-        vararg formatArgs: Any
-    ): String {
-        val appContext = RALApp.context()
-        return runCatching {
-            val localizedContext = LocaleManager.applyLanguage(appContext) ?: appContext
-            if (formatArgs.isEmpty()) localizedContext.getString(resId)
-            else localizedContext.getString(resId, *formatArgs)
-        }.getOrElse {
-            if (formatArgs.isEmpty()) appContext.getString(resId)
-            else appContext.getString(resId, *formatArgs)
+                addHint("saving", Strings.consoleHint.savingWorld)
         }
     }
 

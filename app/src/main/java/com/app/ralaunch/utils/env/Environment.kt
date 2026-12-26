@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils.env
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import android.system.Os
 import com.app.ralaunch.utils.NativeMethods
 import java.nio.file.Path
@@ -12,7 +13,7 @@ private val placeholder = Regex("\\{([A-Za-z0-9_-]+)\\}")
 fun EnvVars.interpolate(values: EnvVars): EnvVars = mapValues { (_, value) ->
     value?.let {
         placeholder.replace(it) { match ->
-            requireNotNull(values[match.groupValues[1]]) { "Unknown environment placeholder: ${match.value}" }
+            requireNotNull(values[match.groupValues[1]]) { Strings.game.unknownPlaceholder(match.value) }
         }
     }
 }
@@ -26,7 +27,7 @@ internal interface ProcessState {
 internal object AndroidProcess : ProcessState {
     override var directory: String
         get() = Os.readlink("/proc/self/cwd")
-        set(value) { check(NativeMethods.chdir(value) == 0) { "Cannot chdir to $value" } }
+        set(value) { check(NativeMethods.chdir(value) == 0) { Strings.game.changeDirectoryFailed(value) } }
 
     override fun get(name: String): String? = Os.getenv(name)
     override fun set(name: String, value: String?) {
@@ -45,7 +46,7 @@ internal fun <T> ProcessState.withEnvironment(
     return try {
         this.directory = directory.toString()
         for ((name, value) in variables) {
-            require(name.isNotEmpty() && '=' !in name && '\u0000' !in name) { "Invalid environment key" }
+            require(name.isNotEmpty() && '=' !in name && '\u0000' !in name) { Strings.game.invalidEnvironmentKey }
             val old = this[name]
             this[name] = value
             previous[name] = old

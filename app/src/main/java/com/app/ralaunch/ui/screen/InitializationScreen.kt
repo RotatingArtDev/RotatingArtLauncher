@@ -49,13 +49,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.app.ralaunch.BuildConfig
 import com.app.ralaunch.MainActivity
 import com.app.ralaunch.R
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.utils.AssetsManager
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -228,18 +229,18 @@ private fun LegalPage(
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_init_logo),
-                    contentDescription = "Logo",
+                    contentDescription = Strings.initialization.logo,
                     modifier = Modifier.size(76.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = stringResource(R.string.main_splash_brand),
+                    text = Strings.appName,
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = stringResource(R.string.app_version, "1.0.0"),
+                    text = Strings.initialization.appVersion(BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -258,24 +259,13 @@ private fun LegalPage(
                     .padding(24.dp)
             ) {
                 Text(
-                    text = "用户协议",
+                    text = Strings.initialization.agreementTitle,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = """
-                        欢迎使用 RotatingArtLauncher！
-
-                        使用本软件即表示您同意以下条款：
-                        
-                        1. 本软件基于 GPL v3 协议开源
-                        2. 您可以在遵守开源协议的前提下自由使用
-                        3. 本项目不承担任何直接或间接损失的责任
-                        4. 所有第三方组件均遵循其各自的许可证
-                        
-                        点击 "接受并继续" 表示您已阅读并同意以上条款。
-                    """.trimIndent(),
+                    text = Strings.initialization.agreementBody(Strings.appName, Strings.initialization.accept),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier
                         .weight(1f)
@@ -283,7 +273,7 @@ private fun LegalPage(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 TextButton(onClick = onOpenOfficialDownload) {
-                    Text("访问官方仓库")
+                    Text(Strings.initialization.visitRepository)
                 }
                 HorizontalDivider(
                     modifier = Modifier.padding(vertical = 12.dp),
@@ -294,11 +284,11 @@ private fun LegalPage(
                     horizontalArrangement = Arrangement.End
                 ) {
                     OutlinedButton(onClick = onDecline) {
-                        Text("退出")
+                        Text(Strings.initialization.exit)
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Button(onClick = onAccept) {
-                        Text("接受并继续")
+                        Text(Strings.initialization.accept)
                     }
                 }
             }
@@ -339,7 +329,7 @@ private fun SetupPage(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "运行时组件安装",
+                    text = Strings.initialization.installTitle,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -365,7 +355,7 @@ private fun SetupPage(
                 )
 
                 Text(
-                    text = installState.statusMessage.ifBlank { "准备就绪" },
+                    text = installState.statusMessage.ifBlank { Strings.initialization.ready },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -420,10 +410,10 @@ private fun StatusHeader(
 ) {
     Text(
         text = when {
-            isComplete -> "安装完成 ✅"
-            isExtracting -> "正在安装... ⏳"
-            !hasPermissions -> "⚠️ 需要授予管理所有文件权限"
-            else -> "点击下方按钮开始安装"
+            isComplete -> Strings.installer.complete
+            isExtracting -> Strings.settings.launcher.installing
+            !hasPermissions -> Strings.initialization.storageRequired
+            else -> Strings.initialization.installHint
         },
         style = MaterialTheme.typography.bodyMedium,
         color = when {
@@ -465,12 +455,12 @@ private fun PermissionHint() {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(
-                text = "⚠️ 需要管理所有文件权限",
+                text = Strings.initialization.storageRequired,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "此权限用于在设备存储中安装运行时组件。\n点击下方按钮授予权限。",
+                text = Strings.initialization.permissionExplanation,
                 style = MaterialTheme.typography.bodySmall
             )
         }
@@ -499,7 +489,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("授予管理所有文件权限")
+                Text(Strings.initialization.grantFileAccess)
             }
         }
         isExtracting -> {
@@ -516,7 +506,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("取消安装")
+                Text(Strings.initialization.cancelInstall)
             }
         }
         isComplete -> {
@@ -530,7 +520,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("重新安装")
+                Text(Strings.initialization.reinstall)
             }
         }
         else -> {
@@ -545,7 +535,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("开始安装")
+                Text(Strings.initialization.startInstall)
             }
         }
     }
@@ -578,7 +568,7 @@ private fun ComponentListCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "组件列表",
+                    text = Strings.initialization.components,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -599,7 +589,7 @@ private fun ComponentListCard(
             ) {
                 if (components.isEmpty()) {
                     Text(
-                        text = "暂无组件",
+                        text = Strings.initialization.empty,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(16.dp)
@@ -645,7 +635,7 @@ private fun ComponentItem(
                 when {
                     component.isInstalled -> Icon(
                         painter = painterResource(android.R.drawable.stat_notify_more),
-                        contentDescription = "已安装",
+                        contentDescription = Strings.initialization.componentInstalled,
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.primary
                     )

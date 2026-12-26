@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils.runtime
 
+import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.utils.env.AndroidProcess
 import com.app.ralaunch.utils.env.ProcessState
@@ -81,7 +82,7 @@ class RuntimeLauncherTest {
             assertRestored()
             for (placeholder in listOf("{MODE}", "{DRIVER}", "{missing}")) {
                 val invalid = request.copy(environment = mapOf("MODE" to placeholder))
-                assertEquals(LaunchResult(-1, "Unknown environment placeholder: $placeholder"), GameLauncher.launch(invalid))
+                assertEquals(LaunchResult(-1, Strings.game.unknownPlaceholder(placeholder)), GameLauncher.launch(invalid))
             }
             verify(exactly = 1) { GameLauncher["loadGameLibraries"]() }
             assertRestored()
@@ -168,9 +169,9 @@ class RuntimeLauncherTest {
             every { RuntimeManager.getSelectedRuntime(RuntimeType.CORECLR, null) } returns null
             val missingFile = RuntimeLauncher.launch(tool.resolveSibling("missing.dll"))
             assertEquals(-1, missingFile.exitCode)
-            assertTrue(missingFile.error.orEmpty().contains("Executable not found"))
+            assertEquals(Strings.runtime.executableMissing(tool.resolveSibling("missing.dll")), missingFile.error)
             val missingRuntime = RuntimeLauncher.launch(tool)
-            assertEquals(LaunchResult(-1, "No installed CoreCLR runtime"), missingRuntime)
+            assertEquals(LaunchResult(-1, Strings.runtime.missingInstallation(RuntimeType.CORECLR.displayName)), missingRuntime)
             verify(exactly = 0) { baseEnvironment(any()) }
 
             every { baseEnvironment(tool.parent) } returns emptyMap()

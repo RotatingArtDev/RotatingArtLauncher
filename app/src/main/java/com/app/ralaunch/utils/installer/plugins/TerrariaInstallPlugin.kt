@@ -26,7 +26,7 @@ class TerrariaInstallPlugin : BaseInstallPlugin() {
     override val pluginId = "terraria"
     override val displayName: String
         get() = Strings.installer.terraria.name
-    override val supportedGames = listOf(GameDefinition.TERRARIA, GameDefinition.TMODLOADER)
+    override val supportedGames get() = listOf(GameDefinition.TERRARIA, GameDefinition.TMODLOADER)
 
     override fun detectGame(gameFile: GameFile): GameDetectResult? {
         // GOG 安装器：game_data.zip 内 gameinfo 首行为游戏名

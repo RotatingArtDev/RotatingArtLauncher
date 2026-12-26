@@ -4,7 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.strings.generated.*
+import com.app.ralaunch.strings.generated.En as EnglishStrings
+import com.app.ralaunch.strings.generated.LocaleStrings
+import com.app.ralaunch.strings.generated.ZhHans as ChineseStrings
 
 /*******************************************************************************
  * RotatingArtLauncher - StringsResource
@@ -30,7 +32,7 @@ import com.app.ralaunch.strings.generated.*
  *******************************************************************************/
 
 object StringsResource {
-    var Strings by mutableStateOf<LocaleStrings>(ZhHans)
+    var Strings by mutableStateOf<LocaleStrings>(ChineseStrings)
 
     init {
         refreshLanguage()
@@ -49,9 +51,9 @@ object StringsResource {
     private fun updateStrings(code: Language) {
         val resolved = if (code == Language.System) fromSystemLocale() else code
         Strings = when (resolved) {
-            Language.ZhHans -> ZhHans
-            Language.En -> En
-            else -> ZhHans
+            Language.ZhHans -> ChineseStrings
+            Language.En -> EnglishStrings
+            else -> ChineseStrings
         }
     }
 
@@ -61,8 +63,8 @@ object StringsResource {
         fun string(): String {
             return when(this) {
                 System -> Strings.settings.system
-                ZhHans -> "简体中文"
-                En -> "English"
+                ZhHans -> ChineseStrings.settings.appearance.chinese
+                En -> EnglishStrings.settings.appearance.english
             }
         }
 
@@ -77,7 +79,7 @@ object StringsResource {
     }
 
     fun fromSystemLocale(): Language {
-        val locale = android.os.LocaleList.getDefault()[0] ?: java.util.Locale.getDefault()
+        val locale = java.util.Locale.getDefault()
 
         val language = locale.language.lowercase()
         val country = locale.country.lowercase()
