@@ -239,13 +239,11 @@
 
   "importScreen.selectedFile": "Selected file",
   "importScreen.title": "Import New Game",
-  "importScreen.detectedGame": "Detected Game",
-  "importScreen.detectedModLoader": "Detected ModLoader",
+  "importScreen.guideTitle": "Installation guide",
   "importScreen.gameFile": "Game File",
   "importScreen.gameFileHint": "Select a .sh or .zip installer package",
   "importScreen.modLoaderFile": "ModLoader File",
   "importScreen.modLoaderHint": "tModLoader / SMAPI (optional)",
-  "importScreen.optional": "Optional",
   "importScreen.unsupportedGameFile": "Unsupported file type, only .sh or .zip files are supported",
   "importScreen.incompatibleModLoader": "This mod loader is not compatible with the selected game.",
   "importScreen.removeModLoader": "Remove mod loader",
@@ -282,7 +280,7 @@
   "importScreen.guide.step4.title": "Step 4: Import into Launcher",
   "importScreen.guide.step4.item1": "Tap Game File on the right and choose the downloaded .sh or .zip file",
   "importScreen.guide.step4.item2": "If needed, tap ModLoader and select the corresponding file",
-  "importScreen.guide.step4.item3": "Confirm the detection result above is correct",
+  "importScreen.guide.step4.item3": "Check the game and mod loader names shown with the selected files",
   "importScreen.guide.step4.item4": "Tap Start Import and wait for installation to finish",
   "importScreen.guide.step4.item5": "Return to the game list to launch the game",
 

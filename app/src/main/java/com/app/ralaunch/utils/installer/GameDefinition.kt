@@ -27,6 +27,9 @@ data class GameDefinition(
     /** 安装时写入游戏配置的默认环境变量 */
     val gameEnvVars: Map<String, String?> = emptyMap()
 ) {
+    /** 导入页已单独展示游戏名，加载器只显示自身名称。 */
+    val detectedName: String get() = if (isModLoader) gameId else displayName
+
     companion object {
         // Celeste 游戏定义
         val CELESTE get() = GameDefinition(

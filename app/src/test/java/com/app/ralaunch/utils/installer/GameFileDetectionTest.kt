@@ -152,6 +152,15 @@ class GameFileDetectionTest {
     }
 
     @Test
+    fun detectedNamesKeepLocalizedGameTitlesAndOmitGamePrefixesForLoaders() {
+        assertEquals(Strings.installer.gameTitles.terraria, GameDefinition.TERRARIA.detectedName)
+        assertEquals(Strings.installer.gameTitles.stardewValley, GameDefinition.STARDEW_VALLEY.detectedName)
+        assertEquals("tModLoader", GameDefinition.TMODLOADER.detectedName)
+        assertEquals("Everest", GameDefinition.EVEREST.detectedName)
+        assertEquals("SMAPI", GameDefinition.SMAPI.detectedName)
+    }
+
+    @Test
     fun detectsTModLoaderByInternalEntriesOnly() {
         // 文件名不含 "tmodloader"：仅凭 tModLoader.dll + tModLoader.deps.json 识别
         val zip = createZip("unknown_release_42.zip", "tModLoader.dll", "tModLoader.deps.json", "serverconfig.txt")

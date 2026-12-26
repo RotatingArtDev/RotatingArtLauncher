@@ -239,13 +239,11 @@
 
   "importScreen.selectedFile": "所选文件",
   "importScreen.title": "导入新游戏",
-  "importScreen.detectedGame": "检测到游戏",
-  "importScreen.detectedModLoader": "检测到模组加载器",
+  "importScreen.guideTitle": "安装指南",
   "importScreen.gameFile": "游戏文件",
   "importScreen.gameFileHint": "选择 .sh 或 .zip 安装包",
   "importScreen.modLoaderFile": "模组加载器",
   "importScreen.modLoaderHint": "tModLoader / SMAPI 等（可选）",
-  "importScreen.optional": "可选",
   "importScreen.unsupportedGameFile": "不支持的文件类型，仅支持 .sh 或 .zip 文件",
   "importScreen.incompatibleModLoader": "所选模组加载器与游戏不兼容。",
   "importScreen.removeModLoader": "移除模组加载器",
@@ -282,7 +280,7 @@
   "importScreen.guide.step4.title": "第四步：导入到启动器",
   "importScreen.guide.step4.item1": "点击右侧「游戏文件」，选择下载的 .sh 或 .zip 文件",
   "importScreen.guide.step4.item2": "如需模组加载器，点击「模组加载器」选择对应文件",
-  "importScreen.guide.step4.item3": "确认上方识别结果无误",
+  "importScreen.guide.step4.item3": "核对所选文件对应的游戏和模组加载器名称",
   "importScreen.guide.step4.item4": "点击「开始导入」等待安装完成",
   "importScreen.guide.step4.item5": "返回游戏列表即可启动游戏",
 

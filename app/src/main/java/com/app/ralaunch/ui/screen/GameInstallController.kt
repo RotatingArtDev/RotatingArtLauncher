@@ -81,7 +81,7 @@ internal object GameInstallController {
                         ImportSlot.GAME -> GameInstaller.detectGame(file)?.definition
                         ImportSlot.MOD_LOADER -> GameInstaller.detectModLoader(file)?.definition
                     }
-                    definition?.let { PickedFile(Path(name).name, file, it.displayName) }
+                    definition?.let { PickedFile(Path(name).name, file, it.detectedName) }
                 }
                 mutableState.update {
                     when {
