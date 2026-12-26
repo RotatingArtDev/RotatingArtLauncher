@@ -20,8 +20,10 @@ import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -304,6 +306,7 @@ fun LauncherScreen() {
 // Asset Check Result Dialog
 // ============================================================
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun AssetCheckResultDialog(
     isChecking: Boolean,
@@ -314,14 +317,18 @@ internal fun AssetCheckResultDialog(
     AlertDialog(
         onDismissRequest = { if (!isChecking) onDismiss() },
         icon = {
-            Icon(
-                imageVector = if (result?.isValid == true) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
-                contentDescription = null,
-                tint = if (result?.isValid == true)
-                    MaterialTheme.colorScheme.primary
-                else
-                    MaterialTheme.colorScheme.error
-            )
+            if (isChecking) {
+                LoadingIndicator()
+            } else {
+                Icon(
+                    imageVector = if (result?.isValid == true) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
+                    contentDescription = null,
+                    tint = if (result?.isValid == true)
+                        MaterialTheme.colorScheme.primary
+                    else
+                        MaterialTheme.colorScheme.error
+                )
+            }
         },
         title = {
             Text(
@@ -335,10 +342,6 @@ internal fun AssetCheckResultDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState())
             ) {
                 if (isChecking) {
-                    LinearProgressIndicator(
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
                     Text(Strings.settings.launcher.checkingDetail)
                 } else if (result != null) {
                     Text(

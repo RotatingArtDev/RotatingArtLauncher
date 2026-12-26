@@ -256,6 +256,7 @@ private fun StarfieldBackground() {
 
 private data class Star(val x: Float, val y: Float, val size: Float, val alpha: Float)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LoadingState() {
     Box(
@@ -267,10 +268,7 @@ private fun LoadingState() {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            CircularProgressIndicator(
-                color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.25f)
-            )
+            LoadingIndicator(color = Color.White)
             Spacer(modifier = Modifier.height(20.dp))
             Text(
                 text = Strings.sponsors.loading,

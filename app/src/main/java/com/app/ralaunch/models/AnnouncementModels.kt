@@ -56,5 +56,7 @@ data class AnnouncementUiState(
     val announcements: List<AnnouncementItem> = emptyList(),
     val selectedId: String? = null,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val isLoadingContent: Boolean = false,
+    val contentError: String? = null
 )

@@ -31,9 +31,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -85,6 +86,7 @@ import com.app.ralaunch.strings.StringsResource.Strings
  * 不复制缓存、不依赖文件名。
  * 状态与导入任务挂在 [GameInstallController] 单例上，页面切换/旋转不中断导入。
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GameInstallScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
@@ -213,10 +215,9 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                     enabled = if (state.isImporting) state.canCancel else state.canStart
                 ) {
                     if (state.isImporting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
+                        LoadingIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
@@ -450,6 +451,7 @@ private fun GuideSection(
 /**
  * 文件选择卡片：MD3 Card，选中态用 secondaryContainer 区分（与 GameCard 一致）
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun FilePickCard(
     title: String,
@@ -475,11 +477,13 @@ private fun FilePickCard(
             }
         )
     ) {
-        Column {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (loading) {
+                LoadingIndicator(Modifier.size(24.dp))
+            } else {
                 Icon(
                     imageVector = if (selected) Icons.Filled.CheckCircle else icon,
                     contentDescription = null,
@@ -489,46 +493,43 @@ private fun FilePickCard(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
-                Spacer(modifier = Modifier.width(16.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = title,
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        badge?.let {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Surface(
-                                shape = MaterialTheme.shapes.small,
-                                color = MaterialTheme.colorScheme.tertiaryContainer
-                            ) {
-                                Text(
-                                    text = it,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                )
-                            }
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    badge?.let {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Surface(
+                            shape = MaterialTheme.shapes.small,
+                            color = MaterialTheme.colorScheme.tertiaryContainer
+                        ) {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
                         }
                     }
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
-                if (selected && onClear != null) {
-                    IconButton(onClick = onClear, enabled = enabled) {
-                        Icon(Icons.Filled.Close, contentDescription = Strings.importScreen.removeModLoader)
-                    }
-                }
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            if (loading) {
-                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            if (selected && onClear != null) {
+                IconButton(onClick = onClear, enabled = enabled) {
+                    Icon(Icons.Filled.Close, contentDescription = Strings.importScreen.removeModLoader)
+                }
             }
         }
     }
