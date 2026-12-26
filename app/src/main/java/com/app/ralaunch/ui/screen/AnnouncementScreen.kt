@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -222,31 +222,63 @@ private fun AnnouncementList(
                 item { StatusMessage(Strings.announcement.empty) }
             }
             itemsIndexed(uiState.announcements, key = { _, item -> item.id }) { index, item ->
-                SegmentedListItem(
-                    selected = item.id == uiState.selectedId,
+                val selected = item.id == uiState.selectedId
+                val colors = MaterialTheme.colorScheme
+                Surface(
+                    selected = selected,
                     onClick = { onSelect(item.id) },
-                    shapes = ListItemDefaults.segmentedShapes(index, uiState.announcements.size),
-                    supportingContent = {
-                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(item.publishedAt)
-                            if (item.tags.isNotEmpty()) {
-                                Text(
-                                    text = item.tags.joinToString(" · "),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                    }
+                    shape = ListItemDefaults.segmentedShapes(index, uiState.announcements.size).shape,
+                    color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh
                 ) {
-                    Text(
-                        text = item.title,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    AnnouncementCardContent(item, selected)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AnnouncementCardContent(item: AnnouncementItem, selected: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        if (item.tags.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                item.tags.forEach { tag ->
+                    Surface(
+                        shape = MaterialTheme.shapes.small,
+                        color = if (selected) colors.onPrimaryContainer.copy(alpha = 0.09f)
+                            else colors.secondaryContainer,
+                        contentColor = if (selected) colors.onPrimaryContainer
+                            else colors.onSecondaryContainer
+                    ) {
+                        Text(
+                            text = tag,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                            style = MaterialTheme.typography.labelMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = item.publishedAt,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
