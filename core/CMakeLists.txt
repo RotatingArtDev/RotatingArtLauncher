@@ -68,7 +68,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         dotnethost
         dobby
         spdlog::spdlog
-        ${CXX_SHARED_LIB}
 )
 
 # 包含头文件

@@ -21,7 +21,7 @@ androidComponents {
 android {
     namespace = "com.app.ralaunch"
     compileSdk = 37
-    ndkVersion = "30.0.14904198 rc1"
+    ndkVersion = "30.0.16248370"
     defaultConfig {
         applicationId = "com.app.ralaunch"
         minSdk = 28
@@ -29,6 +29,11 @@ android {
         versionCode = 4
         versionName = "2.1.1"
 
+        externalNativeBuild {
+            cmake {
+                arguments("-DANDROID_STL=c++_shared")
+            }
+        }
     }
 
     externalNativeBuild {
@@ -102,10 +107,7 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            pickFirsts += listOf(
-                "lib/arm64-v8a/libc++_shared.so",
-                "lib/arm64-v8a/libdotnethost.so"
-            )
+            pickFirsts += "lib/arm64-v8a/libdotnethost.so"
         }
     }
 }

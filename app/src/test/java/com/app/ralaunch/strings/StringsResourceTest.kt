@@ -1,5 +1,7 @@
 package com.app.ralaunch.strings
 
+import androidx.compose.runtime.snapshots.Snapshot
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.models.ControlData.KeyCode
 import com.app.ralaunch.strings.generated.En
 import com.app.ralaunch.strings.generated.ZhHans
@@ -9,6 +11,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StringsResourceTest {
+    @Test
+    fun overlayReadsConfiguredLanguageAcrossSnapshots() {
+        val previousCode = AppConfig.c.language
+        val previousStrings = StringsResource.Strings
+        try {
+            AppConfig.c.language = "en"
+            StringsResource.refreshLanguage()
+            val overlay = Snapshot.takeSnapshot()
+            try {
+                AppConfig.c.language = "zh"
+                StringsResource.refreshLanguage()
+                assertEquals(En.editor.menu, overlay.enter { StringsResource.Strings.editor.menu })
+                assertEquals(ZhHans.editor.menu, StringsResource.Strings.editor.menu)
+            } finally {
+                overlay.dispose()
+            }
+        } finally {
+            AppConfig.c.language = previousCode
+            StringsResource.Strings = previousStrings
+        }
+    }
+
     @Test
     fun changingLanguageRefreshesKeyNamesWithoutRestarting() {
         val previous = StringsResource.Strings

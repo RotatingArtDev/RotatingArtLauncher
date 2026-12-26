@@ -34,10 +34,6 @@ import com.app.ralaunch.strings.generated.ZhHans as ChineseStrings
 object StringsResource {
     var Strings by mutableStateOf<LocaleStrings>(ChineseStrings)
 
-    init {
-        refreshLanguage()
-    }
-
     internal fun refreshLanguage() {
         // 只读内存配置（AppConfig.c），避免启动阶段触发落盘
         updateStrings(Language.fromCode(AppConfig.c.language))

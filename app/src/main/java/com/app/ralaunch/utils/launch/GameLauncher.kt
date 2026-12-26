@@ -36,7 +36,7 @@ object GameLauncher {
         // 部分库仅特定游戏需要；单个可选库缺失不应跳过其余库。
         // TODO: 解耦游戏特定依赖lib
         for (name in listOf(
-            "fmodL", "fmod", "fmodstudioL", "fmodstudio", "FAudio", "theorafile",
+            "fmod", "fmodstudio", "FAudio", "theorafile",
             "SDL2", "main", "openal32", "lwjgl_lz4", "SkiaSharp"
         )) {
             try {

@@ -9,6 +9,7 @@ import android.os.Build
 import android.system.Os
 import androidx.appcompat.app.AppCompatDelegate
 import com.app.ralaunch.config.AppConfig
+import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.utils.DensityAdapter
 import com.app.ralaunch.utils.LocaleManager
 import com.app.ralaunch.utils.hasStoragePermission
@@ -52,18 +53,22 @@ class RALApp : Application() {
         super.onCreate()
         _instance = this
         CrashHandler.init(this)
-        if (!CrashHandler.isReporter(this)) AppLogger.init()
+        val isReporter = CrashHandler.isReporter(this)
+        if (!isReporter) AppLogger.init()
 
         // 初始化密度适配（必须最先）
         DensityAdapter.init(this)
 
         // 加载应用配置（settings.json）
         // 报告进程不加载游戏运行时或本地日志库，避免重复触发启动崩溃。
-        if (CrashHandler.isReporter(this)) {
+        if (isReporter) {
             runCatching { AppConfig.load() }
-            return
+        } else {
+            AppConfig.load()
         }
-        AppConfig.load()
+        // 每个进程都在首次组合前初始化，避免全局语言状态落在临时 Compose 快照中。
+        StringsResource.refreshLanguage()
+        if (isReporter) return
 
         // 按当前进程的配置启用日志文件
         AppLogger.updateLoggingConfig()
