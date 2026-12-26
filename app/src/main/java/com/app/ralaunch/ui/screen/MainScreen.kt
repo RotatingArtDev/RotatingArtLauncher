@@ -1,6 +1,7 @@
 package com.app.ralaunch.ui.screen
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -33,9 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -95,7 +94,6 @@ fun MainScreen(
     startDestination: String = "games"
 ) {
     val navController = rememberNavController()
-    val colorScheme = MaterialTheme.colorScheme
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
 
@@ -149,7 +147,7 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxHeight()
                 .width(railWidth),
-            containerColor = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ) {
             BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
                 // 高度足够容纳所有条目时撑满侧栏分散排列；不足时滚动
@@ -199,13 +197,6 @@ fun MainScreen(
                                     textAlign = TextAlign.Center
                                 )
                             },
-                            colors = NavigationRailItemDefaults.colors(
-                                selectedIconColor = colorScheme.primary,
-                                unselectedIconColor = colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                selectedTextColor = colorScheme.primary,
-                                unselectedTextColor = colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                                indicatorColor = colorScheme.primaryContainer.copy(alpha = 0.8f)
-                            ),
                             alwaysShowLabel = true,
                             modifier = Modifier
                                 .width(railWidth - 16.dp)
@@ -217,11 +208,12 @@ fun MainScreen(
             }
         }
 
-        // 内容区域
+        // 页面交叉淡入淡出时，避免透出与应用主题不同的系统窗口背景。
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.surfaceContainer)
         ) {
             NavHost(
                 navController = navController,

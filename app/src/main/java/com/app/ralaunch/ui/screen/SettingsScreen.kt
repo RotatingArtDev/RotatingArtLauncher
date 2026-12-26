@@ -136,7 +136,7 @@ fun SettingsScreen() {
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        tonalElevation = 2.dp
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
             modifier = Modifier
@@ -168,7 +168,8 @@ fun SettingsScreen() {
                         .fillMaxSize()
                         .padding(horizontal = 4.dp),
                     // 底边与屏幕齐平，只保留顶部圆角
-                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+                    shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer
                 ) {
                     when (page) {
                         0 -> AppearanceScreen()
@@ -193,7 +194,8 @@ private fun M3ETabRow(
     onTabSelected: (Int) -> Unit
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Row(
             modifier = Modifier

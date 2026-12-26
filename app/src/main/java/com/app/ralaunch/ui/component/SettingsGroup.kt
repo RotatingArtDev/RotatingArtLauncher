@@ -163,7 +163,7 @@ fun SettingsGroup(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh
+        color = MaterialTheme.colorScheme.surfaceBright
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),

@@ -23,18 +23,17 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,14 +45,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.models.AnnouncementItem
 import com.app.ralaunch.models.AnnouncementUiState
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.PaneContentPadding
+import com.app.ralaunch.ui.component.PaneHeader
 import com.app.ralaunch.utils.AnnouncementUtils
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
@@ -150,17 +148,11 @@ fun AnnouncementScreenContent(
     onRefresh: () -> Unit,
     onSelect: (String) -> Unit
 ) {
-    Surface(Modifier.fillMaxSize()) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
         Row {
-            Surface(
-                modifier = Modifier.weight(0.4f).fillMaxSize(),
-                color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
-            ) {
-                Column {
-                    PaneTitle(Strings.nav.announcements)
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-                    AnnouncementList(uiState, onRefresh, onSelect)
-                }
+            Column(Modifier.weight(0.4f).fillMaxSize().padding(PaneContentPadding)) {
+                PaneHeader(Strings.nav.announcements)
+                AnnouncementList(uiState, onRefresh, onSelect)
             }
             VerticalDivider()
             val selected = uiState.announcements.find { it.id == uiState.selectedId }
@@ -176,19 +168,6 @@ fun AnnouncementScreenContent(
     }
 }
 
-@Composable
-private fun PaneTitle(title: String) {
-    Text(
-        text = title,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp)
-            .semantics { heading() },
-        style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AnnouncementList(
@@ -197,6 +176,11 @@ private fun AnnouncementList(
     onSelect: (String) -> Unit
 ) {
     val pullState = rememberPullToRefreshState()
+    val colors = ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceBright,
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+    )
     PullToRefreshBox(
         isRefreshing = uiState.isLoading,
         onRefresh = onRefresh,
@@ -213,7 +197,6 @@ private fun AnnouncementList(
         // 空列表和加载失败时也保留可下拉的滚动区域。
         LazyColumn(
             modifier = Modifier.fillMaxSize().selectableGroup(),
-            contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             if (uiState.error != null) {
@@ -222,15 +205,14 @@ private fun AnnouncementList(
                 item { StatusMessage(Strings.announcement.empty) }
             }
             itemsIndexed(uiState.announcements, key = { _, item -> item.id }) { index, item ->
-                val selected = item.id == uiState.selectedId
-                val colors = MaterialTheme.colorScheme
-                Surface(
-                    selected = selected,
+                SegmentedListItem(
+                    selected = item.id == uiState.selectedId,
                     onClick = { onSelect(item.id) },
-                    shape = ListItemDefaults.segmentedShapes(index, uiState.announcements.size).shape,
-                    color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh
+                    shapes = ListItemDefaults.segmentedShapes(index, uiState.announcements.size),
+                    colors = colors,
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                 ) {
-                    AnnouncementCardContent(item, selected)
+                    AnnouncementCardContent(item)
                 }
             }
         }
@@ -238,10 +220,9 @@ private fun AnnouncementList(
 }
 
 @Composable
-private fun AnnouncementCardContent(item: AnnouncementItem, selected: Boolean) {
-    val colors = MaterialTheme.colorScheme
+private fun AnnouncementCardContent(item: AnnouncementItem) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (item.tags.isNotEmpty()) {
@@ -252,10 +233,7 @@ private fun AnnouncementCardContent(item: AnnouncementItem, selected: Boolean) {
                 item.tags.forEach { tag ->
                     Surface(
                         shape = MaterialTheme.shapes.small,
-                        color = if (selected) colors.onPrimaryContainer.copy(alpha = 0.09f)
-                            else colors.secondaryContainer,
-                        contentColor = if (selected) colors.onPrimaryContainer
-                            else colors.onSecondaryContainer
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
                     ) {
                         Text(
                             text = tag,

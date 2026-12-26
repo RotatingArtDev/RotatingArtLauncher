@@ -65,12 +65,10 @@ fun ColorPickerDialog(
         modifier = Modifier
             .widthIn(min = 560.dp, max = 640.dp),
         properties = DialogProperties(usePlatformDefaultWidth = false),
-        containerColor = Color(0xFF1A1A2E),
         title = {
             Text(
                 titleText,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
+                fontWeight = FontWeight.Bold
             )
         },
         text = {
@@ -109,7 +107,7 @@ fun ColorPickerDialog(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .background(Color(hsvColor.toArgb()).copy(alpha = alpha))
-                                    .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(12.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
                             )
                         }
 
@@ -119,8 +117,7 @@ fun ColorPickerDialog(
                         Text(
                             text = "#$alphaHex$colorHex",
                             style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White
+                            fontWeight = FontWeight.Medium
                         )
 
                         // RGBA 值
@@ -131,8 +128,7 @@ fun ColorPickerDialog(
                         val a = (alpha * 255).roundToInt()
                         Text(
                             text = "RGBA($r,$g,$b,$a)",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.5f)
+                            style = MaterialTheme.typography.labelSmall
                         )
                     }
 
@@ -190,8 +186,7 @@ fun ColorPickerDialog(
                         ) {
                             Text(
                                 text = alphaLabelText,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.7f)
+                                style = MaterialTheme.typography.labelSmall
                             )
                             Box(
                                 modifier = Modifier
@@ -210,7 +205,6 @@ fun ColorPickerDialog(
                             Text(
                                 text = "${(alpha * 100).roundToInt()}%",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.7f),
                                 modifier = Modifier.width(32.dp)
                             )
                         }
@@ -225,8 +219,7 @@ fun ColorPickerDialog(
                     ) {
                         Text(
                             text = presetsLabelText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.5f)
+                            style = MaterialTheme.typography.labelSmall
                         )
                         LazyVerticalGrid(
                             columns = GridCells.Fixed(2),
@@ -242,7 +235,7 @@ fun ColorPickerDialog(
                                         .background(Color(presetColor))
                                         .then(
                                             if (presetColor == 0xFFFFFFFF.toInt()) {
-                                                Modifier.border(1.dp, Color(0xFF505050), RoundedCornerShape(6.dp))
+                                                Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
                                             } else Modifier
                                         )
                                         .clickable {
@@ -263,15 +256,14 @@ fun ColorPickerDialog(
                     val colorWithAlpha = (alphaInt shl 24) or (hsvColor.toArgb() and 0x00FFFFFF)
                     onSelect(colorWithAlpha)
                     onDismiss()
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7B4BB9))
+                }
             ) {
-                Text(confirmText, color = Color.White)
+                Text(confirmText)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(cancelText, color = Color.White.copy(alpha = 0.7f))
+                Text(cancelText)
             }
         }
     )

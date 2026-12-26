@@ -73,11 +73,7 @@ fun CrashReportScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.background)
-                )
-            )
+            .background(MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Row(
             modifier = Modifier
@@ -128,7 +124,7 @@ fun CrashReportScreen(
                 // 堆栈跟踪卡片
                 Card(
                     modifier = Modifier.fillMaxSize(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxSize()) {
@@ -136,7 +132,7 @@ fun CrashReportScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .background(MaterialTheme.colorScheme.surfaceBright)
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -234,7 +230,7 @@ fun CrashReportScreen(
 @Composable
 private fun ErrorHeaderCard(info: ParsedErrorInfo) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(
@@ -332,7 +328,7 @@ private fun ErrorHeaderCard(info: ParsedErrorInfo) {
 @Composable
 private fun DeviceInfoCard(info: ParsedErrorInfo) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(
@@ -437,9 +433,6 @@ private fun ActionButtons(
             Button(
                 onClick = onShare,
                 modifier = Modifier.weight(1f),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                ),
                 shape = RoundedCornerShape(8.dp),
                 contentPadding = PaddingValues(vertical = 12.dp)
             ) {
@@ -457,10 +450,6 @@ private fun ActionButtons(
                 onClick = onReturnToApp,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                border = ButtonDefaults.outlinedButtonBorder.copy(
-                    brush = Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
-                ),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
             ) {
                 Icon(
@@ -482,10 +471,6 @@ private fun ActionButtons(
                 onClick = onRestart,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                border = ButtonDefaults.outlinedButtonBorder.copy(
-                    brush = Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
-                ),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
             ) {
                 Icon(
@@ -502,10 +487,6 @@ private fun ActionButtons(
                 onClick = onClose,
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(8.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-                border = ButtonDefaults.outlinedButtonBorder.copy(
-                    brush = Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.outlineVariant, MaterialTheme.colorScheme.outlineVariant))
-                ),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
             ) {
                 Icon(

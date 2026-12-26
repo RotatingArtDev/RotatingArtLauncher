@@ -116,8 +116,7 @@ fun ExitConfirmDialog(
         text = { Text(Strings.editor.unsavedChangesExitConfirm) },
         confirmButton = {
             Button(
-                onClick = onSaveAndExit,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                onClick = onSaveAndExit
             ) {
                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(4.dp))

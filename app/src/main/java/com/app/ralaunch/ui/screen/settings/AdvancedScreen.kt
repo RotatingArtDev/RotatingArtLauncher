@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -189,10 +188,7 @@ fun AdvancedScreen() {
                         Box {
                             OutlinedButton(
                                 onClick = { expanded = true },
-                                shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                )
+                                shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text(
                                     text = AppLogger.LogLevel.fromName(logLevel).displayName(),

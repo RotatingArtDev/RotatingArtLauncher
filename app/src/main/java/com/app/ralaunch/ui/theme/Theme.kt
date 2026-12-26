@@ -3,16 +3,16 @@ package com.app.ralaunch.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.models.ThemeMode
+import com.materialkolor.PaletteStyle
+import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 
 /*******************************************************************************
@@ -49,20 +49,23 @@ fun RaLaunchTheme(
     val themeMode by AppConfig.flowOf(AppSettings::themeMode)
         .collectAsStateWithLifecycle(ThemeMode.LIGHT)
 
-    val themeColor: Color = Color(themeColorInt)
-
     val darkTheme = when (themeMode) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.FOLLOW_SYSTEM -> isSystemInDarkTheme()
     }
 
-    val colorScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        val context = LocalContext.current
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    val seedColor = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        colorResource(android.R.color.system_accent1_500)
     } else {
-        rememberDynamicColorScheme(seedColor = themeColor, isDark = darkTheme)
+        Color(themeColorInt)
     }
+    val colorScheme = rememberDynamicColorScheme(
+        seedColor = seedColor,
+        isDark = darkTheme,
+        style = PaletteStyle.TonalSpot,
+        specVersion = ColorSpec.SpecVersion.SPEC_2021
+    )
 
     MaterialTheme(
         colorScheme = colorScheme,

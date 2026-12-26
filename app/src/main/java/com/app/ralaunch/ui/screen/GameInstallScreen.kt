@@ -78,6 +78,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.R
 import com.app.ralaunch.utils.installer.InstallProgress
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.PaneContentPadding
+import com.app.ralaunch.ui.component.PaneHeader
 
 /*******************************************************************************
  * RotatingArtLauncher - GameInstallScreen
@@ -131,12 +133,12 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
     // 页面背景与 GameListScreen 等一致：不透明 Surface，无毛玻璃/模糊
     Surface(
         modifier = modifier.fillMaxSize(),
-        tonalElevation = 2.dp
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(start = 24.dp, top = 20.dp, end = 24.dp),
+                .padding(PaneContentPadding),
             horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             // ===== 左侧：引导 / 导入进度 =====
@@ -153,7 +155,7 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                         ImportGuidePanel(Modifier.fillMaxSize())
                     }
                 } else {
-                    ImportProgressPanel(installation, Modifier.fillMaxSize().padding(bottom = 20.dp))
+                    ImportProgressPanel(installation, Modifier.fillMaxSize())
                 }
             }
 
@@ -162,12 +164,11 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .weight(1.1f)
                     .fillMaxHeight()
-                    .padding(bottom = 20.dp)
             ) {
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
                 ) {
-                    PanelTitle(Strings.importScreen.title)
+                    PaneHeader(Strings.importScreen.title)
                     FilePickItem(
                         title = Strings.importScreen.gameFile,
                         hint = Strings.importScreen.gameFileHint,
@@ -272,25 +273,13 @@ private fun ImportMessage(message: String) {
 }
 
 @Composable
-private fun PanelTitle(title: String) {
-    Text(
-        text = title,
-        modifier = Modifier.padding(bottom = 16.dp),
-        style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface
-    )
-}
-
-@Composable
 private fun ImportGuidePanel(modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
-        PanelTitle(Strings.importScreen.guideTitle)
+        PaneHeader(Strings.importScreen.guideTitle)
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 20.dp),
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             GuideSection(
@@ -373,8 +362,7 @@ private fun GuideSection(
         onClick = { expanded = !expanded },
         modifier = Modifier.fillMaxWidth(),
         shape = ListItemDefaults.segmentedShapes(index, count = 4).shape,
-        color = if (expanded) MaterialTheme.colorScheme.surfaceContainerHigh
-            else MaterialTheme.colorScheme.surfaceContainerLow
+        color = MaterialTheme.colorScheme.surfaceBright
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -466,8 +454,8 @@ private fun FilePickItem(
 ) {
     val optional = onClear != null
     val colors = MaterialTheme.colorScheme
-    val container = if (file == null) colors.surfaceContainerHigh else colors.secondaryContainer
-    val content = if (file == null) colors.onSurface else colors.onSecondaryContainer
+    val container = if (file == null) colors.surfaceBright else colors.primaryContainer
+    val content = if (file == null) colors.onSurface else colors.onPrimaryContainer
     SegmentedListItem(
         onClick = onClick,
         enabled = enabled,
@@ -537,18 +525,16 @@ private fun ImportProgressPanel(state: InstallProgress, modifier: Modifier = Mod
     val stroke = Stroke(width = with(LocalDensity.current) { 7.dp.toPx() }, cap = StrokeCap.Round)
 
     Column(modifier) {
-        PanelTitle(Strings.importScreen.progressTitle)
+        PaneHeader(Strings.importScreen.progressTitle)
         Surface(
             modifier = Modifier.fillMaxWidth().weight(1f),
             shape = ListItemDefaults.segmentedShapes(0, 2).shape,
-            color = colors.surfaceContainerHigh
+            color = colors.surfaceBright
         ) {
             Box(Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
                 CircularWavyProgressIndicator(
                     progress = { progress / 100f },
                     modifier = Modifier.sizeIn(maxWidth = 180.dp, maxHeight = 180.dp).aspectRatio(1f),
-                    color = colors.primary,
-                    trackColor = colors.outlineVariant,
                     stroke = stroke,
                     trackStroke = stroke,
                     amplitude = { if (it > 0f && it < 0.95f) 1f else 0f },
@@ -565,7 +551,7 @@ private fun ImportProgressPanel(state: InstallProgress, modifier: Modifier = Mod
         Surface(
             modifier = Modifier.fillMaxWidth().height(84.dp),
             shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-            color = colors.surfaceContainerHigh
+            color = colors.surfaceBright
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),

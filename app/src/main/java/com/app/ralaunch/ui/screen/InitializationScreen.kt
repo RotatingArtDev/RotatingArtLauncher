@@ -142,7 +142,7 @@ fun InitializationScreen(
     // ====== UI ======
     Surface(
         modifier = Modifier.fillMaxSize(),
-        tonalElevation = 2.dp
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column {
             AnimatedContent(
@@ -217,7 +217,7 @@ private fun LegalPage(
                 .fillMaxHeight(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                containerColor = MaterialTheme.colorScheme.surfaceBright
             )
         ) {
             Column(
@@ -251,7 +251,10 @@ private fun LegalPage(
             modifier = Modifier
                 .weight(0.62f)
                 .fillMaxHeight(),
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceBright
+            )
         ) {
             Column(
                 modifier = Modifier
@@ -320,7 +323,10 @@ private fun SetupPage(
             modifier = Modifier
                 .weight(0.42f)
                 .fillMaxHeight(),
-            shape = RoundedCornerShape(20.dp)
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceBright
+            )
         ) {
             Column(
                 modifier = Modifier
@@ -553,7 +559,7 @@ private fun ComponentListCard(
             .fillMaxWidth(),  // 添加 fillMaxWidth 确保宽度填满
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = MaterialTheme.colorScheme.surfaceBright
         )
     ) {
         Column(

@@ -182,11 +182,9 @@ fun GameListContent(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 页面背景与项目统一：不透明 Surface(tonalElevation = 2.dp)，遮住窗口背景渐变，
-    // 且与 NavigationRail 的 surfaceColorAtElevation(2.dp) 及其他页面一致
     Surface(
         modifier = modifier.fillMaxSize(),
-        tonalElevation = 2.dp
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Row(
             modifier = Modifier
@@ -224,8 +222,7 @@ fun GameListContent(
                     .weight(0.38f)
                     .fillMaxHeight(),
                 shape = MaterialTheme.shapes.large,
-                // 高于页面背景(surfaceContainerLow)一级，对齐 SettingsGroup 容器层级
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
+                color = MaterialTheme.colorScheme.surfaceBright
             ) {
                 GameDetailPanel(
                     game = selectedGame,
@@ -253,10 +250,9 @@ private fun GameCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.secondaryContainer
+                MaterialTheme.colorScheme.primaryContainer
             } else {
-                // 高于页面背景一级，对齐 AnnouncementScreen 列表卡片层级
-                MaterialTheme.colorScheme.surfaceContainerHighest
+                MaterialTheme.colorScheme.surfaceBright
             }
         )
     ) {
@@ -278,7 +274,7 @@ private fun GameCard(
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                 color = if (isSelected) {
-                    MaterialTheme.colorScheme.onSecondaryContainer
+                    MaterialTheme.colorScheme.onPrimaryContainer
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },

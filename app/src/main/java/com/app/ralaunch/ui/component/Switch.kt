@@ -6,7 +6,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
@@ -42,16 +41,7 @@ fun Switch(
     onCheckedChange: ((Boolean) -> Unit)?,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    colors: SwitchColors = SwitchDefaults.colors(
-        checkedThumbColor = MaterialTheme.colorScheme.primaryContainer,
-        checkedTrackColor = MaterialTheme.colorScheme.primary,
-        uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-        disabledCheckedThumbColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-        disabledCheckedTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f),
-        disabledUncheckedThumbColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-        disabledUncheckedTrackColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-    ),
+    colors: SwitchColors = SwitchDefaults.colors(),
     interactionSource: MutableInteractionSource? = null
 ) {
     androidx.compose.material3.Switch(
@@ -65,12 +55,7 @@ fun Switch(
             Icon(
                 imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
                 contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = if (checked) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.surface
-                }
+                modifier = Modifier.size(14.dp)
             )
         }
     )

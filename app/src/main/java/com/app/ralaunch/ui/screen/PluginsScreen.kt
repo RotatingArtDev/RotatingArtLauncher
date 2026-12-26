@@ -48,6 +48,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.PaneContentPadding
+import com.app.ralaunch.ui.component.PaneHeader
 import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.utils.StreamUtils
 import com.app.ralaunch.utils.TemporaryFileAcquirer
@@ -214,23 +216,16 @@ fun PluginsContent(
     onDeleteClick: (ModuleItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 页面背景与项目统一：不透明 Surface(tonalElevation = 2.dp)，与 NavigationRail 及其他页面一致
     Surface(
         modifier = modifier.fillMaxSize(),
-        tonalElevation = 2.dp
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp)
+                .padding(PaneContentPadding)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = Strings.plugins.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
+            PaneHeader(Strings.plugins.title) {
                 IconButton(onClick = onRefreshClick) {
                     Icon(
                         imageVector = Icons.Filled.Refresh,
@@ -247,7 +242,6 @@ fun PluginsContent(
                     Text(Strings.plugins.add, maxLines = 1)
                 }
             }
-            Spacer(modifier = Modifier.height(12.dp))
             if (modules.isEmpty()) {
                 EmptyPluginsContent(modifier = Modifier.fillMaxSize())
             } else {
@@ -280,9 +274,8 @@ private fun ModuleCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        // 高于页面背景一级，对齐 GameCard/Announcement 列表卡片层级
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+            containerColor = MaterialTheme.colorScheme.surfaceBright
         )
     ) {
         Row(

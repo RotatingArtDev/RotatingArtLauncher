@@ -10,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -31,6 +30,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.models.AppSettings
@@ -114,10 +114,7 @@ fun AppearanceScreen() {
                     Box {
                         OutlinedButton(
                             onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            )
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
                                 text = themeMode.string(),
@@ -204,10 +201,7 @@ fun AppearanceScreen() {
                     Box {
                         OutlinedButton(
                             onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            )
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
                                 text = StringsResource.Language.fromCode(language).string(),
@@ -260,29 +254,26 @@ private fun ColorPickerDialog(
     var currentColor by remember { mutableStateOf(initialColor) }
     val controller = remember { ColorPickerController() }
 
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
         Surface(
+            modifier = Modifier.padding(16.dp).widthIn(max = 568.dp),
             shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 0.dp
         ) {
-            Column(
+            FlowRow(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                itemVerticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = Strings.settings.appearance.colorPickerTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-
                 HsvColorPicker(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(280.dp),
+                    modifier = Modifier.size(240.dp),
                     initialColor = currentColor,
                     onColorChanged = { colorEnvelope ->
                         currentColor = colorEnvelope.color
@@ -290,22 +281,26 @@ private fun ColorPickerDialog(
                     controller = controller
                 )
 
-                AlphaSlider(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
-                    wheelAlpha = currentColor.alpha,
-                    initialColor = currentColor.copy(alpha = 1f),
-                    controller = controller
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Column(
+                    modifier = Modifier.width(256.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    Text(
+                        text = Strings.settings.appearance.colorPickerTitle,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    AlphaSlider(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(32.dp),
+                        wheelAlpha = currentColor.alpha,
+                        initialColor = currentColor.copy(alpha = 1f),
+                        controller = controller
+                    )
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -325,7 +320,7 @@ private fun ColorPickerDialog(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "HEX: #${currentColor.toHex()}",
+                                text = "HEX: ${currentColor.toHex()}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -333,6 +328,7 @@ private fun ColorPickerDialog(
                     }
 
                     Row(
+                        modifier = Modifier.align(Alignment.End),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         TextButton(

@@ -16,7 +16,6 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Texture
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -143,10 +142,7 @@ fun GameScreen() {
                     Box {
                         OutlinedButton(
                             onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            )
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
                                 text = qualityLevel.displayName(),
@@ -201,10 +197,7 @@ fun GameScreen() {
                     Box {
                         OutlinedButton(
                             onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            )
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
                                 text = targetFps.displayName(),
@@ -263,10 +256,7 @@ fun GameScreen() {
                     Box {
                         OutlinedButton(
                             onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp),
-                            colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            )
+                            shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
                                 text = selected ?: Strings.settings.game.dotnetNotSelected,

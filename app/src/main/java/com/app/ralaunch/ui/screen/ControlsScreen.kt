@@ -22,7 +22,6 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
@@ -32,6 +31,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.Switch
@@ -200,7 +200,7 @@ private fun ControlLayoutScreen(
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         // 双栏布局
         Row(modifier = Modifier.fillMaxSize()) {
@@ -357,7 +357,7 @@ private fun LayoutListPanel(
             ) {
                 itemsIndexed(layouts, key = { _, pack -> pack.id }) { index, pack ->
                     LayoutListItem(
-                        shape = ListItemDefaults.segmentedShapes(index, layouts.size).shape,
+                        shapes = ListItemDefaults.segmentedShapes(index, layouts.size),
                         pack = pack,
                         isDefault = pack.id == selectedPackId,
                         isQuickSwitch = pack.id in quickSwitchIds,
@@ -443,7 +443,7 @@ private fun LayoutFabMenu(
  */
 @Composable
 private fun LayoutListItem(
-    shape: Shape,
+    shapes: ListItemShapes,
     pack: ControlPackInfo,
     isDefault: Boolean,
     isQuickSwitch: Boolean,
@@ -458,43 +458,23 @@ private fun LayoutListItem(
     onDeleteClick: () -> Unit,
     onExportClick: () -> Unit
 ) {
-    Surface(
+    SegmentedListItem(
         selected = isSelected,
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = shape,
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceContainerHigh
+        shapes = shapes,
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceBright,
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ),
+        contentPadding = PaddingValues(12.dp)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // 图标
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                } else {
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)
-                },
-                modifier = Modifier.size(40.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        Icons.Default.TouchApp,
-                        null,
-                        modifier = Modifier.size(20.dp),
-                        tint = if (isSelected) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                }
-            }
+            LayoutEmblem(size = 40.dp, highlighted = isSelected)
 
             Spacer(modifier = Modifier.width(12.dp))
 
@@ -680,14 +660,16 @@ private fun LayoutDetailPanel(
 }
 
 @Composable
-private fun LayoutEmblem() {
+private fun LayoutEmblem(size: Dp = 56.dp, highlighted: Boolean = true) {
+    val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.size(56.dp),
+        modifier = Modifier.size(size),
         shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.primary
+        color = if (highlighted) colors.primary else colors.onSurface.copy(alpha = 0.1f),
+        contentColor = if (highlighted) colors.onPrimary else colors.onSurfaceVariant
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.TouchApp, contentDescription = null, modifier = Modifier.size(28.dp))
+            Icon(Icons.Default.TouchApp, contentDescription = null, modifier = Modifier.size(size / 2))
         }
     }
 }
@@ -696,8 +678,8 @@ private fun LayoutEmblem() {
 private fun LayoutSummary(layout: ControlPackInfo) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceBright
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -738,7 +720,7 @@ private fun LayoutOptions(
     onToggleQuickSwitch: (Boolean) -> Unit
 ) {
     val colors = ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        containerColor = MaterialTheme.colorScheme.surfaceBright
     )
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         val firstShapes = ListItemDefaults.segmentedShapes(0, 2)
