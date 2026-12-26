@@ -1,28 +1,19 @@
 package com.app.ralaunch.ui.controls.overlay
 
-import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import kotlin.math.roundToInt
 import com.app.ralaunch.utils.logging.ConsoleManager
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
@@ -31,11 +22,9 @@ import com.app.ralaunch.utils.controls.ControlPackManager
 import com.app.ralaunch.utils.controls.textures.TextureConfig
 import com.app.ralaunch.utils.controls.textures.TextureLoader
 import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
-import com.app.ralaunch.ui.controls.views.GridOverlayView
 import com.app.ralaunch.ui.controls.editor.*
 import com.app.ralaunch.config.AppConfig
 import kotlinx.coroutines.flow.SharedFlow
-import java.io.File
 
 /**
  * 游戏内控制 Overlay
@@ -46,12 +35,10 @@ fun GameControlsOverlay(
     controlLayoutView: ControlLayoutView,
     toggleFloatingBallEvent: SharedFlow<Unit>,
     onExitGame: () -> Unit,
-    onEditModeChanged: (Boolean) -> Unit = {},
-    onActiveAreaChanged: (android.graphics.RectF?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // 菜单状态
-    val menuState = rememberFloatingMenuState()
+    val menuState = remember { FloatingMenuState() }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     
@@ -60,6 +47,7 @@ fun GameControlsOverlay(
     
     // 初始化菜单状态 & 启动日志收集
     LaunchedEffect(Unit) {
+        menuState.isControlsVisible = controlLayoutView.isControlsVisible
         menuState.isFpsDisplayEnabled = AppConfig.c.fpsDisplayEnabled
         menuState.isTouchEventEnabled = AppConfig.c.touchEventEnabled
         ConsoleManager.start()
@@ -76,24 +64,23 @@ fun GameControlsOverlay(
         menuState.isDebugLogEnabled = debugLogVisible
     }
     
-    // 监听返回键切换悬浮球可见性
+    var selectedControl by remember { mutableStateOf<ControlData?>(null) }
+    var showEditorSettings by remember { mutableStateOf(false) }
+    var showExitDialog by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+
     LaunchedEffect(toggleFloatingBallEvent) {
         toggleFloatingBallEvent.collect {
-            menuState.toggleFloatingBallVisibility()
+            when {
+                selectedControl != null -> selectedControl = null
+                menuState.isPaletteVisible -> menuState.isPaletteVisible = false
+                menuState.isExpanded -> menuState.closeMenu()
+                menuState.isInEditMode -> menuState.isExpanded = true
+                else -> menuState.isFloatingBallVisible = !menuState.isFloatingBallVisible
+            }
         }
     }
-    
-    // 通知外部编辑模式变化
-    LaunchedEffect(menuState.isInEditMode) {
-        onEditModeChanged(menuState.isInEditMode)
-    }
-    
-    // 当前选中的控件
-    var selectedControl by remember { mutableStateOf<ControlData?>(null) }
-    
-    // 布局数据
-    var currentLayout by remember { mutableStateOf<ControlLayout?>(controlLayoutView.currentLayout) }
-    
+
     // 是否有未保存的更改
     var hasUnsavedChanges by remember { mutableStateOf(false) }
     
@@ -102,17 +89,6 @@ fun GameControlsOverlay(
     var showJoystickKeyMapping by remember { mutableStateOf<ControlData.Joystick?>(null) }
     var showTextureSelector by remember { mutableStateOf<Pair<ControlData, String>?>(null) }
     var showPolygonEditor by remember { mutableStateOf<ControlData.Button?>(null) }
-    
-    // 属性面板偏移量（可拖动）
-    var propertyPanelOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-    var rootSize by remember { mutableStateOf(IntSize.Zero) }
-    var propertyPanelBounds by remember { mutableStateOf<Rect?>(null) }
-
-    LaunchedEffect(menuState.isInEditMode, selectedControl) {
-        if (!menuState.isInEditMode || selectedControl == null) {
-            propertyPanelBounds = null
-        }
-    }
     
     // 图片选择器
     val imagePickerLauncher = rememberLauncherForActivityResult(
@@ -137,136 +113,80 @@ fun GameControlsOverlay(
         }
     }
     
-    // 获取屏幕尺寸用于计算活跃区域
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val screenWidthPx = with(density) { configuration.screenWidthDp.dp.toPx() }
-    val screenHeightPx = with(density) { configuration.screenHeightDp.dp.toPx() }
-    
-    // 更新 Compose 活跃区域（菜单展开或属性面板显示时）
-    LaunchedEffect(menuState.isExpanded, selectedControl, menuState.isInEditMode, propertyPanelOffset) {
-        if (menuState.isExpanded || (menuState.isInEditMode && selectedControl != null)) {
-            // 计算活跃区域：左侧菜单 + 右侧属性面板
-            val menuWidth = with(density) { 300.dp.toPx() }  // 菜单大约 260dp + padding
-            val panelWidth = with(density) { 350.dp.toPx() } // 属性面板大约 320dp + padding
-            
-            // 创建一个覆盖活跃 UI 的矩形
-            val rect = android.graphics.RectF()
-            if (menuState.isExpanded) {
-                rect.union(0f, 0f, menuWidth, screenHeightPx)
+    fun finishEditing() {
+        showExitDialog = false
+        selectedControl = null
+        menuState.closeMenu()
+        menuState.isGhostMode = false
+        menuState.isInEditMode = false
+        controlLayoutView.isModifiable = false
+        controlLayoutView.isControlsVisible = menuState.isControlsVisible
+        if (hasUnsavedChanges) controlLayoutView.loadLayoutFromPackManager()
+        hasUnsavedChanges = false
+    }
+
+    fun saveLayout(exit: Boolean) {
+        val layout = controlLayoutView.currentLayout ?: return
+        val packId = ControlPackManager.selectedPackId ?: return
+        if (saving) return
+        saving = true
+        scope.launch {
+            try {
+                ControlPackManager.save(packId, layout)
+                hasUnsavedChanges = false
+                if (exit) finishEditing() else menuState.closeMenu()
+            } catch (_: java.io.IOException) {
+                Toast.makeText(context, Strings.operationFailed, Toast.LENGTH_SHORT).show()
+            } finally {
+                saving = false
             }
-            if (menuState.isInEditMode && selectedControl != null) {
-                rect.union(screenWidthPx - panelWidth + propertyPanelOffset.x, 0f, screenWidthPx, screenHeightPx)
-            }
-            onActiveAreaChanged(rect)
-        } else {
-            onActiveAreaChanged(null)
         }
     }
-    
-    // 回调实现
+
     val callbacks = remember(controlLayoutView, context) {
         object : FloatingMenuCallbacks {
-            override fun onAddButton() {
-                val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
-                    it.controls = mutableListOf()
-                }
-                InGameControlOperations.addButton(layout)
-                controlLayoutView.loadLayout(layout)
-                currentLayout = layout
-                hasUnsavedChanges = true
-            }
-            
-            override fun onAddJoystick() {
-                val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
-                    it.controls = mutableListOf()
-                }
-                InGameControlOperations.addJoystick(layout, ControlData.Joystick.Mode.KEYBOARD, false)
-                controlLayoutView.loadLayout(layout)
-                currentLayout = layout
-                hasUnsavedChanges = true
-            }
-            
-            override fun onAddTouchPad() {
-                val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
-                    it.controls = mutableListOf()
-                }
-                InGameControlOperations.addTouchPad(layout)
-                controlLayoutView.loadLayout(layout)
-                currentLayout = layout
-                hasUnsavedChanges = true
-            }
-            
-            override fun onAddMouseWheel() {
-                val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
-                    it.controls = mutableListOf()
-                }
-                InGameControlOperations.addMouseWheel(layout)
-                controlLayoutView.loadLayout(layout)
-                currentLayout = layout
-                hasUnsavedChanges = true
-            }
-            
-            override fun onAddText() {
-                val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
-                    it.controls = mutableListOf()
-                }
-                InGameControlOperations.addText(layout)
-                controlLayoutView.loadLayout(layout)
-                currentLayout = layout
-                hasUnsavedChanges = true
-            }
-            
-            override fun onAddRadialMenu() {
-                val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
-                    it.controls = mutableListOf()
-                }
-                InGameControlOperations.addRadialMenu(layout)
-                controlLayoutView.loadLayout(layout)
-                currentLayout = layout
-                hasUnsavedChanges = true
-            }
-            
-            override fun onAddDPad() {
-                val layout = controlLayoutView.currentLayout ?: ControlLayout().also {
-                    it.controls = mutableListOf()
-                }
-                InGameControlOperations.addDPad(layout)
-                controlLayoutView.loadLayout(layout)
-                currentLayout = layout
-                hasUnsavedChanges = true
-            }
-            
-            override fun onSave() {
+            override fun onAddControl(type: String) {
                 val layout = controlLayoutView.currentLayout ?: return
-                val packId = ControlPackManager.selectedPackId ?: return
-                scope.launch {
-                    ControlPackManager.save(packId, layout)
-                    hasUnsavedChanges = false
-                }
+                val control = createControl(type, layout.controls.size + 1) ?: return
+                layout.controls.add(control)
+                controlLayoutView.loadLayout(layout)
+                hasUnsavedChanges = true
+                selectedControl = control
             }
-            
-            override fun onToggleEditMode() {
-                // isModifiable 已在 LaunchedEffect 中设置
-                if (!menuState.isInEditMode) {
-                    // 退出编辑模式时重新加载布局
-                    controlLayoutView.loadLayoutFromPackManager()
-                    selectedControl = null
+
+            override fun onOpenSettings() { showEditorSettings = true }
+            override fun onSave() = saveLayout(exit = false)
+
+            override fun onEnterEditMode() {
+                if (controlLayoutView.currentLayout == null) {
+                    Toast.makeText(context, Strings.layouts.emptyTitle, Toast.LENGTH_SHORT).show()
+                    return
                 }
+                menuState.isControlsVisible = controlLayoutView.isControlsVisible
+                controlLayoutView.isControlsVisible = true
+                controlLayoutView.isModifiable = true
+                menuState.isInEditMode = true
             }
-            
+
+            override fun onExitEditMode() {
+                if (hasUnsavedChanges) showExitDialog = true else finishEditing()
+            }
+
             override fun onToggleControls() {
-                controlLayoutView.isControlsVisible = menuState.isControlsVisible
+                controlLayoutView.toggleControlsVisible()
+                menuState.isControlsVisible = controlLayoutView.isControlsVisible
             }
-            
+
             override fun onFpsDisplayChanged(enabled: Boolean) {
+                menuState.isFpsDisplayEnabled = enabled
                 AppConfig.s.fpsDisplayEnabled = enabled
             }
 
             override fun onTouchEventChanged(enabled: Boolean) {
+                menuState.isTouchEventEnabled = enabled
                 AppConfig.s.touchEventEnabled = enabled
             }
-            
+
             override fun onExitGame() {
                 onExitGame()
             }
@@ -286,8 +206,6 @@ fun GameControlsOverlay(
 
                     // 更新菜单状态
                     menuState.activePackId = packId
-                    val newLayout = ControlPackManager.layout(packId)
-                    currentLayout = newLayout
 
                     hasUnsavedChanges = false
                     selectedControl = null
@@ -308,7 +226,7 @@ fun GameControlsOverlay(
                 hasUnsavedChanges = true
             }
             override fun onControlDragging(isDragging: Boolean) {
-                menuState.isGhostMode = isDragging
+                menuState.isDragging = isDragging
             }
             override fun onControlInUse(inUse: Boolean) {
                 // 控件正在被使用时，悬浮菜单进入幽灵模式
@@ -317,13 +235,7 @@ fun GameControlsOverlay(
         })
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .onGloballyPositioned { coordinates ->
-                rootSize = coordinates.size
-            }
-    ) {
+    Box(modifier.fillMaxSize()) {
         // 点击空白区域关闭菜单和属性面板
         if (menuState.isExpanded || (menuState.isInEditMode && selectedControl != null)) {
             Box(
@@ -333,129 +245,84 @@ fun GameControlsOverlay(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null
                     ) {
-                        menuState.isExpanded = false
+                        menuState.closeMenu()
                         selectedControl = null
                     }
             )
         }
         
-        // 网格辅助线 (仅编辑模式，不拦截触摸事件)
-        if (menuState.isGridVisible && menuState.isInEditMode) {
-            AndroidView(
-                factory = { context -> 
-                    GridOverlayView(context).apply {
-                        // 禁用触摸事件，让事件穿透到下层
-                        isClickable = false
-                        isFocusable = false
-                    }
-                },
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+        if (menuState.isGridVisible && menuState.isInEditMode) EditorGrid()
 
-        // 悬浮菜单
-        FloatingControlMenu(
-            mode = FloatingMenuMode.IN_GAME,
-            state = menuState,
-            callbacks = callbacks
-        )
         val copySuffix = Strings.editor.copySuffix
         val isPropertyPanelVisible = menuState.isInEditMode && selectedControl != null
-
-        // 右侧属性面板 (仅编辑模式下选中控件时显示，可拖动)
-        AnimatedVisibility(
-            visible = isPropertyPanelVisible,
-            enter = slideInHorizontally(initialOffsetX = { it }) + fadeIn(),
-            exit = slideOutHorizontally(targetOffsetX = { it }) + fadeOut(),
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .offset { IntOffset(propertyPanelOffset.x.roundToInt(), propertyPanelOffset.y.roundToInt()) }
+        FloatingControlMenu(menuState, callbacks, isPropertyPanelVisible)
+        BoxWithConstraints(
+            Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp)
+                .graphicsLayer { alpha = if (menuState.isGhostMode) 0.35f else 1f }
         ) {
-            Box(
-                modifier = Modifier.onGloballyPositioned { coordinates ->
-                    val position = coordinates.positionInRoot()
-                    propertyPanelBounds = Rect(
-                        left = position.x,
-                        top = position.y,
-                        right = position.x + coordinates.size.width,
-                        bottom = position.y + coordinates.size.height
-                    )
-                }
-            ) {
-                PropertyPanel(
-                    control = selectedControl,
-                    onUpdate = { updatedControl ->
-                        // 更新控件数据 - 使用 id 作为标识
-                        val layout = controlLayoutView.currentLayout ?: return@PropertyPanel
-                        if (updateControlInLayout(layout, updatedControl)) {
-                            controlLayoutView.loadLayout(layout)
-                            currentLayout = layout
-                            hasUnsavedChanges = true
-                        }
-                        selectedControl = updatedControl
-                    },
-                    onClose = { selectedControl = null },
-                    onOpenKeySelector = { button -> showKeySelector = button },
-                    onOpenJoystickKeyMapping = { joystick -> showJoystickKeyMapping = joystick },
-                    onOpenTextureSelector = { control, type -> showTextureSelector = control to type },
-                    onOpenPolygonEditor = { button -> showPolygonEditor = button },
-                    onDrag = { delta ->
-                        propertyPanelOffset = androidx.compose.ui.geometry.Offset(
-                            propertyPanelOffset.x + delta.x,
-                            propertyPanelOffset.y + delta.y
-                        )
+            PropertyPanel(
+                control = selectedControl.takeIf { isPropertyPanelVisible },
+                onUpdate = { updatedControl ->
+                    // 更新控件数据 - 使用 id 作为标识
+                    val layout = controlLayoutView.currentLayout ?: return@PropertyPanel
+                    if (updateControlInLayout(layout, updatedControl)) {
+                        controlLayoutView.loadLayout(layout)
+                        hasUnsavedChanges = true
                     }
-                )
-            }
-        }
-
-        // 调试日志覆盖层（不拦截触摸）
-        DebugLogOverlay(visible = debugLogVisible)
-        val isPropertyToolbarVisible =
-            isPropertyPanelVisible &&
-                propertyPanelBounds != null &&
-                rootSize != IntSize.Zero
-
-        AnimatedVisibility(
-            visible = isPropertyToolbarVisible,
-            enter = fadeIn(animationSpec = tween(durationMillis = 180)),
-            exit = fadeOut(animationSpec = tween(durationMillis = 140))
-        ) {
-            val bounds = propertyPanelBounds ?: return@AnimatedVisibility
-            PropertyPanelToolbar(
-                panelBounds = bounds,
-                rootSize = rootSize,
-                alpha = if (menuState.isGhostMode) 0.3f else 1.0f,
+                    selectedControl = updatedControl
+                },
+                onClose = { selectedControl = null },
+                onOpenKeySelector = { button -> showKeySelector = button },
+                onOpenJoystickKeyMapping = { joystick -> showJoystickKeyMapping = joystick },
+                onOpenTextureSelector = { control, type -> showTextureSelector = control to type },
+                onOpenPolygonEditor = { button -> showPolygonEditor = button },
                 onDuplicate = {
-                    val layout = controlLayoutView.currentLayout ?: return@PropertyPanelToolbar
-                    val controlToDuplicate = selectedControl ?: return@PropertyPanelToolbar
+                    val layout = controlLayoutView.currentLayout ?: return@PropertyPanel
+                    val controlToDuplicate = selectedControl ?: return@PropertyPanel
                     val duplicated = controlToDuplicate.deepCopy().apply {
                         id = java.util.UUID.randomUUID().toString()
                         name = "${controlToDuplicate.name}_$copySuffix"
                         x = (x + 0.05f).coerceAtMost(0.95f)
                         y = (y + 0.05f).coerceAtMost(0.95f)
                     }
-                    addControlToLayout(layout, duplicated)
+                    layout.controls.add(duplicated)
                     controlLayoutView.loadLayout(layout)
-                    currentLayout = layout
                     hasUnsavedChanges = true
                     selectedControl = duplicated
                 },
                 onDelete = {
-                    val layout = controlLayoutView.currentLayout ?: return@PropertyPanelToolbar
-                    val controlToDelete = selectedControl ?: return@PropertyPanelToolbar
-                    removeControlFromLayout(layout, controlToDelete.id)
+                    val layout = controlLayoutView.currentLayout ?: return@PropertyPanel
+                    val controlToDelete = selectedControl ?: return@PropertyPanel
+                    layout.controls.removeAll { it.id == controlToDelete.id }
                     controlLayoutView.loadLayout(layout)
-                    currentLayout = layout
                     hasUnsavedChanges = true
                     selectedControl = null
                 }
             )
         }
+        DebugLogOverlay(visible = debugLogVisible)
     }
 
     // ========== 对话框 ==========
     
+    if (showEditorSettings) {
+        EditorSettingsDialog(
+            isGridVisible = menuState.isGridVisible,
+            onToggleGrid = { menuState.isGridVisible = it },
+            onDismiss = { showEditorSettings = false }
+        )
+    }
+    if (showExitDialog && !saving) {
+        ExitConfirmDialog(
+            onSaveAndExit = { saveLayout(exit = true) },
+            onExitWithoutSaving = ::finishEditing,
+            onDismiss = { showExitDialog = false }
+        )
+    }
+    if (saving) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = {}) { CircularProgressIndicator() }
+    }
+
     // 按键绑定选择器对话框
     showKeySelector?.let { button ->
         KeyBindingDialog(
@@ -593,29 +460,9 @@ fun GameControlsOverlay(
     }
 }
 
-private fun getPreferredControls(layout: ControlLayout): MutableList<ControlData> {
-    return layout.controls
-}
-
-private fun addControlToLayout(layout: ControlLayout, control: ControlData) {
-    getPreferredControls(layout).add(control)
-}
-
 private fun updateControlInLayout(layout: ControlLayout, updatedControl: ControlData): Boolean {
-    val preferredControls = getPreferredControls(layout)
-    val preferredIndex = preferredControls.indexOfFirst { it.id == updatedControl.id }
-    if (preferredIndex >= 0) {
-        preferredControls[preferredIndex] = updatedControl
-        return true
-    }
-
-    return false
-}
-
-private fun removeControlFromLayout(layout: ControlLayout, controlId: String): Boolean {
-    val preferredControls = getPreferredControls(layout)
-    if (preferredControls.removeAll { it.id == controlId }) {
-        return true
-    }
-    return false
+    val index = layout.controls.indexOfFirst { it.id == updatedControl.id }
+    if (index < 0) return false
+    layout.controls[index] = updatedControl
+    return true
 }

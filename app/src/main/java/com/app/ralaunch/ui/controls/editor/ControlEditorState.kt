@@ -1,7 +1,5 @@
 package com.app.ralaunch.ui.controls.editor
 
-import androidx.compose.ui.geometry.Offset
-
 import kotlinx.coroutines.CoroutineScope
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
@@ -20,14 +18,6 @@ import java.util.UUID
 class ControlEditorState(
     private val scope: CoroutineScope
 ) {
-
-    private fun nextControlName(baseLabel: String, count: Int): String {
-        return "$baseLabel $count"
-    }
-
-    // 菜单偏移位置 (自由拖拽)
-    private val _menuOffset = MutableStateFlow(Offset(100f, 100f))
-    val menuOffset: StateFlow<Offset> = _menuOffset.asStateFlow()
 
     // 菜单是否展开 (悬浮球展开状态)
     private val _isMenuExpanded = MutableStateFlow(false)
@@ -196,13 +186,6 @@ class ControlEditorState(
     }
 
     /**
-     * 更新菜单偏移
-     */
-    fun updateMenuOffset(delta: Offset) {
-        _menuOffset.value = _menuOffset.value + delta
-    }
-
-    /**
      * 设置幽灵模式
      */
     fun setGhostMode(active: Boolean) {
@@ -215,60 +198,7 @@ class ControlEditorState(
     fun addNewControl(type: String) {
         val controls = getActiveControls() ?: return
         
-        val newControl = when (type) {
-            "button" -> ControlData.Button().apply {
-                name = nextControlName(Strings.editor.defaultButtonName, controls.size + 1)
-                x = 0.5f
-                y = 0.5f
-                width = 0.1f
-                height = 0.1f
-            }
-            "joystick" -> ControlData.Joystick().apply {
-                name = nextControlName(Strings.editor.controlTypeJoystick, controls.size + 1)
-                x = 0.2f
-                y = 0.7f
-                width = 0.25f
-                height = 0.25f
-            }
-            "touchpad" -> ControlData.TouchPad().apply {
-                name = nextControlName(Strings.editor.defaultTouchpadName, controls.size + 1)
-                x = 0.7f
-                y = 0.7f
-                width = 0.3f
-                height = 0.3f
-            }
-            "mousewheel" -> ControlData.MouseWheel().apply {
-                name = nextControlName(Strings.editor.defaultMousewheelName, controls.size + 1)
-                x = 0.9f
-                y = 0.5f
-                width = 0.08f
-                height = 0.15f
-            }
-            "text" -> ControlData.Text().apply {
-                name = nextControlName(Strings.editor.defaultTextName, controls.size + 1)
-                displayText = Strings.editor.defaultTextName
-                x = 0.5f
-                y = 0.3f
-                width = 0.15f
-                height = 0.05f
-            }
-            "radialmenu" -> ControlData.RadialMenu().apply {
-                name = nextControlName(Strings.editor.radialMenuLabel, controls.size + 1)
-                x = 0.5f
-                y = 0.5f
-                width = 0.12f
-                height = 0.12f
-            }
-            "dpad" -> ControlData.DPad().apply {
-                name = nextControlName(Strings.editor.dpadLabel, controls.size + 1)
-                x = 0.15f
-                y = 0.65f
-                width = 0.25f
-                height = 0.25f
-            }
-            else -> return
-        }
-
+        val newControl = createControl(type, controls.size + 1) ?: return
         val newControls = controls.toMutableList()
         newControls.add(newControl)
         updateLayoutWithControls(newControls)
@@ -542,4 +472,58 @@ class ControlEditorState(
         updateControl(updated)
         _showTextureSelector.value = null
     }
+}
+
+internal fun createControl(type: String, number: Int): ControlData? = when (type) {
+    "button" -> ControlData.Button().apply {
+        name = "${Strings.editor.defaultButtonName} $number"
+        x = 0.5f
+        y = 0.5f
+        width = 0.1f
+        height = 0.1f
+    }
+    "joystick" -> ControlData.Joystick().apply {
+        name = "${Strings.editor.controlTypeJoystick} $number"
+        x = 0.2f
+        y = 0.7f
+        width = 0.25f
+        height = 0.25f
+    }
+    "touchpad" -> ControlData.TouchPad().apply {
+        name = "${Strings.editor.defaultTouchpadName} $number"
+        x = 0.7f
+        y = 0.7f
+        width = 0.3f
+        height = 0.3f
+    }
+    "mousewheel" -> ControlData.MouseWheel().apply {
+        name = "${Strings.editor.defaultMousewheelName} $number"
+        x = 0.9f
+        y = 0.5f
+        width = 0.08f
+        height = 0.15f
+    }
+    "text" -> ControlData.Text().apply {
+        name = "${Strings.editor.defaultTextName} $number"
+        displayText = Strings.editor.defaultTextName
+        x = 0.5f
+        y = 0.3f
+        width = 0.15f
+        height = 0.05f
+    }
+    "radialmenu" -> ControlData.RadialMenu().apply {
+        name = "${Strings.editor.radialMenuLabel} $number"
+        x = 0.5f
+        y = 0.5f
+        width = 0.12f
+        height = 0.12f
+    }
+    "dpad" -> ControlData.DPad().apply {
+        name = "${Strings.editor.dpadLabel} $number"
+        x = 0.15f
+        y = 0.65f
+        width = 0.25f
+        height = 0.25f
+    }
+    else -> null
 }

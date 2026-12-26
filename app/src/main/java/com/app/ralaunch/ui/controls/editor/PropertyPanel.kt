@@ -1,390 +1,428 @@
 package com.app.ralaunch.ui.controls.editor
 
+import androidx.compose.animation.*
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.Switch
+import com.app.ralaunch.ui.component.SettingsEditField
+import com.app.ralaunch.ui.component.SettingsSegment
+import com.app.ralaunch.ui.component.SettingsSectionLabel
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.config.AppConfig
 import kotlin.math.roundToInt
 
-private val PropertyPanelWidth = 384.dp
+private val PropertyPanelWidth = 376.dp
 
 @Composable
-fun PropertyPanel(
+internal fun BoxWithConstraintsScope.PropertyPanel(
     control: ControlData?,
+    onDuplicate: () -> Unit,
+    onDelete: () -> Unit,
     onUpdate: (ControlData) -> Unit,
     onClose: () -> Unit,
     onOpenKeySelector: ((ControlData.Button) -> Unit)? = null,
     onOpenJoystickKeyMapping: ((ControlData.Joystick) -> Unit)? = null,
     onOpenTextureSelector: ((ControlData, String) -> Unit)? = null,
     onOpenPolygonEditor: ((ControlData.Button) -> Unit)? = null,
-    onDrag: ((androidx.compose.ui.geometry.Offset) -> Unit)? = null
+    modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxHeight()
-            .width(PropertyPanelWidth)
-            .padding(16.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.95f),
-        tonalElevation = 12.dp,
-        shadowElevation = 8.dp
+    val panelWidth = minOf(maxWidth, PropertyPanelWidth)
+    val minX = with(LocalDensity.current) { panelWidth.roundToPx() } - constraints.maxWidth
+    val maxY = constraints.maxHeight * 0.65f
+    var offset by remember(minX, maxY) { mutableStateOf(Offset.Zero) }
+    AnimatedVisibility(
+        visible = control != null,
+        enter = slideInHorizontally { it } + fadeIn(),
+        exit = slideOutHorizontally { it } + fadeOut(),
+        modifier = modifier.align(AbsoluteAlignment.CenterRight)
+            .absoluteOffset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+        Surface(
+            modifier = Modifier.width(panelWidth).fillMaxHeight(),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 4.dp
         ) {
-            // 可拖动的标题栏
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Column(Modifier.padding(horizontal = 12.dp)) {
                 Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(
-                            if (onDrag != null) {
-                                Modifier.pointerInput(Unit) {
-                                    detectDragGestures { change, dragAmount ->
-                                        change.consume()
-                                        onDrag(androidx.compose.ui.geometry.Offset(dragAmount.x, dragAmount.y))
-                                    }
-                                }
-                            } else Modifier
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    if (onDrag != null) {
-                        Icon(
-                            Icons.Default.DragIndicator,
-                            contentDescription = Strings.editor.drag,
-                            modifier = Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Text(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clipToBounds()
-                            .basicMarquee(),
-                        text = Strings.editor.editControlProperties,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Clip
-                    )
-                }
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onClose) {
-                        Icon(Icons.Default.Close, contentDescription = Strings.close)
-                    }
-                }
-            }
-
-            if (control != null) {
-                PropertySection(title = Strings.editor.categoryBasic) {
-                    OutlinedTextField(
-                        value = control.name,
-                        onValueChange = { 
-                            val updated = control.deepCopy().apply { name = it }
-                            onUpdate(updated)
-                        },
-                        label = { Text(Strings.editor.controlName) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(8.dp)
-                    )
-
-                    PropertySlider(
-                        label = Strings.editor.opacityTitle,
-                        value = control.opacity,
-                        onValueChange = { 
-                            val updated = control.deepCopy().apply { opacity = it }
-                            onUpdate(updated)
-                        }
-                    )
-                }
-
-                // ===== 尺寸与位置 =====
-                PropertySection(title = Strings.editor.categoryPosition) {
-                    PropertySlider(
-                        label = Strings.editor.positionX,
-                        value = control.x,
-                        onValueChange = { 
-                            val updated = control.deepCopy().apply { x = it }
-                            onUpdate(updated)
-                        }
-                    )
-                    PropertySlider(
-                        label = Strings.editor.positionY,
-                        value = control.y,
-                        onValueChange = { 
-                            val updated = control.deepCopy().apply { y = it }
-                            onUpdate(updated)
-                        }
-                    )
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        Modifier.weight(1f).heightIn(min = 48.dp).pointerInput(minX, maxY) {
+                            detectDragGestures { change, delta ->
+                                change.consume()
+                                offset = Offset(
+                                    (offset.x + delta.x).coerceIn(minX.coerceAtMost(0).toFloat(), 0f),
+                                    (offset.y + delta.y).coerceIn(0f, maxY)
+                                )
+                            }
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(Strings.editor.autoSize, style = MaterialTheme.typography.bodyMedium)
-                        Switch(
-                            checked = control.isSizeRatioLocked,
-                            onCheckedChange = {
-                                val updated = control.deepCopy().apply { 
-                                    isSizeRatioLocked = it 
-                                }
-                                onUpdate(updated)
-                            }
+                        Icon(Icons.Default.DragIndicator, Strings.editor.drag, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            Strings.editor.editControlProperties,
+                            Modifier.weight(1f).clipToBounds().basicMarquee(),
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                            softWrap = false
                         )
                     }
-                    
-                    PropertySlider(
-                        label = Strings.editor.width,
-                        value = control.width,
-                        valueRange = 0.02f..0.5f,
-                        snapStep = 0.005f,
-                        valueLabel = { formatPercentWithSingleDecimal(it) },
-                        onValueChange = { newWidth ->
-                            val updated = control.deepCopy().apply { 
-                                width = newWidth
-                                if (isSizeRatioLocked) {
-                                    height = newWidth
-                                }
-                            }
-                            onUpdate(updated)
-                        }
-                    )
-                    
-                    PropertySlider(
-                        label = Strings.editor.height,
-                        value = control.height,
-                        valueRange = 0.02f..0.5f,
-                        snapStep = 0.005f,
-                        valueLabel = { formatPercentWithSingleDecimal(it) },
-                        onValueChange = { newHeight ->
-                            val updated = control.deepCopy().apply { 
-                                height = newHeight
-                                if (isSizeRatioLocked) {
-                                    width = newHeight
-                                }
-                            }
-                            onUpdate(updated)
-                        }
-                    )
-                    PropertySlider(
-                        label = Strings.editor.rotation,
-                        value = control.rotation / 360f,
-                        onValueChange = {
-                            val updated = control.deepCopy().apply { rotation = it * 360f }
-                            onUpdate(updated)
-                        }
-                    )
+                    IconButton(onClick = onDuplicate) {
+                        Icon(Icons.Default.ContentCopy, Strings.editor.copy)
+                    }
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Default.DeleteOutline, Strings.editor.deleteControl, tint = MaterialTheme.colorScheme.error)
+                    }
+                    FilledTonalIconButton(onClick = onClose) {
+                        Icon(Icons.Default.Close, Strings.close)
+                    }
                 }
-
-                // ===== 各控件类型专属属性 =====
-                when (control) {
-                    is ControlData.Button -> {
-                        ButtonPropertySection(
-                            control = control,
-                            onUpdate = onUpdate,
-                            onOpenKeySelector = onOpenKeySelector,
-                            onOpenTextureSelector = onOpenTextureSelector,
-                            onOpenPolygonEditor = onOpenPolygonEditor
-                        )
-                    }
-                    is ControlData.Joystick -> {
-                        JoystickPropertySection(
-                            control = control,
-                            onUpdate = onUpdate,
-                            onOpenJoystickKeyMapping = onOpenJoystickKeyMapping,
-                            onOpenTextureSelector = onOpenTextureSelector
-                        )
-                    }
-                    is ControlData.TouchPad -> {
-                        TouchPadPropertySection(
-                            control = control,
-                            onUpdate = onUpdate,
-                            onOpenTextureSelector = onOpenTextureSelector
-                        )
-                    }
-                    is ControlData.MouseWheel -> {
-                        MouseWheelPropertySection(
-                            control = control,
-                            onUpdate = onUpdate,
-                            onOpenTextureSelector = onOpenTextureSelector
-                        )
-                    }
-                    is ControlData.Text -> {
-                        TextPropertySection(
-                            control = control,
-                            onUpdate = onUpdate,
-                            onOpenTextureSelector = onOpenTextureSelector
-                        )
-                    }
-                    is ControlData.RadialMenu -> {
-                        RadialMenuPropertySection(
-                            control = control,
-                            onUpdate = onUpdate
-                        )
-                    }
-                    is ControlData.DPad -> {
-                        DPadPropertySection(
-                            control = control,
-                            onUpdate = onUpdate
+                if (control != null) key(control.id) {
+                    Column(
+                        Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        ControlProperties(
+                            control, onUpdate, onOpenKeySelector, onOpenJoystickKeyMapping,
+                            onOpenTextureSelector, onOpenPolygonEditor
                         )
                     }
                 }
-
-                // ===== 外观设置 =====
-                PropertySection(title = Strings.editor.categoryAppearance) {
-                    ColorPickerRow(
-                        label = Strings.editor.bgColor,
-                        color = Color(control.bgColor),
-                        onColorSelected = { color ->
-                            val updated = control.deepCopy().apply { bgColor = color.toArgb() }
-                            onUpdate(updated)
-                        }
-                    )
-                    
-                    ColorPickerRow(
-                        label = Strings.editor.strokeColor,
-                        color = Color(control.strokeColor),
-                        onColorSelected = { color ->
-                            val updated = control.deepCopy().apply { strokeColor = color.toArgb() }
-                            onUpdate(updated)
-                        }
-                    )
-                    
-                    ColorPickerRow(
-                        label = Strings.editor.textColor,
-                        color = Color(control.textColor),
-                        onColorSelected = { color ->
-                            val updated = control.deepCopy().apply { textColor = color.toArgb() }
-                            onUpdate(updated)
-                        }
-                    )
-                    
-                    PropertySlider(
-                        label = Strings.editor.cornerRadius,
-                        value = control.cornerRadius / 50f,
-                        onValueChange = {
-                            val updated = control.deepCopy().apply { cornerRadius = it * 50f }
-                            onUpdate(updated)
-                        }
-                    )
-                    PropertySlider(
-                        label = Strings.editor.borderWidth,
-                        value = control.strokeWidth / 10f,
-                        onValueChange = {
-                            val updated = control.deepCopy().apply { strokeWidth = it * 10f }
-                            onUpdate(updated)
-                        }
-                    )
-                    PropertySlider(
-                        label = Strings.editor.borderOpacity,
-                        value = control.borderOpacity,
-                        onValueChange = {
-                            val updated = control.deepCopy().apply { borderOpacity = it }
-                            onUpdate(updated)
-                        }
-                    )
-                    PropertySlider(
-                        label = Strings.editor.textOpacity,
-                        value = control.textOpacity,
-                        onValueChange = {
-                            val updated = control.deepCopy().apply { textOpacity = it }
-                            onUpdate(updated)
-                        }
-                    )
-                }
-
-                // ===== 高级设置 =====
-                PropertySection(title = Strings.editor.advanced) {
-                    PropertySwitchRow(
-                        title = Strings.editor.visibleInGame,
-                        description = Strings.editor.visibilityHint,
-                        checked = control.isVisible,
-                        onCheckedChange = {
-                            val updated = control.deepCopy().apply { isVisible = it }
-                            onUpdate(updated)
-                        }
-                    )
-                    PropertySwitchRow(
-                        title = Strings.editor.passThrough,
-                        description = Strings.editor.passThroughDesc,
-                        checked = control.isPassThrough,
-                        onCheckedChange = {
-                            val updated = control.deepCopy().apply { isPassThrough = it }
-                            onUpdate(updated)
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
 }
 
 @Composable
-fun PropertySection(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
+private fun ControlProperties(
+    control: ControlData,
+    onUpdate: (ControlData) -> Unit,
+    onOpenKeySelector: ((ControlData.Button) -> Unit)?,
+    onOpenJoystickKeyMapping: ((ControlData.Joystick) -> Unit)?,
+    onOpenTextureSelector: ((ControlData, String) -> Unit)?,
+    onOpenPolygonEditor: ((ControlData.Button) -> Unit)?
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.secondary,
-            fontWeight = FontWeight.Bold
-        )
-        content()
-        HorizontalDivider(modifier = Modifier.padding(top = 8.dp).background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)))
+    PropertySection(title = Strings.editor.categoryBasic) {
+        item {
+            SettingsEditField(
+                value = control.name,
+                label = Strings.editor.controlName,
+                onChange = { name -> onUpdate(control.deepCopy().apply { this.name = name }) }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.opacityTitle,
+                value = control.opacity,
+                onValueChange = {
+                    val updated = control.deepCopy().apply { opacity = it }
+                    onUpdate(updated)
+                }
+            )
+        }
+    }
+
+    // ===== 尺寸与位置 =====
+    PropertySection(title = Strings.editor.categoryPosition) {
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.positionX,
+                value = control.x,
+                onValueChange = {
+                    val updated = control.deepCopy().apply { x = it }
+                    onUpdate(updated)
+                }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.positionY,
+                value = control.y,
+                onValueChange = {
+                    val updated = control.deepCopy().apply { y = it }
+                    onUpdate(updated)
+                }
+            )
+        }
+        item {
+            PropertySwitchRow(
+                title = Strings.editor.autoSize,
+                checked = control.isSizeRatioLocked,
+                onCheckedChange = {
+                    val updated = control.deepCopy().apply {
+                        isSizeRatioLocked = it
+                    }
+                    onUpdate(updated)
+                }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.width,
+                value = control.width,
+                valueRange = 0.02f..0.5f,
+                snapStep = 0.005f,
+                valueLabel = { formatPercentWithSingleDecimal(it) },
+                onValueChange = { newWidth ->
+                    val updated = control.deepCopy().apply {
+                        width = newWidth
+                        if (isSizeRatioLocked) {
+                            height = newWidth
+                        }
+                    }
+                    onUpdate(updated)
+                }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.height,
+                value = control.height,
+                valueRange = 0.02f..0.5f,
+                snapStep = 0.005f,
+                valueLabel = { formatPercentWithSingleDecimal(it) },
+                onValueChange = { newHeight ->
+                    val updated = control.deepCopy().apply {
+                        height = newHeight
+                        if (isSizeRatioLocked) {
+                            width = newHeight
+                        }
+                    }
+                    onUpdate(updated)
+                }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.rotation,
+                value = control.rotation / 360f,
+                valueLabel = { "${(it * 360).roundToInt()}°" },
+                onValueChange = {
+                    val updated = control.deepCopy().apply { rotation = it * 360f }
+                    onUpdate(updated)
+                }
+            )
+        }
+    }
+
+    // ===== 各控件类型专属属性 =====
+    when (control) {
+        is ControlData.Button -> {
+            ButtonPropertySection(
+                control = control,
+                onUpdate = onUpdate,
+                onOpenKeySelector = onOpenKeySelector,
+                onOpenTextureSelector = onOpenTextureSelector,
+                onOpenPolygonEditor = onOpenPolygonEditor
+            )
+        }
+        is ControlData.Joystick -> {
+            JoystickPropertySection(
+                control = control,
+                onUpdate = onUpdate,
+                onOpenJoystickKeyMapping = onOpenJoystickKeyMapping,
+                onOpenTextureSelector = onOpenTextureSelector
+            )
+        }
+        is ControlData.TouchPad -> {
+            TouchPadPropertySection(
+                control = control,
+                onUpdate = onUpdate,
+                onOpenTextureSelector = onOpenTextureSelector
+            )
+        }
+        is ControlData.MouseWheel -> {
+            MouseWheelPropertySection(
+                control = control,
+                onUpdate = onUpdate,
+                onOpenTextureSelector = onOpenTextureSelector
+            )
+        }
+        is ControlData.Text -> {
+            TextPropertySection(
+                control = control,
+                onUpdate = onUpdate,
+                onOpenTextureSelector = onOpenTextureSelector
+            )
+        }
+        is ControlData.RadialMenu -> {
+            RadialMenuPropertySection(
+                control = control,
+                onUpdate = onUpdate
+            )
+        }
+        is ControlData.DPad -> {
+            DPadPropertySection(
+                control = control,
+                onUpdate = onUpdate
+            )
+        }
+    }
+
+    // ===== 外观设置 =====
+    PropertySection(title = Strings.editor.categoryAppearance) {
+        item {
+            ColorPickerRow(
+                label = Strings.editor.bgColor,
+                color = Color(control.bgColor),
+                onColorSelected = { color ->
+                    val updated = control.deepCopy().apply { bgColor = color.toArgb() }
+                    onUpdate(updated)
+                }
+            )
+        }
+        item {
+            ColorPickerRow(
+                label = Strings.editor.strokeColor,
+                color = Color(control.strokeColor),
+                onColorSelected = { color ->
+                    val updated = control.deepCopy().apply { strokeColor = color.toArgb() }
+                    onUpdate(updated)
+                }
+            )
+        }
+        item {
+            ColorPickerRow(
+                label = Strings.editor.textColor,
+                color = Color(control.textColor),
+                onColorSelected = { color ->
+                    val updated = control.deepCopy().apply { textColor = color.toArgb() }
+                    onUpdate(updated)
+                }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.cornerRadius,
+                value = control.cornerRadius / 50f,
+                onValueChange = {
+                    val updated = control.deepCopy().apply { cornerRadius = it * 50f }
+                    onUpdate(updated)
+                }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.borderWidth,
+                value = control.strokeWidth / 10f,
+                onValueChange = {
+                    val updated = control.deepCopy().apply { strokeWidth = it * 10f }
+                    onUpdate(updated)
+                }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.borderOpacity,
+                value = control.borderOpacity,
+                onValueChange = {
+                    val updated = control.deepCopy().apply { borderOpacity = it }
+                    onUpdate(updated)
+                }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.textOpacity,
+                value = control.textOpacity,
+                onValueChange = {
+                    val updated = control.deepCopy().apply { textOpacity = it }
+                    onUpdate(updated)
+                }
+            )
+        }
+    }
+
+    // ===== 高级设置 =====
+    PropertySection(title = Strings.editor.advanced) {
+        item {
+            PropertySwitchRow(
+                title = Strings.editor.visibleInGame,
+                description = Strings.editor.visibilityHint,
+                checked = control.isVisible,
+                onCheckedChange = {
+                    val updated = control.deepCopy().apply { isVisible = it }
+                    onUpdate(updated)
+                }
+            )
+        }
+        item {
+            PropertySwitchRow(
+                title = Strings.editor.passThrough,
+                description = Strings.editor.passThroughDesc,
+                checked = control.isPassThrough,
+                onCheckedChange = {
+                    val updated = control.deepCopy().apply { isPassThrough = it }
+                    onUpdate(updated)
+                }
+            )
+        }
+    }
+}
+
+// 先收集可见行，条件项增减时按实际顺序计算首尾圆角。
+internal class PropertySectionScope {
+    val rows = mutableListOf<@Composable () -> Unit>()
+
+    fun item(content: @Composable () -> Unit) {
+        rows.add(content)
+    }
+
+    fun paddedItem(content: @Composable ColumnScope.() -> Unit) {
+        item { Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp), content = content) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun PropertySection(title: String, content: PropertySectionScope.() -> Unit) {
+    val rows = PropertySectionScope().apply(content).rows
+    if (rows.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        SettingsSectionLabel(title)
+        rows.forEachIndexed { index, row -> SettingsSegment(index, rows.size, row) }
     }
 }
 
 @Composable
-private fun PropertySwitchRow(
+internal fun PropertySwitchRow(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    description: String? = null
+    description: String? = null,
+    inset: Boolean = true
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .then(if (inset) Modifier.padding(horizontal = 16.dp, vertical = 10.dp) else Modifier),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
@@ -407,7 +445,7 @@ private fun PropertySwitchRow(
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange
+            onCheckedChange = null
         )
     }
 }
@@ -419,6 +457,7 @@ fun PropertySlider(
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     snapStep: Float? = null,
+    onValueChangeFinished: (() -> Unit)? = null,
     valueLabel: (Float) -> String = { "${(it * 100).toInt()}%" }
 ) {
     val normalizedStep = snapStep?.takeIf { it > 0f }
@@ -426,10 +465,13 @@ fun PropertySlider(
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(label, style = MaterialTheme.typography.labelMedium)
-            Text(valueLabel(value), style = MaterialTheme.typography.labelSmall)
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Text(valueLabel(value), Modifier.padding(horizontal = 10.dp, vertical = 4.dp), style = MaterialTheme.typography.labelMedium)
+            }
         }
         Slider(
             value = value,
@@ -440,7 +482,8 @@ fun PropertySlider(
                 } ?: rawValue
                 onValueChange(snappedValue)
             },
-            valueRange = valueRange
+            valueRange = valueRange,
+            onValueChangeFinished = onValueChangeFinished
         )
     }
 }
@@ -454,8 +497,7 @@ private fun formatPercentWithSingleDecimal(value: Float): String {
  * 鼠标模式设置组件 - 用于摇杆和触控板的鼠标速度和范围设置
  */
 @Composable
-fun MouseModeSettings() {
-    
+internal fun MouseModeSettings() {
     var mouseSpeed by remember {
         mutableStateOf(AppConfig.c.mouseRightStickSpeed.coerceIn(60, 500))
     }
@@ -463,152 +505,104 @@ fun MouseModeSettings() {
     var rangeTop by remember { mutableStateOf(AppConfig.c.mouseRightStickRangeTop) }
     var rangeRight by remember { mutableStateOf(AppConfig.c.mouseRightStickRangeRight) }
     var rangeBottom by remember { mutableStateOf(AppConfig.c.mouseRightStickRangeBottom) }
-    
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(Strings.editor.mouseSpeed, style = MaterialTheme.typography.labelMedium)
-                Text("$mouseSpeed%", style = MaterialTheme.typography.labelSmall)
-            }
-            Slider(
-                value = (mouseSpeed - 60f) / 440f,
-                onValueChange = { 
-                    mouseSpeed = (60 + (it * 440)).toInt()
-                    // 拖动期间仅更新内存态（VirtualJoystick 实时可读），松手才落盘
+
+    PropertySection(Strings.editor.mouse) {
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.mouseSpeed,
+                value = mouseSpeed.toFloat(),
+                valueRange = 60f..500f,
+                valueLabel = { "${it.toInt()}%" },
+                onValueChange = {
+                    mouseSpeed = it.roundToInt()
                     AppConfig.c.mouseRightStickSpeed = mouseSpeed
                 },
-                onValueChangeFinished = {
-                    AppConfig.s.mouseRightStickSpeed = AppConfig.c.mouseRightStickSpeed
-                },
-                valueRange = 0f..1f
+                onValueChangeFinished = { AppConfig.s.mouseRightStickSpeed = mouseSpeed }
             )
         }
-        
-        Text(Strings.editor.mouseRange, style = MaterialTheme.typography.labelMedium)
-        Text(
-            Strings.editor.mouseRangeHint,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        
-        Column {
+        paddedItem {
+            Text(Strings.editor.mouseRange, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                Strings.editor.mouseRangeHint,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(Strings.editor.mouseRangeLeft, style = MaterialTheme.typography.labelSmall)
-                Text("${(rangeLeft * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
+                SuggestionChip(
+                    onClick = {
+                        rangeLeft = 1f; rangeTop = 1f; rangeRight = 1f; rangeBottom = 1f
+                        AppConfig.updateSave {
+                            it.copy(
+                                mouseRightStickRangeLeft = 1f,
+                                mouseRightStickRangeTop = 1f,
+                                mouseRightStickRangeRight = 1f,
+                                mouseRightStickRangeBottom = 1f
+                            )
+                        }
+                    },
+                    label = { Text(Strings.editor.fullScreen) }
+                )
+                SuggestionChip(
+                    onClick = {
+                        rangeLeft = 0.5f; rangeTop = 0.5f; rangeRight = 0.5f; rangeBottom = 0.5f
+                        AppConfig.updateSave {
+                            it.copy(
+                                mouseRightStickRangeLeft = 0.5f,
+                                mouseRightStickRangeTop = 0.5f,
+                                mouseRightStickRangeRight = 0.5f,
+                                mouseRightStickRangeBottom = 0.5f
+                            )
+                        }
+                    },
+                    label = { Text(Strings.editor.halfScreen) }
+                )
             }
-            Slider(
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.mouseRangeLeft,
                 value = rangeLeft,
-                onValueChange = { 
+                onValueChange = {
                     rangeLeft = it
                     AppConfig.c.mouseRightStickRangeLeft = it
                 },
-                onValueChangeFinished = {
-                    AppConfig.s.mouseRightStickRangeLeft = AppConfig.c.mouseRightStickRangeLeft
-                },
-                valueRange = 0f..1f
+                onValueChangeFinished = { AppConfig.s.mouseRightStickRangeLeft = rangeLeft }
             )
         }
-        
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(Strings.editor.mouseRangeTop, style = MaterialTheme.typography.labelSmall)
-                Text("${(rangeTop * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-            }
-            Slider(
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.mouseRangeTop,
                 value = rangeTop,
-                onValueChange = { 
+                onValueChange = {
                     rangeTop = it
                     AppConfig.c.mouseRightStickRangeTop = it
                 },
-                onValueChangeFinished = {
-                    AppConfig.s.mouseRightStickRangeTop = AppConfig.c.mouseRightStickRangeTop
-                },
-                valueRange = 0f..1f
+                onValueChangeFinished = { AppConfig.s.mouseRightStickRangeTop = rangeTop }
             )
         }
-        
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(Strings.editor.mouseRangeRight, style = MaterialTheme.typography.labelSmall)
-                Text("${(rangeRight * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-            }
-            Slider(
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.mouseRangeRight,
                 value = rangeRight,
-                onValueChange = { 
+                onValueChange = {
                     rangeRight = it
                     AppConfig.c.mouseRightStickRangeRight = it
                 },
-                onValueChangeFinished = {
-                    AppConfig.s.mouseRightStickRangeRight = AppConfig.c.mouseRightStickRangeRight
-                },
-                valueRange = 0f..1f
+                onValueChangeFinished = { AppConfig.s.mouseRightStickRangeRight = rangeRight }
             )
         }
-        
-        Column {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(Strings.editor.mouseRangeBottom, style = MaterialTheme.typography.labelSmall)
-                Text("${(rangeBottom * 100).toInt()}%", style = MaterialTheme.typography.labelSmall)
-            }
-            Slider(
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.mouseRangeBottom,
                 value = rangeBottom,
-                onValueChange = { 
+                onValueChange = {
                     rangeBottom = it
                     AppConfig.c.mouseRightStickRangeBottom = it
                 },
-                onValueChangeFinished = {
-                    AppConfig.s.mouseRightStickRangeBottom = AppConfig.c.mouseRightStickRangeBottom
-                },
-                valueRange = 0f..1f
-            )
-        }
-        
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            SuggestionChip(
-                onClick = {
-                    rangeLeft = 1f; rangeTop = 1f; rangeRight = 1f; rangeBottom = 1f
-                    AppConfig.updateSave {
-                        it.copy(
-                            mouseRightStickRangeLeft = 1f,
-                            mouseRightStickRangeTop = 1f,
-                            mouseRightStickRangeRight = 1f,
-                            mouseRightStickRangeBottom = 1f
-                        )
-                    }
-                },
-                label = { Text(Strings.editor.fullScreen) }
-            )
-            SuggestionChip(
-                onClick = {
-                    rangeLeft = 0.5f; rangeTop = 0.5f; rangeRight = 0.5f; rangeBottom = 0.5f
-                    AppConfig.updateSave {
-                        it.copy(
-                            mouseRightStickRangeLeft = 0.5f,
-                            mouseRightStickRangeTop = 0.5f,
-                            mouseRightStickRangeRight = 0.5f,
-                            mouseRightStickRangeBottom = 0.5f
-                        )
-                    }
-                },
-                label = { Text(Strings.editor.halfScreen) }
+                onValueChangeFinished = { AppConfig.s.mouseRightStickRangeBottom = rangeBottom }
             )
         }
     }
@@ -624,13 +618,14 @@ fun ColorPickerRow(
     onColorSelected: (Color) -> Unit
 ) {
     var showColorPicker by remember { mutableStateOf(false) }
-    
+
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable { showColorPicker = true }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -640,17 +635,16 @@ fun ColorPickerRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            // 带棋盘格底色的颜色预览（半透明颜色也能看清）
+            // 底色让半透明颜色也能看清
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(MaterialTheme.shapes.medium)
                     .background(
                         androidx.compose.ui.graphics.Brush.linearGradient(
                             colors = listOf(Color(0xFF404040), Color(0xFF606060))
                         )
                     )
-                    .clickable { showColorPicker = true }
             ) {
                 Box(
                     modifier = Modifier
@@ -660,7 +654,7 @@ fun ColorPickerRow(
             }
         }
     }
-    
+
     if (showColorPicker) {
         com.app.ralaunch.ui.component.ColorPickerDialog(
             currentColor = color.toArgb(),

@@ -1,29 +1,28 @@
 package com.app.ralaunch.ui.controls.editor
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.animation.*
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,204 +30,107 @@ import com.app.ralaunch.R
 import com.app.ralaunch.strings.StringsResource.Strings
 
 @Composable
-fun FloatingBall(
-    isExpanded: Boolean,
+internal fun BoxWithConstraintsScope.EditorMenuButton(
+    visible: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onDragging: (Boolean) -> Unit
 ) {
-    val scale by animateFloatAsState(
-        targetValue = if (isExpanded) 1.15f else 1.0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
-        label = "ballScale"
-    )
-
-    val rotation by animateFloatAsState(
-        targetValue = if (isExpanded) 90f else 0f,
-        animationSpec = spring(stiffness = Spring.StiffnessLow),
-        label = "ballRotation"
-    )
-
-    Box(
-        modifier = modifier
-            .size(40.dp)
-            .scale(scale)
-            .graphicsLayer { rotationZ = rotation }
-            .clip(RoundedCornerShape(10.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.primaryContainer
-                    )
-                )
-            )
-            .clickable { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            painter = painterResource(id = R.drawable.ic_ral),
-            contentDescription = Strings.editor.menu,
-            tint = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.size(20.dp)
-        )
-        
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color.Transparent,
-            border = androidx.compose.foundation.BorderStroke(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.2f)
-            ),
-            shape = RoundedCornerShape(10.dp)
-        ) {}
-    }
-}
-
-@Composable
-fun ActionWindowMenu(
-    isPaletteVisible: Boolean,
-    isGhostMode: Boolean,
-    isGridVisible: Boolean = true,
-    onTogglePalette: () -> Unit,
-    onToggleGhostMode: () -> Unit,
-    onToggleGrid: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
-    onSave: () -> Unit,
-    onCloseMenu: () -> Unit,
-    onExit: () -> Unit
-) {
-    val scrollState = rememberScrollState()
-
-    Surface(
-        modifier = Modifier
-            .width(240.dp)
-            .heightIn(max = 420.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.95f),
-        tonalElevation = 8.dp,
-        shadowElevation = 8.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = Strings.editor.quickMenu,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                IconButton(onClick = onCloseMenu, modifier = Modifier.size(24.dp)) {
-                    Icon(
-                        Icons.Default.Close,
-                        contentDescription = Strings.editor.collapseMenu,
-                        modifier = Modifier.size(20.dp)
+    val size = 48.dp
+    val buttonSize = with(LocalDensity.current) { size.roundToPx() }
+    val maxX = (constraints.maxWidth - buttonSize).coerceAtLeast(0)
+    val maxY = (constraints.maxHeight - buttonSize).coerceAtLeast(0)
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    if (!visible) return
+    FloatingActionButton(
+        onClick = onClick,
+        modifier = Modifier.size(size)
+            .absoluteOffset {
+                IntOffset(offset.x.roundToInt().coerceIn(0, maxX), offset.y.roundToInt().coerceIn(0, maxY))
+            }
+            .pointerInput(maxX, maxY) {
+                detectDragGestures(
+                    onDragStart = { onDragging(true) },
+                    onDragEnd = { onDragging(false) },
+                    onDragCancel = { onDragging(false) }
+                ) { change, delta ->
+                    change.consume()
+                    offset = Offset(
+                        (offset.x + delta.x).coerceIn(0f, maxX.toFloat()),
+                        (offset.y + delta.y).coerceIn(0f, maxY.toFloat())
                     )
                 }
-            }
-            
-            HorizontalDivider(modifier = Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)))
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .verticalScroll(scrollState)
-                    .weight(1f, fill = false),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MenuRowItem(
-                    icon = Icons.Default.AddCircle,
-                    label = Strings.editor.componentLibrary,
-                    isActive = isPaletteVisible,
-                    onClick = onTogglePalette
-                )
-                
-                MenuRowItem(
-                    icon = if (isGhostMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    label = Strings.editor.ghostMode,
-                    isActive = isGhostMode,
-                    onClick = onToggleGhostMode
-                )
-
-                MenuRowItem(
-                    icon = if (isGridVisible) Icons.Default.GridOn else Icons.Default.GridOff,
-                    label = Strings.editor.gridDisplay,
-                    isActive = isGridVisible,
-                    onClick = onToggleGrid
-                )
-
-                MenuRowItem(
-                    icon = Icons.Default.Settings,
-                    label = Strings.editor.settings,
-                    isActive = false,
-                    onClick = onOpenSettings
-                )
-
-                HorizontalDivider(modifier = Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)))
-
-                MenuRowItem(
-                    icon = Icons.Default.Save,
-                    label = Strings.editor.saveLayout,
-                    isActive = false,
-                    onClick = onSave,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-
-                MenuRowItem(
-                    icon = Icons.Default.ExitToApp,
-                    label = Strings.editor.exitEditor,
-                    isActive = false,
-                    onClick = onExit,
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun MenuRowItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    isActive: Boolean,
-    onClick: () -> Unit,
-    tint: Color = Color.Unspecified
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = if (isActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) 
-                else Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
+            },
+        shape = MaterialTheme.shapes.large,
+        containerColor = MaterialTheme.colorScheme.primaryContainer
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        Icon(painterResource(R.drawable.ic_ral), Strings.editor.menu, Modifier.size(28.dp))
+    }
+}
+
+@Composable
+internal fun BoxScope.EditorTools(
+    expanded: Boolean,
+    isPaletteVisible: Boolean,
+    isGhostMode: Boolean,
+    isGridVisible: Boolean,
+    onTogglePalette: () -> Unit,
+    onToggleGhostMode: () -> Unit,
+    onToggleGrid: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onSave: () -> Unit,
+    onCloseMenu: () -> Unit,
+    onAddControl: (String) -> Unit,
+    onExit: () -> Unit,
+    exitLabel: String = Strings.editor.exitEditor
+) {
+    AnimatedVisibility(
+        visible = expanded,
+        modifier = Modifier.align(Alignment.TopCenter),
+        enter = slideInVertically { -it / 2 } + fadeIn(),
+        exit = slideOutVertically { -it / 2 } + fadeOut()
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                modifier = Modifier.size(20.dp),
-                tint = if (isActive) MaterialTheme.colorScheme.primary else if (tint != Color.Unspecified) tint else MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
-            )
-            if (isActive) {
-                Spacer(modifier = Modifier.weight(1f))
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .background(MaterialTheme.colorScheme.primary, CircleShape)
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shadowElevation = 4.dp
+            ) {
+                Row(
+                    modifier = Modifier.padding(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(onClick = onTogglePalette) {
+                            Icon(if (isPaletteVisible) Icons.Default.Remove else Icons.Default.Add, null)
+                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                            Text(Strings.editor.componentLibrary)
+                        }
+                        ToolAction(Icons.Default.GridOn, Strings.editor.gridDisplay, onToggleGrid, isGridVisible)
+                        ToolAction(Icons.Default.VisibilityOff, Strings.editor.ghostMode, onToggleGhostMode, isGhostMode)
+                        ToolAction(Icons.Default.Settings, Strings.editor.settings, onOpenSettings)
+                        VerticalDivider(Modifier.height(28.dp))
+                        ToolAction(Icons.Default.Save, Strings.editor.saveLayout, onSave)
+                        ToolAction(Icons.AutoMirrored.Filled.ExitToApp, exitLabel, onExit, tint = MaterialTheme.colorScheme.error)
+                    }
+                    FilledTonalIconButton(onClick = onCloseMenu) {
+                        Icon(Icons.Default.Close, Strings.editor.collapseMenu)
+                    }
+                }
+            }
+            AnimatedVisibility(visible = isPaletteVisible) {
+                ComponentPalette(
+                    onAddControl = { type ->
+                        onCloseMenu()
+                        onAddControl(type)
+                    },
+                    modifier = Modifier.width(400.dp)
                 )
             }
         }
@@ -236,13 +138,45 @@ fun MenuRowItem(
 }
 
 @Composable
-fun ComponentPalette(
+private fun ToolAction(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    checked: Boolean? = null,
+    tint: Color = MaterialTheme.colorScheme.onSurface
+) {
+    val content: @Composable () -> Unit = {
+        Column(
+            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Icon(icon, null, Modifier.size(20.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium)
+        }
+    }
+    if (checked == null) {
+        Surface(onClick = onClick, shape = MaterialTheme.shapes.large, color = Color.Transparent, contentColor = tint, content = content)
+    } else {
+        Surface(
+            checked = checked,
+            onCheckedChange = { onClick() },
+            shape = MaterialTheme.shapes.large,
+            color = if (checked) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+            contentColor = if (checked) MaterialTheme.colorScheme.onSecondaryContainer else tint,
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun ComponentPalette(
     onAddControl: (String) -> Unit,
-    onClose: () -> Unit
+    modifier: Modifier
 ) {
     val paletteItems = listOf(
         Triple(Icons.Default.RadioButtonChecked, Strings.editor.defaultButtonName, "button"),
-        Triple(Icons.Default.Games, Strings.editor.controlTypeJoystick, "joystick"),
+        Triple(Icons.Default.SportsEsports, Strings.editor.controlTypeJoystick, "joystick"),
         Triple(Icons.Default.TouchApp, Strings.editor.touchLabel, "touchpad"),
         Triple(Icons.Default.Mouse, Strings.editor.defaultMousewheelName, "mousewheel"),
         Triple(Icons.Default.TextFields, Strings.editor.defaultTextName, "text"),
@@ -251,90 +185,51 @@ fun ComponentPalette(
     )
 
     Surface(
-        modifier = Modifier
-            .width(320.dp)
-            .heightIn(max = 420.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.95f),
-        tonalElevation = 12.dp,
-        shadowElevation = 8.dp
+        modifier = modifier.heightIn(max = 420.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = 4.dp
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 82.dp),
+            contentPadding = PaddingValues(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    Strings.editor.componentLibrary,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
-                    Icon(Icons.Default.Close, contentDescription = Strings.close, modifier = Modifier.size(16.dp))
-                }
-            }
-
-            LazyVerticalGrid(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp)
-                    .weight(1f),
-                columns = GridCells.Adaptive(minSize = 88.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                items(
-                    items = paletteItems,
-                    key = { it.third }
-                ) { (icon, label, type) ->
-                    PaletteItem(
-                        icon = icon,
-                        label = label,
-                        type = type,
-                        onAdd = onAddControl
-                    )
-                }
+            items(paletteItems, key = { it.third }) { (icon, label, type) ->
+                PaletteItem(icon, label, type, onAddControl)
             }
         }
     }
 }
 
 @Composable
-fun PaletteItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+private fun PaletteItem(
+    icon: ImageVector,
     label: String,
     type: String,
     onAdd: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .clickable { onAdd(type) }
-            .padding(horizontal = 6.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.Center
+    Surface(
+        onClick = { onAdd(type) },
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.surfaceBright,
+        shape = MaterialTheme.shapes.large
     ) {
-        Surface(
-            modifier = Modifier.size(48.dp),
-            shape = RoundedCornerShape(12.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+        Column(
+            Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Icon(icon, contentDescription = label, modifier = Modifier.padding(12.dp).size(24.dp))
+            Icon(icon, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }

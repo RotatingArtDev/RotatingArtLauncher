@@ -26,6 +26,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
+import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
 import com.app.ralaunch.utils.controls.KeyMapper
 import com.app.ralaunch.utils.controls.ControlPackManager
 import com.app.ralaunch.utils.controls.textures.TextureLoader
@@ -301,84 +302,41 @@ fun EditorSettingsDialog(
     onToggleGrid: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            tonalElevation = 8.dp
-        ) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(Strings.editor.settings) },
+        text = {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                PropertySwitchRow(
+                    inset = false,
+                    title = Strings.editor.gridDisplay,
+                    description = Strings.editor.gridAlignHint,
+                    checked = isGridVisible,
+                    onCheckedChange = onToggleGrid
+                )
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        Strings.editor.settings,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = Strings.close)
+                    Column(Modifier.weight(1f)) {
+                        Text(Strings.editor.snapThreshold, style = MaterialTheme.typography.bodyMedium)
+                        Text(Strings.editor.snapSensitivityHint, style = MaterialTheme.typography.bodySmall)
                     }
-                }
-
-                HorizontalDivider()
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(Strings.editor.gridDisplay, style = MaterialTheme.typography.bodyLarge)
+                    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
                         Text(
-                            Strings.editor.gridAlignHint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            "${ControlLayoutView.SNAP_THRESHOLD}px",
+                            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelMedium
                         )
                     }
-                    Switch(
-                        checked = isGridVisible,
-                        onCheckedChange = onToggleGrid
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(Strings.editor.snapThreshold, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            Strings.editor.snapSensitivityHint,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Text(
-                        "10px",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(Strings.editor.done)
                 }
             }
-        }
-    }
+        },
+        confirmButton = { Button(onClick = onDismiss) { Text(Strings.editor.done) } }
+    )
 }
 
 /**
@@ -390,40 +348,20 @@ fun TextureSettingItem(
     hasTexture: Boolean,
     onClick: () -> Unit
 ) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = if (hasTexture) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                else MaterialTheme.colorScheme.surfaceBright,
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)
+            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = if (hasTexture) Icons.Default.Image else Icons.Default.ImageNotSupported,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = if (hasTexture) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(label, style = MaterialTheme.typography.bodyMedium)
-            }
-            Text(
-                text = if (hasTexture) {
-                    Strings.editor.textureStates.enabled
-                } else {
-                    Strings.editor.textureStates.disabled
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = if (hasTexture) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        val tint = if (hasTexture) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        Icon(if (hasTexture) Icons.Default.Image else Icons.Default.ImageNotSupported, null, tint = tint)
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            if (hasTexture) Strings.editor.textureStates.enabled else Strings.editor.textureStates.disabled,
+            style = MaterialTheme.typography.labelMedium,
+            color = tint
+        )
     }
 }
 
@@ -636,25 +574,13 @@ fun TextureSelectorDialog(
                             .verticalScroll(contentScrollState),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(Strings.editor.enableCustomTexture, style = MaterialTheme.typography.bodyLarge)
-                                Text(
-                                    text = textureTypeName,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Switch(
-                                checked = textureEnabled,
-                                onCheckedChange = { textureEnabled = it }
-                            )
-                        }
+                        PropertySwitchRow(
+                            inset = false,
+                            title = Strings.editor.enableCustomTexture,
+                            description = textureTypeName,
+                            checked = textureEnabled,
+                            onCheckedChange = { textureEnabled = it }
+                        )
 
                         Button(
                             onClick = onPickImage,

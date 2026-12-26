@@ -1,6 +1,5 @@
 package com.app.ralaunch.ui.controls.editor
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import android.os.Build
@@ -199,15 +198,4 @@ class ControlEditorActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    @SuppressLint("MissingSuperCall")
-    @Deprecated("Deprecated in Java")
-    override fun onBackPressed() {
-        val state = editorState
-        // 检查未保存变更，会显示确认对话框
-        if (state != null && !state.requestExit()) {
-            // 对话框已显示，等待用户操作
-            return
-        }
-        finish()
-    }
 }

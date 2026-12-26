@@ -91,13 +91,6 @@ class GameVirtualControlsManager {
     private fun setupComposeOverlay(activity: ComponentActivity, parentLayout: ViewGroup) {
         val control = controlLayout ?: return
 
-        // 追踪编辑模式状态
-        var isInEditMode = false
-        // 追踪当前触摸序列由谁处理: 0=未定, 1=Compose, 2=ControlLayout
-        var currentTouchTarget = 0
-        // Compose 活跃触摸区域（菜单展开、属性面板显示时的边界）
-        var composeActiveRect: android.graphics.RectF? = null
-
         composeOverlay = ComposeView(activity).apply {
             setViewTreeLifecycleOwner(activity)
             setViewTreeSavedStateRegistryOwner(activity)
@@ -107,85 +100,18 @@ class GameVirtualControlsManager {
                     GameControlsOverlay(
                         controlLayoutView = control,
                         toggleFloatingBallEvent = toggleFloatingBallEvent,
-                        onExitGame = { onExitGameCallback?.invoke() },
-                        onEditModeChanged = { inEditMode -> 
-                            isInEditMode = inEditMode
-                            control.isModifiable = inEditMode
-                        },
-                        onActiveAreaChanged = { rect ->
-                            composeActiveRect = rect
-                        }
+                        onExitGame = { onExitGameCallback?.invoke() }
                     )
                 }
             }
         }
 
-        // 使用包装 FrameLayout 处理触摸事件分发
-        val wrapperLayout = object : android.widget.FrameLayout(activity) {
-            override fun dispatchTouchEvent(ev: android.view.MotionEvent?): Boolean {
-                if (ev == null) return false
-                
-                when (ev.actionMasked) {
-                    android.view.MotionEvent.ACTION_DOWN -> {
-                        currentTouchTarget = 0
-                        val x = ev.x
-                        val y = ev.y
-                        
-                        // 检查触摸点是否在 Compose 活跃区域（菜单、属性面板等）
-                        val inComposeActiveArea = composeActiveRect?.contains(x, y) == true
-                        
-                        if (inComposeActiveArea) {
-                            // 触摸在 Compose 活跃区域，让 Compose 处理
-                            val composeHandled = super.dispatchTouchEvent(ev)
-                            if (composeHandled) {
-                                currentTouchTarget = 1
-                                return true
-                            }
-                        }
-                        
-                        if (isInEditMode) {
-                            // 编辑模式：让 ControlLayout 尝试处理（点击控件进行编辑）
-                            if (control.dispatchTouchEvent(ev)) {
-                                currentTouchTarget = 2  // ControlLayout 处理了
-                                return true
-                            }
-                        }
-                        
-                        // 最后让 Compose 处理（悬浮球等）
-                        val composeHandled = super.dispatchTouchEvent(ev)
-                        if (composeHandled) {
-                            currentTouchTarget = 1
-                            return true
-                        }
-                        
-                        return false
-                    }
-                    android.view.MotionEvent.ACTION_MOVE,
-                    android.view.MotionEvent.ACTION_UP,
-                    android.view.MotionEvent.ACTION_CANCEL,
-                    android.view.MotionEvent.ACTION_POINTER_DOWN,
-                    android.view.MotionEvent.ACTION_POINTER_UP -> {
-                        return when (currentTouchTarget) {
-                            2 -> control.dispatchTouchEvent(ev)  // ControlLayout
-                            1 -> super.dispatchTouchEvent(ev)  // Compose
-                            else -> super.dispatchTouchEvent(ev)
-                        }
-                    }
-                    else -> return super.dispatchTouchEvent(ev)
-                }
-            }
-        }
-        
-        wrapperLayout.addView(composeOverlay, ViewGroup.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        ))
-
+        // 让父布局按实际命中区域分发：Compose 优先，未命中时交给下层控件和 SDL。
         val params = ViewGroup.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
         )
-        parentLayout.addView(wrapperLayout, params)
+        parentLayout.addView(composeOverlay, params)
     }
 
     fun toggle(activity: Activity) {

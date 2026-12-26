@@ -713,21 +713,12 @@ fun PolygonDrawingCanvas(
                             Spacer(modifier = Modifier.height(16.dp))
                             
                             // 网格吸附开关
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    Strings.editor.gridSnap,
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Switch(
-                                    checked = snapToGridEnabled,
-                                    onCheckedChange = { snapToGridEnabled = it },
-                                    modifier = Modifier.height(24.dp)
-                                )
-                            }
+                            PropertySwitchRow(
+                                inset = false,
+                                title = Strings.editor.gridSnap,
+                                checked = snapToGridEnabled,
+                                onCheckedChange = { snapToGridEnabled = it },
+                            )
                             
                             // 网格密度滑块
                             if (snapToGridEnabled) {

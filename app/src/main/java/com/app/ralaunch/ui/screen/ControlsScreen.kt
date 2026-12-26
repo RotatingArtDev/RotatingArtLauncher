@@ -9,13 +9,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -39,7 +39,10 @@ import com.app.ralaunch.ui.controls.editor.ControlEditorActivity
 import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.ui.controls.layouts.ControlLayoutState
 import com.app.ralaunch.ui.controls.layouts.CreateLayoutDialog
+import com.app.ralaunch.ui.controls.layouts.LayoutPreview
 import com.app.ralaunch.ui.controls.layouts.LocalLayoutPreviewDialog
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.app.ralaunch.ui.controls.layouts.RenameLayoutDialog
 import com.app.ralaunch.ui.controls.layouts.exportPackToZip
 import com.app.ralaunch.ui.controls.layouts.importPackFromUri
@@ -60,6 +63,8 @@ fun ControlsScreen(
     val uiState by state.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var exportingPackId by remember { mutableStateOf<String?>(null) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { state.loadLayouts() }
 
     // Activity Result Launchers
     val exportLauncher = rememberLauncherForActivityResult(
@@ -203,7 +208,10 @@ private fun ControlLayoutScreen(
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         // 双栏布局
-        Row(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
             // 左侧：布局列表
             LayoutListPanel(
                 layouts = layouts,
@@ -222,17 +230,12 @@ private fun ControlLayoutScreen(
                 onCreateClick = onCreateClick,
                 onImportClick = onImportClick,
                 modifier = Modifier
-                    .width(320.dp)
+                    .fillMaxWidth(if (layouts.isEmpty()) 1f else 0.38f)
                     .fillMaxHeight()
             )
 
-            // 分隔线
-            VerticalDivider(
-                modifier = Modifier.fillMaxHeight(),
-                color = MaterialTheme.colorScheme.outlineVariant
-            )
+            if (layouts.isEmpty()) return@Row
 
-            // 右侧：布局详情/预览
             LayoutDetailPanel(
                 layout = selectedLayout,
                 selectedPackId = selectedPackId,
@@ -347,12 +350,7 @@ private fun LayoutListPanel(
             val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             LazyColumn(
                 modifier = Modifier.selectableGroup(),
-                contentPadding = PaddingValues(
-                    start = 12.dp,
-                    top = 12.dp,
-                    end = 12.dp,
-                    bottom = 12.dp + fabClearance + navBarBottom
-                ),
+                contentPadding = PaddingValues(top = 12.dp, bottom = fabClearance + navBarBottom + 12.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 itemsIndexed(layouts, key = { _, pack -> pack.id }) { index, pack ->
@@ -479,55 +477,32 @@ private fun LayoutListItem(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = pack.name,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
-                    )
-                    if (isDefault) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = MaterialTheme.colorScheme.primary
-                        ) {
-                            Text(
-                                text = Strings.layouts.defaultTag,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                            )
-                        }
-                    }
-                    if (isQuickSwitch) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(4.dp),
-                            color = MaterialTheme.colorScheme.tertiary
-                        ) {
-                            Text(
-                                text = Strings.layouts.quickSwitchTag,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onTertiary,
-                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
-                            )
-                        }
-                    }
-                }
                 Text(
-                    text = pack.author.ifBlank { Strings.controlPack.customLayout },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    pack.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (isDefault) Icon(Icons.Default.Star, Strings.layouts.defaultTag, Modifier.size(16.dp))
+                    if (isQuickSwitch) Icon(Icons.Default.SwapHoriz, Strings.layouts.quickSwitchTag, Modifier.size(16.dp))
+                    Text(
+                        pack.author.ifBlank { Strings.controlPack.customLayout },
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             // 更多菜单
             Box {
-                IconButton(onClick = onShowMoreMenu, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Default.MoreVert, Strings.layouts.moreActions, modifier = Modifier.size(18.dp))
+                IconButton(onClick = onShowMoreMenu) {
+                    Icon(Icons.Default.MoreVert, Strings.layouts.moreActions)
                 }
                 DropdownMenuPopup(
                     expanded = showMoreMenu,
@@ -602,7 +577,7 @@ private fun LayoutDetailPanel(
 ) {
     AnimatedContent(
         targetState = layout,
-        modifier = modifier.padding(horizontal = 16.dp),
+        modifier = modifier,
         contentKey = { it?.id },
         transitionSpec = {
             fadeIn(animationSpec = tween(durationMillis = 200))
@@ -625,35 +600,36 @@ private fun LayoutDetailPanel(
                 )
             }
         } else {
-            Box(modifier = Modifier.fillMaxSize().padding(bottom = 16.dp)) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = MaterialTheme.colorScheme.surfaceBright
+            ) {
                 val density = LocalDensity.current
                 var halfActionHeight by remember { mutableStateOf(LayoutActionMinHeight / 2) }
-                // 视口延伸到按钮中线，滚到底时最后一项仍能完全露出。
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(bottom = halfActionHeight)
-                        .verticalScroll(rememberScrollState())
-                        .padding(top = 16.dp, bottom = halfActionHeight + 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    LayoutSummary(currentLayout)
-                    LayoutOptions(
-                        isDefault = currentLayout.id == selectedPackId,
-                        isQuickSwitch = currentLayout.id in quickSwitchIds,
-                        onSetDefault = onSetDefault,
-                        onToggleQuickSwitch = onToggleQuickSwitch
+                Box(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+                    // 视口到按钮中线，末项滚到尽头时仍能完全露出。
+                    Column(
+                        Modifier.fillMaxSize()
+                            .padding(bottom = 14.dp + halfActionHeight)
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = 14.dp, bottom = halfActionHeight + 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        LayoutSummary(currentLayout, onPreviewClick)
+                        LayoutOptions(
+                            isDefault = currentLayout.id == selectedPackId,
+                            isQuickSwitch = currentLayout.id in quickSwitchIds,
+                            onSetDefault = onSetDefault,
+                            onToggleQuickSwitch = onToggleQuickSwitch
+                        )
+                    }
+                    LayoutActions(
+                        onPreviewClick, onEditClick,
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp)
+                            .onSizeChanged { halfActionHeight = with(density) { it.height.toDp() / 2 } }
                     )
                 }
-                LayoutActions(
-                    onPreviewClick = onPreviewClick,
-                    onEditClick = onEditClick,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .onSizeChanged { size ->
-                            halfActionHeight = with(density) { size.height.toDp() / 2 }
-                        }
-                )
             }
         }
     }
@@ -675,39 +651,33 @@ private fun LayoutEmblem(size: Dp = 56.dp, highlighted: Boolean = true) {
 }
 
 @Composable
-private fun LayoutSummary(layout: ControlPackInfo) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceBright
+private fun LayoutSummary(layout: ControlPackInfo, onPreviewClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                LayoutEmblem()
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = layout.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = layout.author.ifBlank { Strings.controlPack.customLayout },
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-            if (layout.description.isNotBlank()) {
-                Text(layout.description, style = MaterialTheme.typography.bodyMedium)
-            }
+        LayoutPreview(
+            layout,
+            Modifier.fillMaxWidth(0.52f).aspectRatio(2f).clickable(onClick = onPreviewClick)
+        )
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                layout.name,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                layout.author.ifBlank { Strings.controlPack.customLayout },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text("v${layout.version}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
+    }
+    if (layout.description.isNotBlank()) {
+        Text(layout.description, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -720,7 +690,7 @@ private fun LayoutOptions(
     onToggleQuickSwitch: (Boolean) -> Unit
 ) {
     val colors = ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceBright
+        containerColor = MaterialTheme.colorScheme.surfaceContainer
     )
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         val firstShapes = ListItemDefaults.segmentedShapes(0, 2)

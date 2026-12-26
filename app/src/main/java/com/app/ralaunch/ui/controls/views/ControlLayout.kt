@@ -67,8 +67,8 @@ class ControlLayout : FrameLayout {
 
     // ===== 拖拽吸附辅助线系统 =====
     companion object SnapGuide {
-        private const val GRID_SIZE = 50
-        private const val SNAP_THRESHOLD = 12
+        internal const val GRID_SIZE = 50
+        internal const val SNAP_THRESHOLD = 12
     }
 
     /** 当前活跃的吸附参考线（屏幕像素坐标） */

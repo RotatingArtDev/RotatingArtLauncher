@@ -3,666 +3,252 @@ package com.app.ralaunch.ui.controls.overlay
 import androidx.compose.animation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.ui.controls.editor.*
+import com.app.ralaunch.ui.component.Switch
+import com.app.ralaunch.ui.controls.editor.EditorMenuButton
+import com.app.ralaunch.ui.controls.editor.EditorTools
 import kotlin.math.roundToInt
 
-/**
- * 悬浮控件菜单模式
- */
-enum class FloatingMenuMode {
-    /** 独立编辑器模式 */
-    EDITOR,
-    /** 游戏内模式 */
-    IN_GAME
-}
-
-/**
- * 悬浮菜单状态
- */
 @Stable
-class FloatingMenuState(
-    initialOffset: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset.Zero,
-    initialExpanded: Boolean = false
-) {
-    var offset by mutableStateOf(initialOffset)
-    var isExpanded by mutableStateOf(initialExpanded)
+internal class FloatingMenuState {
+    var isExpanded by mutableStateOf(false)
     var isGhostMode by mutableStateOf(false)
     var isPaletteVisible by mutableStateOf(false)
     var isGridVisible by mutableStateOf(true)
     var isInEditMode by mutableStateOf(false)
-    
-    // 悬浮球可见性 (可通过返回键切换)
     var isFloatingBallVisible by mutableStateOf(true)
-    
-    // 控件正在使用中 (自动进入幽灵模式)
     var isControlInUse by mutableStateOf(false)
-    
-    // 游戏内特有状态
+    var isDragging by mutableStateOf(false)
     var isFpsDisplayEnabled by mutableStateOf(false)
     var isTouchEventEnabled by mutableStateOf(true)
     var isControlsVisible by mutableStateOf(true)
-    
-    // 调试日志状态
     var isDebugLogEnabled by mutableStateOf(false)
-    
-    // 菜单面板偏移量（可拖动）
-    var menuPanelOffset by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
-    
-    // ========== 布局切换相关状态 ==========
-    
-    /** 可用的控件布局列表 (id, name) */
     var availablePacks by mutableStateOf<List<Pair<String, String>>>(emptyList())
-    
-    /** 当前激活的控件布局 ID */
     var activePackId by mutableStateOf<String?>(null)
-    
-    /** 控件布局选择弹窗是否显示 */
     var isLayoutPickerVisible by mutableStateOf(false)
-    
-    /** 计算实际的幽灵模式状态 (手动幽灵 或 控件使用中) */
-    val effectiveGhostMode: Boolean
-        get() = isGhostMode || isControlInUse
-    
-    fun updateOffset(delta: androidx.compose.ui.geometry.Offset) {
-        offset = androidx.compose.ui.geometry.Offset(
-            offset.x + delta.x,
-            offset.y + delta.y
-        )
+
+    fun closeMenu() {
+        isPaletteVisible = false
+        isExpanded = false
     }
-    
-    fun updateMenuPanelOffset(delta: androidx.compose.ui.geometry.Offset) {
-        menuPanelOffset = androidx.compose.ui.geometry.Offset(
-            menuPanelOffset.x + delta.x,
-            menuPanelOffset.y + delta.y
-        )
-    }
-    
-    fun toggleMenu() {
-        isExpanded = !isExpanded
-    }
-    
-    fun togglePalette() {
-        isPaletteVisible = !isPaletteVisible
-    }
-    
-    fun toggleGhostMode() {
-        isGhostMode = !isGhostMode
-    }
-    
-    fun toggleGrid() {
-        isGridVisible = !isGridVisible
-    }
-    
-    fun toggleEditMode() {
-        isInEditMode = !isInEditMode
-    }
-    
-    fun toggleFloatingBallVisibility() {
-        isFloatingBallVisible = !isFloatingBallVisible
-        // 隐藏悬浮球时同时收起菜单
-        if (!isFloatingBallVisible) {
-            isExpanded = false
-        }
-    }
+}
+
+internal interface FloatingMenuCallbacks {
+    fun onAddControl(type: String)
+    fun onSave()
+    fun onOpenSettings()
+    fun onEnterEditMode()
+    fun onExitEditMode()
+    fun onToggleControls()
+    fun onFpsDisplayChanged(enabled: Boolean)
+    fun onTouchEventChanged(enabled: Boolean)
+    fun onExitGame()
+    fun onSwitchPack(packId: String)
+    fun onToggleDebugLog()
 }
 
 @Composable
-fun rememberFloatingMenuState(
-    initialOffset: androidx.compose.ui.geometry.Offset = androidx.compose.ui.geometry.Offset.Zero,
-    initialExpanded: Boolean = false
-): FloatingMenuState {
-    return remember { FloatingMenuState(initialOffset, initialExpanded) }
-}
-
-/**
- * 悬浮菜单回调接口
- */
-interface FloatingMenuCallbacks {
-    // 通用回调
-    fun onAddButton() {}
-    fun onAddJoystick() {}
-    fun onAddTouchPad() {}
-    fun onAddMouseWheel() {}
-    fun onAddText() {}
-    fun onAddRadialMenu() {}
-    fun onAddDPad() {}
-    fun onSave() {}
-    fun onOpenSettings() {}
-    fun onExit() {}
-    
-    // 游戏内特有回调
-    fun onToggleEditMode() {}
-    fun onToggleControls() {}
-    fun onFpsDisplayChanged(enabled: Boolean) {}
-    fun onTouchEventChanged(enabled: Boolean) {}
-    fun onExitGame() {}
-    
-    // 布局切换回调
-    fun onSwitchPack(packId: String) {}
-    
-    // 调试日志回调
-    fun onToggleDebugLog() {}
-}
-
-/**
- * 统一的悬浮控件菜单
- * 支持编辑器模式和游戏内模式
- */
-@Composable
-fun FloatingControlMenu(
-    mode: FloatingMenuMode,
+internal fun FloatingControlMenu(
     state: FloatingMenuState,
     callbacks: FloatingMenuCallbacks,
-    modifier: Modifier = Modifier
+    propertyPanelVisible: Boolean
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(12.dp)
-            .graphicsLayer { alpha = if (state.effectiveGhostMode) 0.25f else 1.0f }
-    ) {
-        // 悬浮球 (可通过返回键切换可见性)
-        AnimatedVisibility(
-            visible = state.isFloatingBallVisible,
-            enter = fadeIn() + scaleIn(),
-            exit = fadeOut() + scaleOut()
-        ) {
-            FloatingBall(
-                isExpanded = state.isExpanded,
-                onClick = { state.toggleMenu() },
-                modifier = Modifier
-                    .offset { IntOffset(state.offset.x.roundToInt(), state.offset.y.roundToInt()) }
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragStart = { state.isGhostMode = true },
-                            onDragEnd = { state.isGhostMode = false },
-                            onDragCancel = { state.isGhostMode = false },
-                            onDrag = { change, dragAmount ->
-                                change.consume()
-                                state.updateOffset(androidx.compose.ui.geometry.Offset(dragAmount.x, dragAmount.y))
-                            }
-                        )
-                    }
-            )
+    BoxWithConstraints(
+        Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp).graphicsLayer {
+            alpha = if (state.isControlInUse || state.isDragging || state.isGhostMode) 0.35f else 1f
         }
-
-        // 菜单与组件库
-        Row(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // 主菜单
+    ) {
+        EditorMenuButton(
+            visible = state.isFloatingBallVisible && !state.isExpanded && !propertyPanelVisible,
+            onClick = { state.isExpanded = true },
+            onDragging = { state.isDragging = it }
+        )
+        if (state.isInEditMode) {
+            EditorTools(
+                expanded = state.isExpanded,
+                isPaletteVisible = state.isPaletteVisible,
+                isGhostMode = state.isGhostMode,
+                isGridVisible = state.isGridVisible,
+                onTogglePalette = { state.isPaletteVisible = !state.isPaletteVisible },
+                onToggleGhostMode = { state.isGhostMode = !state.isGhostMode },
+                onToggleGrid = { state.isGridVisible = !state.isGridVisible },
+                onOpenSettings = callbacks::onOpenSettings,
+                onSave = callbacks::onSave,
+                onCloseMenu = state::closeMenu,
+                onAddControl = callbacks::onAddControl,
+                onExit = callbacks::onExitEditMode,
+                exitLabel = Strings.editor.exitEditMode
+            )
+        } else {
+            var offset by remember { mutableStateOf(Offset.Zero) }
+            var size by remember { mutableStateOf(IntSize.Zero) }
+            val maxX = (constraints.maxWidth - size.width).coerceAtLeast(0)
+            val maxY = (constraints.maxHeight - size.height).coerceAtLeast(0)
             AnimatedVisibility(
                 visible = state.isExpanded,
-                enter = slideInHorizontally(initialOffsetX = { -it }) + fadeIn(),
-                exit = slideOutHorizontally(targetOffsetX = { -it }) + fadeOut()
+                modifier = Modifier.absoluteOffset {
+                    IntOffset(offset.x.roundToInt().coerceIn(0, maxX), offset.y.roundToInt().coerceIn(0, maxY))
+                },
+                enter = fadeIn() + slideInHorizontally { -it / 3 },
+                exit = fadeOut() + slideOutHorizontally { -it / 3 }
             ) {
-                when (mode) {
-                    FloatingMenuMode.EDITOR -> EditorMenu(state, callbacks)
-                    FloatingMenuMode.IN_GAME -> InGameMenu(state, callbacks)
+                InGameMenu(state, callbacks, Modifier.onSizeChanged { size = it }) { delta ->
+                    offset = Offset(
+                        (offset.x + delta.x).coerceIn(0f, maxX.toFloat()),
+                        (offset.y + delta.y).coerceIn(0f, maxY.toFloat())
+                    )
                 }
             }
-
-            // 组件库面板 (仅编辑模式下显示)
-            val showPalette = when (mode) {
-                FloatingMenuMode.EDITOR -> state.isPaletteVisible && state.isExpanded
-                FloatingMenuMode.IN_GAME -> state.isPaletteVisible && state.isExpanded && state.isInEditMode
-            }
-            
-            AnimatedVisibility(
-                visible = showPalette,
-                enter = slideInHorizontally(initialOffsetX = { -20 }) + fadeIn(),
-                exit = slideOutHorizontally(targetOffsetX = { -20 }) + fadeOut()
-            ) {
-                // 使用 ControlEditorScreen 中定义的 ComponentPalette
-                ComponentPalette(
-                    onAddControl = { type ->
-                        when (type) {
-                            "button" -> callbacks.onAddButton()
-                            "joystick" -> callbacks.onAddJoystick()
-                            "touchpad" -> callbacks.onAddTouchPad()
-                            "mousewheel" -> callbacks.onAddMouseWheel()
-                            "text" -> callbacks.onAddText()
-                            "radialmenu" -> callbacks.onAddRadialMenu()
-                            "dpad" -> callbacks.onAddDPad()
-                        }
-                    },
-                    onClose = { state.isPaletteVisible = false }
-                )
-            }
         }
     }
-    
-    // 控件布局选择弹窗
     if (state.isLayoutPickerVisible) {
-        LayoutPickerDialog(
-            availablePacks = state.availablePacks,
-            activePackId = state.activePackId,
-            onSelect = { packId ->
-                callbacks.onSwitchPack(packId)
-                state.isLayoutPickerVisible = false
-            },
-            onDismiss = { state.isLayoutPickerVisible = false }
-        )
+        LayoutPickerDialog(state.availablePacks, state.activePackId, onSelect = {
+            callbacks.onSwitchPack(it)
+            state.isLayoutPickerVisible = false
+        }, onDismiss = { state.isLayoutPickerVisible = false })
     }
 }
 
-// FloatingBall 组件定义在 ControlEditorScreen.kt 中
-
-/**
- * 编辑器模式菜单
- */
-@Composable
-private fun EditorMenu(
-    state: FloatingMenuState,
-    callbacks: FloatingMenuCallbacks
-) {
-    Surface(
-        modifier = Modifier.width(240.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-        tonalElevation = 8.dp,
-        shadowElevation = 8.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            MenuHeader(
-                title = Strings.editor.menuEditor,
-                onClose = { state.isExpanded = false }
-            )
-            
-            HorizontalDivider()
-
-            // 使用 ControlEditorScreen 中定义的 MenuRowItem
-            MenuRowItem(
-                icon = Icons.Default.AddCircle,
-                label = Strings.editor.componentLibrary,
-                isActive = state.isPaletteVisible,
-                onClick = { state.togglePalette() }
-            )
-            
-            MenuRowItem(
-                icon = if (state.isGhostMode) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                label = Strings.editor.ghostMode,
-                isActive = state.isGhostMode,
-                onClick = { state.toggleGhostMode() }
-            )
-
-            MenuRowItem(
-                icon = if (state.isGridVisible) Icons.Default.GridOn else Icons.Default.GridOff,
-                label = Strings.editor.gridDisplay,
-                isActive = state.isGridVisible,
-                onClick = { state.toggleGrid() }
-            )
-
-            MenuRowItem(
-                icon = Icons.Default.Settings,
-                label = Strings.editor.settings,
-                isActive = false,
-                onClick = { callbacks.onOpenSettings() }
-            )
-
-            HorizontalDivider()
-
-            MenuRowItem(
-                icon = Icons.Default.Save,
-                label = Strings.editor.saveLayout,
-                isActive = false,
-                onClick = { callbacks.onSave() },
-                tint = MaterialTheme.colorScheme.primary
-            )
-
-            MenuRowItem(
-                icon = Icons.Default.ExitToApp,
-                label = Strings.editor.exitEditor,
-                isActive = false,
-                onClick = { callbacks.onExit() },
-                tint = MaterialTheme.colorScheme.error
-            )
-        }
-    }
-}
-
-/**
- * 游戏内模式菜单
- */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun InGameMenu(
     state: FloatingMenuState,
-    callbacks: FloatingMenuCallbacks
+    callbacks: FloatingMenuCallbacks,
+    modifier: Modifier,
+    onDrag: (Offset) -> Unit
 ) {
-    val scrollState = rememberScrollState()
-    
+    val drag by rememberUpdatedState(onDrag)
     Surface(
-        modifier = Modifier
-            .width(260.dp)
-            .heightIn(max = 450.dp) // 限制最大高度，超出时滚动
-            .offset { IntOffset(state.menuPanelOffset.x.roundToInt(), state.menuPanelOffset.y.roundToInt()) },
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f),
-        tonalElevation = 8.dp,
-        shadowElevation = 8.dp
+        modifier.width(320.dp).heightIn(max = 580.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shadowElevation = 4.dp
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            // 可拖动的标题栏
-            DraggableMenuHeader(
-                title = Strings.editor.gameMenu,
-                onClose = { state.isExpanded = false },
-                onDrag = { delta -> state.updateMenuPanelOffset(delta) }
-            )
-            
-            HorizontalDivider()
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp)
-                    .verticalScroll(scrollState)
-                    .weight(1f, fill = false),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // 编辑模式切换
-                MenuRowItem(
-                    icon = if (state.isInEditMode) Icons.Default.Close else Icons.Default.Edit,
-                    label = if (state.isInEditMode) {
-                        Strings.editor.exitEditMode
-                    } else {
-                        Strings.editor.enterEditMode
-                    },
-                    isActive = state.isInEditMode,
-                    onClick = { 
-                        state.toggleEditMode()
-                        callbacks.onToggleEditMode()
-                    },
-                    tint = if (state.isInEditMode) MaterialTheme.colorScheme.error else Color.Unspecified
-                )
-
-                // 编辑模式下的选项
-                AnimatedVisibility(visible = state.isInEditMode) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MenuRowItem(
-                            icon = Icons.Default.AddCircle,
-                            label = Strings.editor.componentLibrary,
-                            isActive = state.isPaletteVisible,
-                            onClick = { state.togglePalette() }
-                        )
-                        
-                        MenuRowItem(
-                            icon = if (state.isGridVisible) Icons.Default.GridOn else Icons.Default.GridOff,
-                            label = Strings.editor.gridDisplay,
-                            isActive = state.isGridVisible,
-                            onClick = { state.toggleGrid() }
-                        )
-
-                        MenuRowItem(
-                            icon = Icons.Default.Save,
-                            label = Strings.editor.saveLayout,
-                            isActive = false,
-                            onClick = { callbacks.onSave() },
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        
-                        HorizontalDivider()
-                    }
-                }
-
-                // 非编辑模式下的游戏选项
-                AnimatedVisibility(visible = !state.isInEditMode) {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        // 控件可见性
-                        MenuRowItem(
-                            icon = if (state.isControlsVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            label = if (state.isControlsVisible) {
-                                Strings.editor.hideControls
-                            } else {
-                                Strings.editor.showControls
-                            },
-                            isActive = !state.isControlsVisible,
-                            onClick = { 
-                                state.isControlsVisible = !state.isControlsVisible
-                                callbacks.onToggleControls()
-                            }
-                        )
-
-                        // 控件布局切换（如果有多个可用布局）
-                        if (state.availablePacks.size > 1) {
-                            HorizontalDivider()
-                            
-                            val activePackName = state.availablePacks
-                                .find { it.first == state.activePackId }?.second ?: Strings.editor.notSelected
-                            
-                            MenuRowItem(
-                                icon = Icons.Default.SwapHoriz,
-                                label = Strings.editor.layoutSwitch,
-                                isActive = false,
-                                onClick = { state.isLayoutPickerVisible = true }
-                            )
-                            
-                            // 当前布局名称提示
-                            Text(
-                                text = Strings.editor.currentLayout(activePackName),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 44.dp)
-                            )
+        Column(Modifier.padding(start = 10.dp, top = 10.dp, end = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).heightIn(min = 48.dp).pointerInput(Unit) {
+                        detectDragGestures { change, delta ->
+                            change.consume()
+                            drag(delta)
                         }
-                        
-                        HorizontalDivider()
-
-                        // FPS 显示开关
-                        MenuSwitchItem(
-                            icon = Icons.Default.Speed,
-                            label = Strings.editor.fpsDisplay,
-                            checked = state.isFpsDisplayEnabled,
-                            onCheckedChange = { 
-                                state.isFpsDisplayEnabled = it
-                                callbacks.onFpsDisplayChanged(it)
-                            }
-                        )
-
-                        // 触摸事件开关
-                        MenuSwitchItem(
-                            icon = Icons.Default.TouchApp,
-                            label = Strings.editor.touchControls,
-                            checked = state.isTouchEventEnabled,
-                            onCheckedChange = { 
-                                state.isTouchEventEnabled = it
-                                callbacks.onTouchEventChanged(it)
-                            }
-                        )
-                        
-                        HorizontalDivider()
-
-                        // 调试日志
-                        MenuSwitchItem(
-                            icon = Icons.Default.BugReport,
-                            label = Strings.editor.debugLog,
-                            checked = state.isDebugLogEnabled,
-                            onCheckedChange = {
-                                state.isDebugLogEnabled = it
-                                callbacks.onToggleDebugLog()
-                            }
-                        )
-
-                        HorizontalDivider()
-                    }
+                    },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Default.DragIndicator, Strings.editor.drag)
+                    Text(Strings.editor.gameMenu, style = MaterialTheme.typography.titleMedium)
                 }
-
-                // 隐藏悬浮球
-                MenuRowItem(
-                    icon = Icons.Default.VisibilityOff,
-                    label = Strings.editor.hideFloatingBall,
-                    isActive = false,
-                    onClick = { state.toggleFloatingBallVisibility() }
-                )
-                
-                Text(
-                    text = Strings.editor.backToShow,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 12.dp)
-                )
-
-                HorizontalDivider()
-
-                // 退出游戏
-                MenuRowItem(
-                    icon = Icons.Default.ExitToApp,
-                    label = Strings.editor.exitGame,
-                    isActive = false,
-                    onClick = { callbacks.onExitGame() },
-                    tint = MaterialTheme.colorScheme.error
-                )
+                FilledTonalIconButton(onClick = state::closeMenu) {
+                    Icon(Icons.Default.Close, Strings.editor.collapseMenu)
+                }
+            }
+            val density = LocalDensity.current
+            var halfButtonHeight by remember { mutableStateOf(24.dp) }
+            Box(Modifier.weight(1f, fill = false)) {
+                // 列表从按钮中线开始，顶部和底部间距随内容滚动。
+                Column(
+                    Modifier.padding(top = halfButtonHeight)
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = halfButtonHeight + 6.dp, bottom = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
+                ) {
+                    InGameMenuItems(state, callbacks)
+                }
+                Button(
+                    onClick = callbacks::onEnterEditMode,
+                    modifier = Modifier.fillMaxWidth()
+                        .onSizeChanged { halfButtonHeight = with(density) { it.height.toDp() / 2 } }
+                ) {
+                    Icon(Icons.Default.Edit, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(Strings.editor.enterEditMode)
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun MenuHeader(
-    title: String,
-    onClose: () -> Unit
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-        IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = Strings.editor.collapseMenu,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+private fun InGameMenuItems(state: FloatingMenuState, callbacks: FloatingMenuCallbacks) {
+    val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
+    val canSwitch = state.availablePacks.size > 1
+    SegmentedListItem(
+        onClick = callbacks::onToggleControls,
+        colors = colors,
+        shapes = ListItemDefaults.segmentedShapes(0, if (canSwitch) 2 else 1),
+        leadingContent = { Icon(if (state.isControlsVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, null) }
+    ) { Text(if (state.isControlsVisible) Strings.editor.hideControls else Strings.editor.showControls) }
+    if (canSwitch) {
+        val name = state.availablePacks.find { it.first == state.activePackId }?.second ?: Strings.editor.notSelected
+        SegmentedListItem(
+            onClick = { state.isLayoutPickerVisible = true },
+            colors = colors,
+            shapes = ListItemDefaults.segmentedShapes(1, 2),
+            leadingContent = { Icon(Icons.Default.SwapHoriz, null) },
+            supportingContent = { Text(Strings.editor.currentLayout(name), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        ) { Text(Strings.editor.layoutSwitch) }
     }
+    Spacer(Modifier.height(4.dp))
+    MenuSwitchItem(0, Icons.Default.Speed, Strings.editor.fpsDisplay, state.isFpsDisplayEnabled, callbacks::onFpsDisplayChanged)
+    MenuSwitchItem(1, Icons.Default.TouchApp, Strings.editor.touchControls, state.isTouchEventEnabled, callbacks::onTouchEventChanged)
+    MenuSwitchItem(2, Icons.Default.BugReport, Strings.editor.debugLog, state.isDebugLogEnabled) { callbacks.onToggleDebugLog() }
+    Spacer(Modifier.height(4.dp))
+    SegmentedListItem(
+        onClick = {
+            state.isFloatingBallVisible = false
+            state.closeMenu()
+        },
+        shapes = ListItemDefaults.segmentedShapes(0, 2),
+        colors = colors,
+        leadingContent = { Icon(Icons.Default.VisibilityOff, null) },
+        supportingContent = { Text(Strings.editor.backToShow) }
+    ) { Text(Strings.editor.hideFloatingBall) }
+    SegmentedListItem(
+        onClick = callbacks::onExitGame,
+        shapes = ListItemDefaults.segmentedShapes(1, 2),
+        colors = colors,
+        leadingContent = { Icon(Icons.AutoMirrored.Filled.ExitToApp, null, tint = MaterialTheme.colorScheme.error) }
+    ) { Text(Strings.editor.exitGame, color = MaterialTheme.colorScheme.error) }
 }
 
-/**
- * 可拖动的菜单标题栏
- */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun DraggableMenuHeader(
-    title: String,
-    onClose: () -> Unit,
-    onDrag: (androidx.compose.ui.geometry.Offset) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pointerInput(Unit) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    onDrag(androidx.compose.ui.geometry.Offset(dragAmount.x, dragAmount.y))
-                }
-            },
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            // 拖动指示器
-            Icon(
-                Icons.Default.DragIndicator, 
-                contentDescription = Strings.editor.drag,
-                modifier = Modifier.size(18.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-        }
-        IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
-            Icon(
-                Icons.Default.Close,
-                contentDescription = Strings.editor.collapseMenu,
-                modifier = Modifier.size(20.dp)
-            )
-        }
-    }
+private fun MenuSwitchItem(index: Int, icon: ImageVector, label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    SegmentedListItem(
+        checked = checked,
+        onCheckedChange = onChange,
+        shapes = ListItemDefaults.segmentedShapes(index, 3),
+        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
+        verticalAlignment = Alignment.CenterVertically,
+        leadingContent = { Icon(icon, null) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) }
+    ) { Text(label) }
 }
 
-/**
- * 带开关的菜单项 (游戏内专用)
- */
-@Composable
-fun MenuSwitchItem(
-    icon: ImageVector,
-    label: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Color.Transparent,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                modifier = Modifier.size(20.dp),
-                tint = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f)
-            )
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                modifier = Modifier.scale(0.8f)
-            )
-        }
-    }
-}
-
-/**
- * 控件布局选择弹窗
- */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LayoutPickerDialog(
     availablePacks: List<Pair<String, String>>,
@@ -672,64 +258,19 @@ private fun LayoutPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = {
-            Text(Strings.editor.layoutSwitch)
-        },
+        title = { Text(Strings.editor.layoutSwitch) },
         text = {
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                items(availablePacks) { (id, name) ->
-                    val isSelected = id == activePackId
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onSelect(id) },
-                        shape = RoundedCornerShape(12.dp),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceBright,
-                        tonalElevation = if (isSelected) 2.dp else 0.dp
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (isSelected) Icons.Default.RadioButtonChecked
-                                              else Icons.Default.RadioButtonUnchecked,
-                                contentDescription = null,
-                                tint = if (isSelected) MaterialTheme.colorScheme.primary
-                                       else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(22.dp)
-                            )
-                            Text(
-                                text = name,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                        else MaterialTheme.colorScheme.onSurface,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (isSelected) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = Strings.editor.selected,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                itemsIndexed(availablePacks, key = { _, pack -> pack.first }) { index, (id, name) ->
+                    SegmentedListItem(
+                        selected = id == activePackId,
+                        onClick = { onSelect(id) },
+                        shapes = ListItemDefaults.segmentedShapes(index, availablePacks.size),
+                        leadingContent = { RadioButton(selected = id == activePackId, onClick = null) }
+                    ) { Text(name) }
                 }
             }
         },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(Strings.close)
-            }
-        }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(Strings.close) } }
     )
 }

@@ -16,7 +16,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -95,7 +96,6 @@ internal fun LocalLayoutPreviewDialog(
     onDismiss: () -> Unit,
     onEditClick: () -> Unit
 ) {
-    val context = LocalContext.current
     val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val isLandscape = configuration.screenWidthDp > configuration.screenHeightDp
     
@@ -114,7 +114,7 @@ internal fun LocalLayoutPreviewDialog(
                 .navigationBarsPadding()
                 .fillMaxWidth(if (isLandscape) 0.9f else 0.95f)
                 .fillMaxHeight(if (isLandscape) 0.92f else 0.75f),
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surfaceBright
             )
@@ -124,46 +124,45 @@ internal fun LocalLayoutPreviewDialog(
                     .fillMaxSize()
                     .padding(16.dp)
             ) {
-                // 左侧：预览图区域（占 60%）
-                Box(
-                    modifier = Modifier
-                        .weight(0.6f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
+                Column(
+                    modifier = Modifier.weight(0.65f).fillMaxHeight(),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (previewImages.isNotEmpty()) {
-                        AsyncImage(
-                            model = previewImages.first(),
-                            contentDescription = Strings.layouts.previewImage,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Fit
-                        )
-                    } else {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.ImageNotSupported,
-                                null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = Strings.layouts.noPreview,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    val pages = rememberPagerState { previewImages.size + 1 }
+                    HorizontalPager(
+                        state = pages,
+                        modifier = Modifier.weight(1f),
+                        pageSpacing = 12.dp
+                    ) { page ->
+                        if (page == 0) {
+                            LayoutPreview(pack, Modifier.fillMaxSize())
+                        } else {
+                            AsyncImage(
+                                model = previewImages[page - 1],
+                                contentDescription = Strings.layouts.previewImage,
+                                modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.large),
+                                contentScale = ContentScale.Fit
                             )
                         }
                     }
+                    if (previewImages.isNotEmpty()) {
+                        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            repeat(pages.pageCount) { index ->
+                                val selected = pages.currentPage == index
+                                Box(Modifier.size(if (selected) 20.dp else 8.dp, 8.dp).background(
+                                    if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                    MaterialTheme.shapes.extraLarge
+                                ))
+                            }
+                        }
+                    }
                 }
-                
-                Spacer(modifier = Modifier.width(16.dp))
-                
-                // 右侧：信息区域（占 40%）
+                Spacer(Modifier.width(16.dp))
+
+                // 右侧：信息区域
                 Column(
                     modifier = Modifier
-                        .weight(0.4f)
+                        .weight(0.35f)
                         .fillMaxHeight()
                 ) {
                     Row(

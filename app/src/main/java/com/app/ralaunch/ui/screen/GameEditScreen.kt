@@ -7,8 +7,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -23,7 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +33,9 @@ import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.PaneBottomPadding
 import com.app.ralaunch.ui.component.PaneContentPadding
 import com.app.ralaunch.ui.component.Switch
+import com.app.ralaunch.ui.component.SettingsSegment
+import com.app.ralaunch.ui.component.SettingsSectionLabel
+import com.app.ralaunch.ui.component.SettingsEditField
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.RendererManager
 import com.app.ralaunch.utils.modules.PatchModuleHandler
@@ -120,7 +120,7 @@ private fun DisplaySettings(game: GameItem, draft: GameEditDraft, enabled: Boole
         if (uri != null) update(draft.copy(iconUri = uri.toString(), removeIcon = false))
     }
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        Segment(0, 3) {
+        SettingsSegment(0, 3) {
             Row(
                 Modifier.fillMaxWidth().clickable(enabled = enabled) {
                     picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
@@ -143,13 +143,13 @@ private fun DisplaySettings(game: GameItem, draft: GameEditDraft, enabled: Boole
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
             }
         }
-        Segment(1, 3) {
-            EditField(Strings.game.name, draft.name, enabled, error = Strings.game.nameRequired.takeIf { draft.name.isBlank() }) {
+        SettingsSegment(1, 3) {
+            SettingsEditField(Strings.game.name, draft.name, enabled, error = Strings.game.nameRequired.takeIf { draft.name.isBlank() }) {
                 update(draft.copy(name = it))
             }
         }
-        Segment(2, 3) {
-            EditField(Strings.game.description, draft.description, enabled, multiline = true) {
+        SettingsSegment(2, 3) {
+            SettingsEditField(Strings.game.description, draft.description, enabled, multiline = true) {
                 update(draft.copy(description = it))
             }
         }
@@ -174,12 +174,12 @@ private fun LaunchSettings(draft: GameEditDraft, enabled: Boolean, update: (Game
     val runtimeOptions = listOf(global to "${Strings.followGlobal} · ${global.type.displayName} ${version ?: Strings.runtime.notInstalled}") +
         runtimes.map { it to "${it.type.displayName} ${it.version}" }
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        Segment(0, 2) {
+        SettingsSegment(0, 2) {
             ChoiceRow(Icons.Filled.Memory, Strings.main.rendererOverride, draft.renderer, rendererOptions, enabled) {
                 update(draft.copy(renderer = it))
             }
         }
-        Segment(1, 2) {
+        SettingsSegment(1, 2) {
             ChoiceRow(Icons.Filled.Storage, Strings.main.runtimeOverride, draft.runtime, runtimeOptions, enabled) {
                 update(draft.copy(runtime = it))
             }
@@ -219,9 +219,9 @@ private fun PatchSettings(game: GameItem, draft: GameEditDraft, enabled: Boolean
     val patches = remember(game.gameId) { PatchModuleHandler.getApplicablePatches(game.gameId) }
     if (patches.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        SectionLabel(Strings.settings.launcher.patches)
+        SettingsSectionLabel(Strings.settings.launcher.patches)
         patches.forEachIndexed { index, patch ->
-            Segment(index, patches.size) {
+            SettingsSegment(index, patches.size) {
                 val checked = patch.id in draft.modules
                 Row(
                     Modifier.fillMaxWidth()
@@ -249,23 +249,23 @@ private fun PatchSettings(game: GameItem, draft: GameEditDraft, enabled: Boolean
 private fun EnvironmentSettings(draft: GameEditDraft, enabled: Boolean, update: (GameEditDraft) -> Unit) {
     val fields = draft.environment
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
-        SectionLabel(Strings.game.environment)
+        SettingsSectionLabel(Strings.game.environment)
         fields.forEachIndexed { index, field ->
             fun replace(newField: EnvironmentField) {
                 update(draft.copy(environment = fields.toMutableList().apply { set(index, newField) }))
             }
-            Segment(index, fields.size + 1) {
+            SettingsSegment(index, fields.size + 1) {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.weight(1f)) {
-                            EditField(Strings.game.variableName, field.name, enabled,
+                            SettingsEditField(Strings.game.variableName, field.name, enabled,
                                 error = Strings.game.invalidEnvironmentKey.takeUnless { field.isValid(fields) }) {
                                 replace(field.copy(name = it))
                             }
                         }
                         if (!field.unset) {
                             Box(Modifier.weight(1f)) {
-                                EditField(Strings.game.variableValue, field.value, enabled, multiline = true) {
+                                SettingsEditField(Strings.game.variableValue, field.value, enabled, multiline = true) {
                                     replace(field.copy(value = it))
                                 }
                             }
@@ -290,7 +290,7 @@ private fun EnvironmentSettings(draft: GameEditDraft, enabled: Boolean, update: 
                 }
             }
         }
-        Segment(fields.size, fields.size + 1) {
+        SettingsSegment(fields.size, fields.size + 1) {
             TextButton(enabled = enabled, onClick = {
                 update(draft.copy(environment = fields + EnvironmentField("", "", false)))
             }) {
@@ -302,22 +302,6 @@ private fun EnvironmentSettings(draft: GameEditDraft, enabled: Boolean, update: 
 }
 
 @Composable
-private fun Segment(index: Int, count: Int, content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = ListItemDefaults.segmentedShapes(index, count).shape,
-        color = MaterialTheme.colorScheme.surfaceBright,
-        content = content
-    )
-}
-
-@Composable
-private fun SectionLabel(title: String) {
-    Text(title, Modifier.padding(start = 16.dp, bottom = 6.dp), color = MaterialTheme.colorScheme.primary,
-        style = MaterialTheme.typography.titleSmall)
-}
-
-@Composable
 private fun RowScope.SettingLabel(title: String, detail: String) {
     Column(Modifier.weight(1f)) {
         Text(title, style = MaterialTheme.typography.titleMedium)
@@ -325,34 +309,4 @@ private fun RowScope.SettingLabel(title: String, detail: String) {
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-}
-
-@Composable
-private fun EditField(
-    label: String, value: String, enabled: Boolean, multiline: Boolean = false, error: String? = null,
-    onChange: (String) -> Unit
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val focused by interactionSource.collectIsFocusedAsState()
-    TextField(
-        interactionSource = interactionSource,
-        value = value,
-        onValueChange = onChange,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-        enabled = enabled,
-        label = { Text(label) },
-        singleLine = !multiline,
-        maxLines = if (multiline) 6 else 1,
-        isError = error != null,
-        supportingText = if (error != null) { { Text(error) } } else null,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = Color.Transparent,
-            disabledContainerColor = Color.Transparent,
-            errorContainerColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            errorIndicatorColor = if (focused) MaterialTheme.colorScheme.error else Color.Transparent
-        )
-    )
 }
