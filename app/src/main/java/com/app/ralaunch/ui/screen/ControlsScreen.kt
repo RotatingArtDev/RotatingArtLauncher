@@ -1,6 +1,7 @@
 package com.app.ralaunch.ui.screen
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -9,33 +10,33 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.ui.controls.editor.ControlEditorActivity
 import com.app.ralaunch.models.ControlPackInfo
-import com.app.ralaunch.ui.component.AnchoredActionItem
-import com.app.ralaunch.ui.component.AnchoredActionMenu
-import com.app.ralaunch.ui.component.AnchoredActionMenuStyle
 import com.app.ralaunch.ui.controls.layouts.ControlLayoutState
 import com.app.ralaunch.ui.controls.layouts.CreateLayoutDialog
 import com.app.ralaunch.ui.controls.layouts.LocalLayoutPreviewDialog
@@ -197,11 +198,9 @@ private fun ControlLayoutScreen(
     onPreviewClick: (ControlPackInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 页面背景与项目统一：不透明 Surface(tonalElevation = 2.dp)，遮住窗口背景渐变，
-    // 且与 NavigationRail 的 surfaceColorAtElevation(2.dp) 及其他页面一致
     Surface(
         modifier = modifier.fillMaxSize(),
-        tonalElevation = 2.dp
+        color = MaterialTheme.colorScheme.surfaceColorAtElevation(2.dp)
     ) {
         // 双栏布局
         Row(modifier = Modifier.fillMaxSize()) {
@@ -287,6 +286,7 @@ private fun ControlLayoutScreen(
 /**
  * 左侧布局列表面板
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun LayoutListPanel(
     layouts: List<ControlPackInfo>,
@@ -306,36 +306,7 @@ private fun LayoutListPanel(
     onImportClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var fabMenuExpanded by remember { mutableStateOf(false) }
-    val mainFabSize = 56.dp
-    val fabOuterMargin = 12.dp
-    val safeGap = 8.dp
-    val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val bottomReserve = mainFabSize + fabOuterMargin + safeGap + navBarBottom
-    val fabItems = listOf(
-        AnchoredActionItem(
-            key = "import",
-            icon = Icons.Default.FileOpen,
-            contentDescription = Strings.layouts.importLayout,
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            onClick = onImportClick
-        ),
-        AnchoredActionItem(
-            key = "create",
-            icon = Icons.Default.Add,
-            contentDescription = Strings.layouts.newLayoutButton,
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            onClick = onCreateClick
-        )
-    )
-
-    LaunchedEffect(showMoreMenu) {
-        if (showMoreMenu != null) {
-            fabMenuExpanded = false
-        }
-    }
-
-    Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))) {
+    Box(modifier = modifier) {
         if (layouts.isEmpty()) {
             // 空状态
             Column(
@@ -371,35 +342,31 @@ private fun LayoutListPanel(
                 }
             }
         } else {
+            // 为标准 FAB 和菜单自带的底部边距留出滚动空间。
+            val fabClearance = 56.dp + 16.dp
+            val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             LazyColumn(
+                modifier = Modifier.selectableGroup(),
                 contentPadding = PaddingValues(
                     start = 12.dp,
                     top = 12.dp,
                     end = 12.dp,
-                    bottom = 12.dp + bottomReserve
+                    bottom = 12.dp + fabClearance + navBarBottom
                 ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
-                items(layouts, key = { it.id }) { pack ->
+                itemsIndexed(layouts, key = { _, pack -> pack.id }) { index, pack ->
                     LayoutListItem(
+                        shape = ListItemDefaults.segmentedShapes(index, layouts.size).shape,
                         pack = pack,
                         isDefault = pack.id == selectedPackId,
                         isQuickSwitch = pack.id in quickSwitchIds,
                         isSelected = pack.id == selectedLayout?.id,
                         showMoreMenu = showMoreMenu?.id == pack.id,
-                        onClick = {
-                            fabMenuExpanded = false
-                            onLayoutSelect(pack)
-                        },
-                        onDoubleClick = {
-                            fabMenuExpanded = false
-                            onLayoutClick(pack)
-                        },
+                        onClick = { onLayoutSelect(pack) },
+                        onEditClick = { onLayoutClick(pack) },
                         onSetDefault = { onSetDefault(pack) },
-                        onShowMoreMenu = {
-                            fabMenuExpanded = false
-                            onShowMoreMenu(pack)
-                        },
+                        onShowMoreMenu = { onShowMoreMenu(pack) },
                         onDismissMoreMenu = onDismissMoreMenu,
                         onRenameClick = { onRenameClick(pack) },
                         onDeleteClick = { onDeleteClick(pack) },
@@ -407,28 +374,65 @@ private fun LayoutListPanel(
                     )
                 }
             }
-        }
 
-        if (layouts.isNotEmpty()) {
-            AnchoredActionMenu(
-                expanded = fabMenuExpanded,
-                onExpandedChange = { fabMenuExpanded = it },
-                items = fabItems,
-                modifier = Modifier
-                    .matchParentSize(),
-                style = AnchoredActionMenuStyle.Fab,
-                anchorAlignment = Alignment.BottomEnd,
-                anchorPadding = PaddingValues(fabOuterMargin),
-                itemSpacing = 12.dp,
-                mainButtonSize = mainFabSize,
-                mainIconCollapsed = Icons.Default.Menu,
-                mainIconExpanded = Icons.Default.Close,
-                mainContentDescriptionCollapsed = Strings.layouts.showQuickActions,
-                mainContentDescriptionExpanded = Strings.layouts.hideQuickActions,
-                mainContainerColorCollapsed = MaterialTheme.colorScheme.primaryContainer,
-                mainContainerColorExpanded = MaterialTheme.colorScheme.primary,
-                mainContentColorCollapsed = MaterialTheme.colorScheme.onPrimaryContainer,
-                mainContentColorExpanded = MaterialTheme.colorScheme.onPrimary,
+            LayoutFabMenu(
+                onCreateClick = onCreateClick,
+                onImportClick = onImportClick,
+                modifier = Modifier.matchParentSize()
+            )
+        }
+    }
+}
+
+@Composable
+private fun LayoutFabMenu(
+    onCreateClick: () -> Unit,
+    onImportClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    BackHandler(enabled = expanded) { expanded = false }
+
+    Box(modifier = modifier, contentAlignment = Alignment.BottomEnd) {
+        if (expanded) {
+            Box(Modifier.matchParentSize().pointerInput(Unit) {
+                detectTapGestures { expanded = false }
+            })
+        }
+        FloatingActionButtonMenu(
+            expanded = expanded,
+            modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
+            button = {
+                ToggleFloatingActionButton(
+                    checked = expanded,
+                    onCheckedChange = { expanded = it }
+                ) {
+                    val icon by remember {
+                        derivedStateOf { if (checkedProgress > 0.5f) Icons.Default.Close else Icons.Default.Add }
+                    }
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = if (expanded) Strings.layouts.hideQuickActions else Strings.layouts.showQuickActions,
+                        modifier = Modifier.animateIcon({ checkedProgress })
+                    )
+                }
+            }
+        ) {
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    expanded = false
+                    onImportClick()
+                },
+                text = { Text(Strings.layouts.importLayout) },
+                icon = { Icon(Icons.Default.FileOpen, contentDescription = null) }
+            )
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    expanded = false
+                    onCreateClick()
+                },
+                text = { Text(Strings.layouts.newLayoutButton) },
+                icon = { Icon(Icons.Default.Add, contentDescription = null) }
             )
         }
     }
@@ -439,13 +443,14 @@ private fun LayoutListPanel(
  */
 @Composable
 private fun LayoutListItem(
+    shape: Shape,
     pack: ControlPackInfo,
     isDefault: Boolean,
     isQuickSwitch: Boolean,
     isSelected: Boolean,
     showMoreMenu: Boolean,
     onClick: () -> Unit,
-    onDoubleClick: () -> Unit,
+    onEditClick: () -> Unit,
     onSetDefault: () -> Unit,
     onShowMoreMenu: () -> Unit,
     onDismissMoreMenu: () -> Unit,
@@ -454,14 +459,12 @@ private fun LayoutListItem(
     onExportClick: () -> Unit
 ) {
     Surface(
+        selected = isSelected,
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = when {
-            isSelected -> MaterialTheme.colorScheme.primaryContainer
-            isDefault -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-            else -> MaterialTheme.colorScheme.surface
-        }
+        shape = shape,
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
         Row(
             modifier = Modifier
@@ -546,40 +549,57 @@ private fun LayoutListItem(
                 IconButton(onClick = onShowMoreMenu, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.Default.MoreVert, Strings.layouts.moreActions, modifier = Modifier.size(18.dp))
                 }
-                DropdownMenu(
+                DropdownMenuPopup(
                     expanded = showMoreMenu,
                     onDismissRequest = onDismissMoreMenu
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(Strings.layouts.edit) },
-                        onClick = { onDoubleClick(); onDismissMoreMenu() },
-                        leadingIcon = { Icon(Icons.Default.Edit, null) }
-                    )
-                    if (!isDefault) {
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(0, 1),
+                        modifier = Modifier.verticalScroll(rememberScrollState())
+                    ) {
                         DropdownMenuItem(
-                            text = { Text(Strings.layouts.setDefault) },
-                            onClick = { onSetDefault(); onDismissMoreMenu() },
-                            leadingIcon = { Icon(Icons.Default.Check, null) }
+                            shape = MenuDefaults.leadingItemShape,
+                            text = { Text(Strings.layouts.edit) },
+                            onClick = {
+                                onDismissMoreMenu()
+                                onEditClick()
+                            },
+                            leadingIcon = { Icon(Icons.Default.Edit, null) }
+                        )
+                        if (!isDefault) {
+                            DropdownMenuItem(
+                                shape = MenuDefaults.middleItemShape,
+                                text = { Text(Strings.layouts.setDefault) },
+                                onClick = {
+                                    onDismissMoreMenu()
+                                    onSetDefault()
+                                },
+                                leadingIcon = { Icon(Icons.Default.StarOutline, null) }
+                            )
+                        }
+                        DropdownMenuItem(
+                            shape = MenuDefaults.middleItemShape,
+                            text = { Text(Strings.layouts.renameLayout) },
+                            onClick = onRenameClick,
+                            leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, null) }
+                        )
+                        DropdownMenuItem(
+                            shape = MenuDefaults.middleItemShape,
+                            text = { Text(Strings.export) },
+                            onClick = onExportClick,
+                            leadingIcon = { Icon(Icons.Default.FileUpload, null) }
+                        )
+                        DropdownMenuItem(
+                            shape = MenuDefaults.trailingItemShape,
+                            text = { Text(Strings.delete) },
+                            onClick = onDeleteClick,
+                            leadingIcon = { Icon(Icons.Default.Delete, null) },
+                            colors = MenuDefaults.itemColors(
+                                textColor = MaterialTheme.colorScheme.error,
+                                leadingIconColor = MaterialTheme.colorScheme.error
+                            )
                         )
                     }
-                    DropdownMenuItem(
-                        text = { Text(Strings.layouts.renameLayout) },
-                        onClick = onRenameClick,
-                        leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, null) }
-                    )
-                    DropdownMenuItem(
-                        text = { Text(Strings.export) },
-                        onClick = onExportClick,
-                        leadingIcon = { Icon(Icons.Default.FileUpload, null) }
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text(Strings.delete, color = MaterialTheme.colorScheme.error) },
-                        onClick = onDeleteClick,
-                        leadingIcon = {
-                            Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error)
-                        }
-                    )
                 }
             }
         }
@@ -600,307 +620,201 @@ private fun LayoutDetailPanel(
     onPreviewClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .padding(24.dp)
-    ) {
-        AnimatedContent(
-            targetState = layout,
-            modifier = Modifier.fillMaxSize(),
-            contentKey = { it?.id ?: "empty_state" },
-            transitionSpec = {
-                fadeIn(animationSpec = tween(durationMillis = 200))
-                    .togetherWith(fadeOut(animationSpec = tween(durationMillis = 160)))
-            },
-            label = "control_layout_detail_transition"
-        ) { currentLayout ->
-            if (currentLayout != null) {
-                val isDefault = currentLayout.id == selectedPackId
-                val isQuickSwitch = currentLayout.id in quickSwitchIds
-                val detailScrollState = rememberScrollState()
-
+    AnimatedContent(
+        targetState = layout,
+        modifier = modifier.padding(horizontal = 16.dp),
+        contentKey = { it?.id },
+        transitionSpec = {
+            fadeIn(animationSpec = tween(durationMillis = 200))
+                .togetherWith(fadeOut(animationSpec = tween(durationMillis = 160)))
+        },
+        label = "control_layout_detail_transition"
+    ) { currentLayout ->
+        if (currentLayout == null) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+            ) {
+                LayoutEmblem()
+                Text(
+                    text = Strings.layouts.selectOne,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            Box(modifier = Modifier.fillMaxSize().padding(bottom = 16.dp)) {
+                val density = LocalDensity.current
+                var halfActionHeight by remember { mutableStateOf(LayoutActionMinHeight / 2) }
+                // 视口延伸到按钮中线，滚到底时最后一项仍能完全露出。
                 Column(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = halfActionHeight)
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 16.dp, bottom = halfActionHeight + 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .verticalScroll(detailScrollState),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        // 布局信息
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                modifier = Modifier.size(64.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Default.TouchApp,
-                                        null,
-                                        modifier = Modifier.size(32.dp),
-                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.width(16.dp))
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = currentLayout.name,
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false)
-                                    )
-                                    if (isDefault) {
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        AssistChip(
-                                            onClick = {},
-                                            label = { Text(Strings.layouts.defaultTag) },
-                                            leadingIcon = {
-                                                Icon(
-                                                    Icons.Default.Star,
-                                                    null,
-                                                    modifier = Modifier.size(14.dp)
-                                                )
-                                            }
-                                        )
-                                    }
-                                }
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = currentLayout.author.ifBlank { Strings.controlPack.customLayout },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-
-                        if (currentLayout.description.isNotBlank()) {
-                            Text(
-                                text = currentLayout.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                            )
-                        }
-
-                        // 快速切换开关
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Icon(
-                                    Icons.Default.SwapHoriz,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = if (isQuickSwitch) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = Strings.layouts.quickSwitchTitle,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                    Text(
-                                        text = Strings.layouts.quickSwitchSubtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Switch(
-                                    checked = isQuickSwitch,
-                                    onCheckedChange = onToggleQuickSwitch
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // 操作按钮：按实际文案宽度决定是一行还是纵向堆叠
-                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                        val actionSpacing = 8.dp
-                        val buttonPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                        val textMeasurer = rememberTextMeasurer()
-                        val density = LocalDensity.current
-                        val buttonTextStyle = MaterialTheme.typography.labelLarge
-                        val actionSpecs = buildList {
-                            add(
-                                LayoutActionSpec(
-                                    icon = Icons.Default.Visibility,
-                                    label = Strings.layouts.preview,
-                                    onClick = onPreviewClick,
-                                    emphasized = false
-                                )
-                            )
-                            if (!isDefault) {
-                                add(
-                                    LayoutActionSpec(
-                                        icon = Icons.Default.Star,
-                                        label = Strings.layouts.setDefault,
-                                        onClick = onSetDefault,
-                                        emphasized = false
-                                    )
-                                )
-                            }
-                            add(
-                                LayoutActionSpec(
-                                    icon = Icons.Default.Edit,
-                                    label = Strings.layouts.edit,
-                                    onClick = onEditClick,
-                                    emphasized = true
-                                )
-                            )
-                        }
-                        val horizontalInsetPx = with(density) {
-                            // button horizontal padding + icon + spacer + a small safety reserve
-                            (12.dp * 2 + 18.dp + 6.dp + 8.dp).roundToPx()
-                        }
-                        val spacingPx = with(density) { actionSpacing.roundToPx() }
-                        val availableWidthPx = with(density) { maxWidth.roundToPx() }
-                        val widestActionWidthPx = actionSpecs.maxOfOrNull { action ->
-                            textMeasurer.measure(
-                                text = AnnotatedString(action.label),
-                                style = buttonTextStyle,
-                                maxLines = 1
-                            ).size.width + horizontalInsetPx
-                        } ?: 0
-                        val useSingleRow = availableWidthPx >=
-                            (widestActionWidthPx * actionSpecs.size) + (spacingPx * (actionSpecs.size - 1))
-
-                        if (useSingleRow) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(actionSpacing)
-                            ) {
-                                actionSpecs.forEach { action ->
-                                    LayoutDetailActionButton(
-                                        action = action,
-                                        modifier = Modifier.weight(1f),
-                                        contentPadding = buttonPadding,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        } else {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(actionSpacing)
-                            ) {
-                                actionSpecs.forEach { action ->
-                                    LayoutDetailActionButton(
-                                        action = action,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        contentPadding = buttonPadding,
-                                        maxLines = 2
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    LayoutSummary(currentLayout)
+                    LayoutOptions(
+                        isDefault = currentLayout.id == selectedPackId,
+                        isQuickSwitch = currentLayout.id in quickSwitchIds,
+                        onSetDefault = onSetDefault,
+                        onToggleQuickSwitch = onToggleQuickSwitch
+                    )
                 }
-            } else {
-                // 空状态
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Default.TouchApp,
-                            null,
-                            modifier = Modifier.size(64.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = Strings.layouts.selectOne,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                        )
-                    }
-                }
+                LayoutActions(
+                    onPreviewClick = onPreviewClick,
+                    onEditClick = onEditClick,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .onSizeChanged { size ->
+                            halfActionHeight = with(density) { size.height.toDp() / 2 }
+                        }
+                )
             }
         }
     }
 }
 
-private data class LayoutActionSpec(
-    val icon: ImageVector,
-    val label: String,
-    val onClick: () -> Unit,
-    val emphasized: Boolean
-)
-
 @Composable
-private fun LayoutDetailActionButton(
-    action: LayoutActionSpec,
-    modifier: Modifier,
-    contentPadding: PaddingValues,
-    maxLines: Int
-) {
-    if (action.emphasized) {
-        Button(
-            onClick = action.onClick,
-            modifier = modifier,
-            contentPadding = contentPadding
-        ) {
-            LayoutActionButtonContent(
-                icon = action.icon,
-                label = action.label,
-                maxLines = maxLines
-            )
-        }
-    } else {
-        OutlinedButton(
-            onClick = action.onClick,
-            modifier = modifier,
-            contentPadding = contentPadding
-        ) {
-            LayoutActionButtonContent(
-                icon = action.icon,
-                label = action.label,
-                maxLines = maxLines
-            )
+private fun LayoutEmblem() {
+    Surface(
+        modifier = Modifier.size(56.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = MaterialTheme.colorScheme.primary
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.TouchApp, contentDescription = null, modifier = Modifier.size(28.dp))
         }
     }
 }
 
 @Composable
-private fun LayoutActionButtonContent(
-    icon: ImageVector,
-    label: String,
-    maxLines: Int = 1
-) {
-    Row(
+private fun LayoutSummary(layout: ControlPackInfo) {
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer
     ) {
-        Icon(icon, null, modifier = Modifier.size(18.dp))
-        Spacer(modifier = Modifier.width(6.dp))
-        Text(
-            text = label,
-            modifier = Modifier.weight(1f),
-            maxLines = maxLines,
-            softWrap = maxLines > 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LayoutEmblem()
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = layout.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = layout.author.ifBlank { Strings.controlPack.customLayout },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+            if (layout.description.isNotBlank()) {
+                Text(layout.description, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LayoutOptions(
+    isDefault: Boolean,
+    isQuickSwitch: Boolean,
+    onSetDefault: () -> Unit,
+    onToggleQuickSwitch: (Boolean) -> Unit
+) {
+    val colors = ListItemDefaults.segmentedColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        val firstShapes = ListItemDefaults.segmentedShapes(0, 2)
+        if (isDefault) {
+            SegmentedListItem(
+                shapes = firstShapes,
+                colors = colors,
+                leadingContent = {
+                    Icon(Icons.Default.Star, null, tint = MaterialTheme.colorScheme.primary)
+                },
+                trailingContent = { Icon(Icons.Default.Check, null) }
+            ) { Text(Strings.layouts.defaultTag) }
+        } else {
+            SegmentedListItem(
+                onClick = onSetDefault,
+                shapes = firstShapes,
+                colors = colors,
+                leadingContent = { Icon(Icons.Default.StarOutline, null) }
+            ) { Text(Strings.layouts.setDefault) }
+        }
+        SegmentedListItem(
+            checked = isQuickSwitch,
+            onCheckedChange = onToggleQuickSwitch,
+            verticalAlignment = Alignment.CenterVertically,
+            shapes = ListItemDefaults.segmentedShapes(1, 2),
+            colors = colors,
+            leadingContent = { Icon(Icons.Default.SwapHoriz, null) },
+            supportingContent = { Text(Strings.layouts.quickSwitchSubtitle) },
+            trailingContent = { Switch(checked = isQuickSwitch, onCheckedChange = null) }
+        ) { Text(Strings.layouts.quickSwitchTitle) }
+    }
+}
+
+private val LayoutActionMinHeight = 52.dp
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LayoutActions(
+    onPreviewClick: () -> Unit,
+    onEditClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val showIcons = maxWidth >= 264.dp * LocalDensity.current.fontScale
+        val padding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)
+        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+            FilledTonalButton(
+                onClick = onPreviewClick,
+                modifier = Modifier.weight(1f).heightIn(min = LayoutActionMinHeight),
+                shapes = ButtonDefaults.shapes(
+                    shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                    pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape
+                ),
+                contentPadding = padding
+            ) {
+                if (showIcons) {
+                    Icon(Icons.Default.Visibility, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                }
+                Text(Strings.layouts.preview, textAlign = TextAlign.Center)
+            }
+            Button(
+                onClick = onEditClick,
+                modifier = Modifier.weight(1f).heightIn(min = LayoutActionMinHeight),
+                shapes = ButtonDefaults.shapes(
+                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                    pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
+                ),
+                contentPadding = padding
+            ) {
+                if (showIcons) {
+                    Icon(Icons.Default.Edit, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                }
+                Text(Strings.layouts.edit, textAlign = TextAlign.Center)
+            }
+        }
     }
 }
