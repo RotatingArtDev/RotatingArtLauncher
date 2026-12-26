@@ -80,7 +80,7 @@ import java.io.File
  * 启动/删除直接调用 [GameManager]，反馈用 Toast。
  */
 @Composable
-fun GameListScreen(modifier: Modifier = Modifier) {
+fun GameListScreen(onEditGame: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -118,6 +118,7 @@ fun GameListScreen(modifier: Modifier = Modifier) {
                 }
             }
         },
+        onEditClick = { selectedGame?.let { onEditGame(it.id) } },
         onDeleteClick = { selectedGame?.let { pendingDeletion = it } },
         modifier = modifier
     )
@@ -171,6 +172,7 @@ fun GameListContent(
     selectedGame: GameItem?,
     onGameClick: (GameItem) -> Unit,
     onLaunchClick: () -> Unit,
+    onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -206,7 +208,7 @@ fun GameListContent(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceBright
             ) {
-                GameDetailPanel(selectedGame, onLaunchClick, onDeleteClick)
+                GameDetailPanel(selectedGame, onLaunchClick, onEditClick, onDeleteClick)
             }
         }
     }
@@ -248,6 +250,7 @@ private fun GameCard(game: GameItem, isSelected: Boolean, onClick: () -> Unit) {
 private fun GameDetailPanel(
     game: GameItem?,
     onLaunchClick: () -> Unit,
+    onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     if (game == null) {
@@ -292,13 +295,17 @@ private fun GameDetailPanel(
             }
         }
         Spacer(Modifier.height(12.dp))
-        key(game.id) { GameActions(onLaunchClick, onDeleteClick) }
+        key(game.id) { GameActions(onLaunchClick, onEditClick, onDeleteClick) }
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun GameActions(onLaunchClick: () -> Unit, onDeleteClick: () -> Unit) {
+private fun GameActions(
+    onLaunchClick: () -> Unit,
+    onEditClick: () -> Unit,
+    onDeleteClick: () -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -338,8 +345,10 @@ private fun GameActions(onLaunchClick: () -> Unit, onDeleteClick: () -> Unit) {
                         shape = MenuDefaults.leadingItemShape,
                         text = { Text(Strings.layouts.edit) },
                         leadingIcon = { Icon(Icons.Filled.Edit, null) },
-                        enabled = false,
-                        onClick = {}
+                        onClick = {
+                            expanded = false
+                            onEditClick()
+                        }
                     )
                     DropdownMenuItem(
                         shape = MenuDefaults.trailingItemShape,
@@ -364,7 +373,7 @@ private fun GameActions(onLaunchClick: () -> Unit, onDeleteClick: () -> Unit) {
  * 游戏图标：优先加载本地图标文件，缺失时回退默认图标
  */
 @Composable
-private fun GameIcon(
+internal fun GameIcon(
     iconPath: String?,
     modifier: Modifier = Modifier
 ) {
@@ -478,6 +487,7 @@ fun PreviewGameListContent() {
         selectedGame = sampleGames.first(),
         onGameClick = {},
         onLaunchClick = {},
+        onEditClick = {},
         onDeleteClick = {}
     )
 }

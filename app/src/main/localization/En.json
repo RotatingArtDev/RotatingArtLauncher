@@ -350,6 +350,15 @@
 
   "game.launchFailed": "Launch Failed",
   "game.launchNoParams": "No launch parameters provided",
+  "game.icon": "Game icon",
+  "game.iconReadFailed": "Unable to read this image. Choose another image.",
+  "game.environment": "Environment variables",
+  "game.variableName": "Variable name",
+  "game.variableValue": "Value",
+  "game.unsetVariable": "Unset at launch",
+  "game.addVariable": "Add variable",
+  "game.pluginDisabled": "Disabled in plugin manager",
+  "game.unavailable": "Unavailable",
   "game.name": "Game Name",
   "game.runFailed": "Game run failed",
 

@@ -350,6 +350,15 @@
 
   "game.launchFailed": "启动失败",
   "game.launchNoParams": "未提供启动参数",
+  "game.icon": "游戏图标",
+  "game.iconReadFailed": "无法读取图片，请选择其他图片",
+  "game.environment": "环境变量",
+  "game.variableName": "变量名",
+  "game.variableValue": "变量值",
+  "game.unsetVariable": "启动时移除此变量",
+  "game.addVariable": "添加变量",
+  "game.pluginDisabled": "已在插件管理中禁用",
+  "game.unavailable": "不可用",
   "game.name": "游戏名称",
   "game.runFailed": "游戏运行失败",
 

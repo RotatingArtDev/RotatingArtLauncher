@@ -1,6 +1,7 @@
 package com.app.ralaunch.ui.screen
 
 import android.annotation.SuppressLint
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -84,6 +85,8 @@ data class NavDestination(
     val unselectedIcon: ImageVector
 )
 
+private const val EditGameRoute = "games/edit/{gameId}"
+
 /**
  * 主屏幕
  */
@@ -96,6 +99,8 @@ fun MainScreen(
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+
+    val editingGame = currentDestination?.route == EditGameRoute
 
     // 固定导航栏宽度
     val railWidth = 120.dp
@@ -163,7 +168,7 @@ fun MainScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     destinations.forEach { destination ->
                         val isSelected = currentDestination?.hierarchy?.any {
-                            it.route == destination.route
+                            it.route == destination.route || (editingGame && destination.route == "games")
                         } == true
 
                         NavigationRailItem(
@@ -171,7 +176,7 @@ fun MainScreen(
                             onClick = {
                                 navController.navigate(destination.route) {
                                     popUpTo(navController.graph.startDestinationId) {
-                                        saveState = true
+                                        saveState = !editingGame
                                     }
                                     launchSingleTop = true
                                     restoreState = true
@@ -220,7 +225,19 @@ fun MainScreen(
                 startDestination = startDestination,
                 modifier = Modifier.fillMaxSize()
             ) {
-                composable("games") { GameListScreen() }
+                composable("games") {
+                    GameListScreen(onEditGame = { id ->
+                        navController.navigate("games/edit/${Uri.encode(id)}")
+                    })
+                }
+                composable(EditGameRoute) { entry ->
+                    GameEditScreen(
+                        gameId = requireNotNull(entry.arguments?.getString("gameId")),
+                        onBack = {
+                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+                        }
+                    )
+                }
                 composable("import") { GameInstallScreen() }
                 composable("controls") {
                     ControlsScreen(
