@@ -116,7 +116,7 @@ internal fun LocalLayoutPreviewDialog(
                 .fillMaxHeight(if (isLandscape) 0.92f else 0.75f),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface
+                containerColor = MaterialTheme.colorScheme.surfaceBright
             )
         ) {
             Row(

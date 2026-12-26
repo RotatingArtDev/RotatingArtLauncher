@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.app.ralaunch.models.AnnouncementItem
 import com.app.ralaunch.models.AnnouncementUiState
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.PaneBottomPadding
 import com.app.ralaunch.ui.component.PaneContentPadding
 import com.app.ralaunch.ui.component.PaneHeader
 import com.app.ralaunch.utils.AnnouncementUtils
@@ -196,6 +197,7 @@ private fun AnnouncementList(
     ) {
         // 空列表和加载失败时也保留可下拉的滚动区域。
         LazyColumn(
+            contentPadding = PaneBottomPadding,
             modifier = Modifier.fillMaxSize().selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {

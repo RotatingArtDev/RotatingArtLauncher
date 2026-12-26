@@ -1,5 +1,7 @@
 package com.app.ralaunch.ui.screen
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,23 +35,32 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.screen.settings.*
-import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /*******************************************************************************
  * RotatingArtLauncher - SettingsScreen
@@ -126,12 +138,23 @@ fun SettingsScreen() {
         )
     )
 
-    var selectedTab by remember { mutableIntStateOf(0) }
     val pagerState = rememberPagerState(pageCount = { settingCategories.size })
-    val coroutineScope = rememberCoroutineScope()
+    val pageAlpha = remember { Animatable(1f) }
+    var requestedTab by remember { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(pagerState.currentPage) {
-        selectedTab = pagerState.currentPage
+    LaunchedEffect(requestedTab) {
+        val target = requestedTab ?: return@LaunchedEffect
+        // 跨页时在淡出后切换内容，连续点击则从当前透明度过渡到最新目标。
+        if (abs(target - pagerState.currentPage) > 1 || pageAlpha.value < 1f) {
+            if (target != pagerState.currentPage || pagerState.currentPageOffsetFraction != 0f) {
+                pageAlpha.animateTo(0f, tween(100))
+                pagerState.scrollToPage(target)
+            }
+            pageAlpha.animateTo(1f, tween(180))
+        } else {
+            pagerState.animateScrollToPage(target)
+        }
+        requestedTab = null
     }
 
     Surface(
@@ -146,22 +169,20 @@ fun SettingsScreen() {
         ) {
             M3ETabRow(
                 categories = settingCategories,
-                selectedTab = selectedTab,
-                onTabSelected = { index ->
-                    selectedTab = index
-                    coroutineScope.launch {
-                        pagerState.animateScrollToPage(index)
-                    }
-                }
+                pagerState = pagerState,
+                selectedTab = requestedTab ?: pagerState.currentPage,
+                onTabSelected = { requestedTab = it }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             HorizontalPager(
                 state = pagerState,
+                userScrollEnabled = requestedTab == null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
+                    .graphicsLayer { alpha = pageAlpha.value }
             ) { page ->
                 Surface(
                     modifier = Modifier
@@ -190,9 +211,12 @@ fun SettingsScreen() {
 @Composable
 private fun M3ETabRow(
     categories: List<SettingCategory>,
+    pagerState: PagerState,
     selectedTab: Int,
     onTabSelected: (Int) -> Unit
 ) {
+    val tabBounds = remember { mutableStateMapOf<Int, Rect>() }
+    val highlight = MaterialTheme.colorScheme.primaryContainer
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = MaterialTheme.colorScheme.surfaceContainer
@@ -201,7 +225,17 @@ private fun M3ETabRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(vertical = 4.dp),
+                .padding(vertical = 4.dp)
+                .drawBehind {
+                    // 在绘制阶段读取分页偏移，拖动和回弹都跟随页面，不额外启动动画。
+                    val position = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+                        .coerceIn(0f, categories.lastIndex.toFloat())
+                    val index = position.toInt()
+                    val start = tabBounds[index] ?: return@drawBehind
+                    val end = tabBounds[index + 1] ?: start
+                    val bounds = lerp(start, end, position - index)
+                    drawRoundRect(highlight, bounds.topLeft, bounds.size, CornerRadius(12.dp.toPx()))
+                },
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             categories.forEachIndexed { index, category ->
@@ -210,7 +244,10 @@ private fun M3ETabRow(
                 M3ETab(
                     category = category,
                     isSelected = isSelected,
-                    onClick = { onTabSelected(index) }
+                    onClick = { onTabSelected(index) },
+                    modifier = Modifier.minimumInteractiveComponentSize().onPlaced { coordinates ->
+                        tabBounds[index] = Rect(coordinates.positionInParent(), coordinates.size.toSize())
+                    }
                 )
             }
         }
@@ -221,14 +258,9 @@ private fun M3ETabRow(
 private fun M3ETab(
     category: SettingCategory,
     isSelected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        Color.Transparent
-    }
-
     val contentColor = if (isSelected) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
@@ -238,8 +270,8 @@ private fun M3ETab(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
-        color = containerColor,
-        modifier = Modifier
+        color = Color.Transparent,
+        modifier = modifier
     ) {
         Row(
             modifier = Modifier

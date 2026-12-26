@@ -31,7 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.SectionTitle
 
@@ -63,14 +62,11 @@ import com.app.ralaunch.ui.component.Switch
 
 @Composable
 fun ControlsScreen() {
-    val multitouch by AppConfig.flowOf(AppSettings::touchMultitouchEnabled)
-        .collectAsStateWithLifecycle(true)
-    val vibration by AppConfig.flowOf(AppSettings::vibrationEnabled)
-        .collectAsStateWithLifecycle(true)
-    val vibrationLevel by AppConfig.flowOf(AppSettings::virtualControllerVibrationIntensity)
-        .collectAsStateWithLifecycle(1.0f)
-    val virtualControllerAsFirst by AppConfig.flowOf(AppSettings::virtualControllerAsFirst)
-        .collectAsStateWithLifecycle(false)
+    val settings by AppConfig.state.collectAsStateWithLifecycle()
+    val multitouch = settings.touchMultitouchEnabled
+    val vibration = settings.vibrationEnabled
+    val vibrationLevel = settings.virtualControllerVibrationIntensity
+    val virtualControllerAsFirst = settings.virtualControllerAsFirst
 
     Column(
         modifier = Modifier

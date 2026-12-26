@@ -48,6 +48,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.PaneBottomPadding
 import com.app.ralaunch.ui.component.PaneContentPadding
 import com.app.ralaunch.ui.component.PaneHeader
 import com.app.ralaunch.ui.component.Switch
@@ -243,9 +244,10 @@ fun PluginsContent(
                 }
             }
             if (modules.isEmpty()) {
-                EmptyPluginsContent(modifier = Modifier.fillMaxSize())
+                EmptyPluginsContent(modifier = Modifier.fillMaxSize().padding(PaneBottomPadding))
             } else {
                 LazyColumn(
+                    contentPadding = PaneBottomPadding,
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {

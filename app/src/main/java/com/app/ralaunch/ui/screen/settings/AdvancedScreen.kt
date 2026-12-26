@@ -47,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.MainActivity
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.SectionTitle
@@ -102,12 +101,10 @@ private fun AppLogger.LogLevel.displayName(): String = when (this) {
 @Composable
 fun AdvancedScreen() {
     var killUI by remember { mutableStateOf(false) }
-    val logFileEnabled by AppConfig.flowOf(AppSettings::logFileEnabled)
-        .collectAsStateWithLifecycle(true)
-    val logLevel by AppConfig.flowOf(AppSettings::logLevel)
-        .collectAsStateWithLifecycle("INFO")
-    val logFileMaxSizeMb by AppConfig.flowOf(AppSettings::logFileMaxSizeMb)
-        .collectAsStateWithLifecycle(10)
+    val settings by AppConfig.state.collectAsStateWithLifecycle()
+    val logFileEnabled = settings.logFileEnabled
+    val logLevel = settings.logLevel
+    val logFileMaxSizeMb = settings.logFileMaxSizeMb
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()

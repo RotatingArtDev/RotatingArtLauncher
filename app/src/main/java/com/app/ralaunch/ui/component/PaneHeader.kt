@@ -16,7 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
-internal val PaneContentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+internal val PaneContentPadding = PaddingValues(start = 16.dp, top = 12.dp, end = 16.dp)
+internal val PaneBottomPadding = PaddingValues(bottom = 12.dp)
 
 @Composable
 internal fun PaneHeader(title: String, actions: @Composable () -> Unit = {}) {

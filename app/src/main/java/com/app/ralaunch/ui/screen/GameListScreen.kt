@@ -1,42 +1,29 @@
 package com.app.ralaunch.ui.screen
 
 import android.widget.Toast
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.TouchApp
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -47,6 +34,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -137,7 +126,10 @@ fun GameListScreen(modifier: Modifier = Modifier) {
         AlertDialog(
             onDismissRequest = { pendingDeletion = null },
             title = { Text(Strings.delete) },
-            text = { Text(Strings.main.deleteGameConfirmMessage(game.displayedName)) },
+            text = {
+                Text(Strings.main.deleteGameConfirmMessage(game.displayedName) +
+                    "\n\n" + Strings.main.deleteGameIrreversible)
+            },
             confirmButton = {
                 TextButton(onClick = {
                     pendingDeletion = null
@@ -159,7 +151,7 @@ fun GameListScreen(modifier: Modifier = Modifier) {
                                 ).show()
                             }
                     }
-                }) { Text(Strings.delete) }
+                }) { Text(Strings.delete, color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingDeletion = null }) {
@@ -186,196 +178,183 @@ fun GameListContent(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
+        if (games.isEmpty()) {
+            EmptyGameListContent(Modifier.fillMaxSize())
+            return@Surface
+        }
+
         Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .weight(0.62f)
-                    .fillMaxHeight()
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 128.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.weight(0.6f).fillMaxHeight()
             ) {
-                if (games.isEmpty()) {
-                    EmptyGameListContent(modifier = Modifier.fillMaxSize())
-                } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 160.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        items(games, key = { it.id }) { game ->
-                            GameCard(
-                                game = game,
-                                isSelected = game.id == selectedGame?.id,
-                                onClick = { onGameClick(game) }
-                            )
-                        }
-                    }
+                items(games, key = { it.id }) { game ->
+                    GameCard(
+                        game = game,
+                        isSelected = game.id == selectedGame?.id,
+                        onClick = { onGameClick(game) }
+                    )
                 }
             }
-
             Surface(
-                modifier = Modifier
-                    .weight(0.38f)
-                    .fillMaxHeight(),
-                shape = MaterialTheme.shapes.large,
+                modifier = Modifier.weight(0.4f).fillMaxHeight(),
+                shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceBright
             ) {
-                GameDetailPanel(
-                    game = selectedGame,
-                    onLaunchClick = onLaunchClick,
-                    onDeleteClick = onDeleteClick,
-                    modifier = Modifier.fillMaxSize()
-                )
+                GameDetailPanel(selectedGame, onLaunchClick, onDeleteClick)
             }
         }
     }
 }
 
-/**
- * 游戏卡片 - 标准 MD3 Card，选中态用容器色区分
- */
+private const val SelectionFadeMillis = 240
+
 @Composable
-private fun GameCard(
-    game: GameItem,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
+private fun GameCard(game: GameItem, isSelected: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val background by animateColorAsState(
+        targetValue = if (isSelected) colors.primaryContainer else colors.surfaceBright,
+        animationSpec = tween(SelectionFadeMillis),
+        label = "Game selection highlight"
+    )
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().semantics { selected = isSelected },
+        shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceBright
-            }
+            containerColor = background,
+            contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface
         )
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .padding(12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                GameIcon(
-                    iconPath = game.iconPathFull,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
-            Text(
-                text = game.displayedName,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isSelected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp)
-            )
-        }
+        GameIcon(game.iconPathFull, Modifier.fillMaxWidth().aspectRatio(1f).padding(14.dp))
+        Text(
+            text = game.displayedName,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
+        )
     }
 }
 
-/**
- * 详情面板：图标 + 名称 + 描述 + 启动/删除按钮
- */
 @Composable
 private fun GameDetailPanel(
     game: GameItem?,
     onLaunchClick: () -> Unit,
-    onDeleteClick: () -> Unit,
-    modifier: Modifier = Modifier
+    onDeleteClick: () -> Unit
 ) {
     if (game == null) {
-        EmptySelectionContent(modifier = modifier)
+        EmptySelectionContent(Modifier.fillMaxSize())
         return
     }
 
-    Column(
-        modifier = modifier.padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+    val scrollState = key(game.id) { rememberScrollState() }
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .verticalScroll(scrollState)
+                .wrapContentHeight(Alignment.CenterVertically)
+                .animateContentSize(animationSpec = tween(SelectionFadeMillis)),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            GameIcon(
-                iconPath = game.iconPathFull,
-                modifier = Modifier.size(96.dp)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
+            Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Crossfade(
+                    targetState = game.iconPathFull,
+                    animationSpec = tween(SelectionFadeMillis),
+                    label = "Selected game icon"
+                ) { iconPath ->
+                    GameIcon(iconPath, Modifier.size(104.dp).padding(10.dp))
+                }
+            }
             Text(
                 text = game.displayedName,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
             )
-            game.displayedDescription.takeIf { it.isNotBlank() }?.let { description ->
-                Spacer(modifier = Modifier.height(8.dp))
+            if (game.displayedDescription.isNotBlank()) {
                 Text(
-                    text = description,
+                    text = game.displayedDescription,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis
+                    textAlign = TextAlign.Center
                 )
             }
         }
+        Spacer(Modifier.height(12.dp))
+        key(game.id) { GameActions(onLaunchClick, onDeleteClick) }
+    }
+}
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun GameActions(onLaunchClick: () -> Unit, onDeleteClick: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    ) {
+        Button(
+            onClick = onLaunchClick,
+            modifier = Modifier.weight(1f).height(56.dp),
+            shapes = ButtonDefaults.shapes(
+                shape = ButtonGroupDefaults.connectedLeadingButtonShape,
+                pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape
+            ),
+            contentPadding = PaddingValues(horizontal = 8.dp)
         ) {
-            Button(
-                onClick = onLaunchClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
+            Icon(Icons.Filled.PlayArrow, null, Modifier.size(24.dp))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(Strings.main.launchGame, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box {
+            FilledTonalButton(
+                onClick = { expanded = true },
+                modifier = Modifier.size(56.dp),
+                shapes = ButtonDefaults.shapes(
+                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
+                    pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
+                ),
+                contentPadding = PaddingValues(0.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Filled.PlayArrow,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = Strings.main.launchGame,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Icon(Icons.Filled.MoreVert, Strings.layouts.moreActions)
             }
-            FilledTonalIconButton(
-                onClick = onDeleteClick,
-                modifier = Modifier.size(48.dp),
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = Strings.delete
-                )
+            DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
+                DropdownMenuGroup(
+                    shapes = MenuDefaults.groupShape(0, 1),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    DropdownMenuItem(
+                        shape = MenuDefaults.leadingItemShape,
+                        text = { Text(Strings.layouts.edit) },
+                        leadingIcon = { Icon(Icons.Filled.Edit, null) },
+                        enabled = false,
+                        onClick = {}
+                    )
+                    DropdownMenuItem(
+                        shape = MenuDefaults.trailingItemShape,
+                        text = { Text(Strings.delete) },
+                        leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                        colors = MenuDefaults.itemColors(
+                            textColor = MaterialTheme.colorScheme.error,
+                            leadingIconColor = MaterialTheme.colorScheme.error
+                        ),
+                        onClick = {
+                            expanded = false
+                            onDeleteClick()
+                        }
+                    )
+                }
             }
         }
     }

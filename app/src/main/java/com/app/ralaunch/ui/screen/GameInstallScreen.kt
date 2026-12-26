@@ -78,6 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.R
 import com.app.ralaunch.utils.installer.InstallProgress
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.PaneBottomPadding
 import com.app.ralaunch.ui.component.PaneContentPadding
 import com.app.ralaunch.ui.component.PaneHeader
 
@@ -155,7 +156,7 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                         ImportGuidePanel(Modifier.fillMaxSize())
                     }
                 } else {
-                    ImportProgressPanel(installation, Modifier.fillMaxSize())
+                    ImportProgressPanel(installation, Modifier.fillMaxSize().padding(PaneBottomPadding))
                 }
             }
 
@@ -164,6 +165,7 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .weight(1.1f)
                     .fillMaxHeight()
+                    .padding(PaneBottomPadding)
             ) {
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
@@ -279,7 +281,8 @@ private fun ImportGuidePanel(modifier: Modifier = Modifier) {
         Column(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(PaneBottomPadding),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             GuideSection(

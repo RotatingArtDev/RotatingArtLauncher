@@ -687,7 +687,7 @@ private fun LayoutPickerDialog(
                             .clickable { onSelect(id) },
                         shape = RoundedCornerShape(12.dp),
                         color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                else MaterialTheme.colorScheme.surfaceBright,
                         tonalElevation = if (isSelected) 2.dp else 0.dp
                     ) {
                         Row(

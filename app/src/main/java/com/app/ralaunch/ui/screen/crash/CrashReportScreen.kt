@@ -172,7 +172,6 @@ fun CrashReportScreen(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(MaterialTheme.colorScheme.background)
                                     .padding(1.dp)
                             ) {
                                 val scrollState = rememberScrollState()
@@ -285,7 +284,6 @@ private fun ErrorHeaderCard(info: ParsedErrorInfo) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.background)
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
                         .padding(12.dp)
                 ) {

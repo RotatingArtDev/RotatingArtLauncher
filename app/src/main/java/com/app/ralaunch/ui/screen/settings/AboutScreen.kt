@@ -320,6 +320,7 @@ private fun UpdateDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .heightIn(max = 500.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
             Column(
@@ -582,7 +583,7 @@ private fun LicenseDialog(
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        color = MaterialTheme.colorScheme.surfaceBright
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp)

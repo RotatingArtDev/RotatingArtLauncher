@@ -55,7 +55,7 @@ fun KeyBindingDialog(
         Card(
             modifier = Modifier.wrapContentSize(),
             shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
             Column(

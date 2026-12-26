@@ -64,7 +64,7 @@ fun RendererSelectDialog(
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.primaryContainer
                         } else {
-                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                            MaterialTheme.colorScheme.surfaceBright
                         },
                         border = if (isSelected) {
                             BorderStroke(2.dp, MaterialTheme.colorScheme.primary)

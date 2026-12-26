@@ -28,14 +28,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.models.FpsLimit
 import com.app.ralaunch.models.QualityLevel
 import com.app.ralaunch.utils.RendererManager
 import com.app.ralaunch.ui.component.RendererOption
 import com.app.ralaunch.ui.component.RendererSelectDialog
 import com.app.ralaunch.strings.StringsResource.Strings
-import kotlinx.coroutines.flow.map
 import com.app.ralaunch.ui.component.SectionTitle
 
 import com.app.ralaunch.ui.component.SettingsGroup
@@ -72,22 +70,15 @@ import kotlinx.coroutines.withContext
 fun GameScreen() {
     var showRendererDialog by remember { mutableStateOf(false) }
     val availableRenderers = buildRendererOptions()
-    val rendererId by AppConfig.flowOf(AppSettings::fnaRenderer).collectAsStateWithLifecycle("native")
+    val settings by AppConfig.state.collectAsStateWithLifecycle()
+    val rendererId = settings.fnaRenderer
     val renderer = remember(rendererId) { RendererManager.resolve(rendererId) }
-    val qualityLevel by AppConfig.flowOf(AppSettings::qualityLevel)
-        .map { QualityLevel.fromValue(it) }
-        .collectAsStateWithLifecycle(QualityLevel.HIGH)
-    val targetFps by AppConfig.flowOf(AppSettings::targetFps)
-        .map { FpsLimit.fromValue(it) }
-        .collectAsStateWithLifecycle(FpsLimit.UNLIMITED)
-    val bigCore by AppConfig.flowOf(AppSettings::setThreadAffinityToBigCore)
-        .collectAsStateWithLifecycle(false)
-    val lowLatency by AppConfig.flowOf(AppSettings::sdlAaudioLowLatency)
-        .collectAsStateWithLifecycle(false)
-    val shaderLowPrecision by AppConfig.flowOf(AppSettings::shaderLowPrecision)
-        .collectAsStateWithLifecycle(false)
-    val dotnetVersion by AppConfig.flowOf(AppSettings::selectedDotnetRuntimeVersion)
-        .collectAsStateWithLifecycle("")
+    val qualityLevel = QualityLevel.fromValue(settings.qualityLevel)
+    val targetFps = FpsLimit.fromValue(settings.targetFps)
+    val bigCore = settings.setThreadAffinityToBigCore
+    val lowLatency = settings.sdlAaudioLowLatency
+    val shaderLowPrecision = settings.shaderLowPrecision
+    val dotnetVersion = settings.selectedDotnetRuntimeVersion
 
     Column(
         modifier = Modifier

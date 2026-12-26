@@ -394,7 +394,7 @@ fun TextureSettingItem(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
         color = if (hasTexture) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-                else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
+                else MaterialTheme.colorScheme.surfaceBright,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -543,7 +543,7 @@ fun TextureSelectorDialog(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                            color = MaterialTheme.colorScheme.surfaceBright
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
@@ -571,7 +571,7 @@ fun TextureSelectorDialog(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainerLow
+                            color = MaterialTheme.colorScheme.surfaceBright
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),

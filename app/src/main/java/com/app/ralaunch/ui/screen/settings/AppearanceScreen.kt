@@ -33,7 +33,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.models.ThemeMode
 import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.strings.StringsResource.Strings
@@ -72,14 +71,11 @@ import com.materialkolor.ktx.toHex
 @Composable
 fun AppearanceScreen() {
     var showColorPicker by remember { mutableStateOf(false) }
-    val themeColor by AppConfig.flowOf(AppSettings::themeColor)
-        .collectAsStateWithLifecycle(0xFF6750A4.toInt())
-    val dynamicColor by AppConfig.flowOf(AppSettings::dynamicColor)
-        .collectAsStateWithLifecycle(true)
-    val themeMode by AppConfig.flowOf(AppSettings::themeMode)
-        .collectAsStateWithLifecycle(ThemeMode.LIGHT)
-    val language by AppConfig.flowOf(AppSettings::language)
-        .collectAsStateWithLifecycle("auto")
+    val settings by AppConfig.state.collectAsStateWithLifecycle()
+    val themeColor = settings.themeColor
+    val dynamicColor = settings.dynamicColor
+    val themeMode = settings.themeMode
+    val language = settings.language
 
     if (showColorPicker) {
         ColorPickerDialog(
