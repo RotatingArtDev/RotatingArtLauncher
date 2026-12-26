@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.core.model.AppSettings
-import com.app.ralaunch.core.model.ThemeMode
+import com.app.ralaunch.models.AppSettings
+import com.app.ralaunch.models.ThemeMode
 import com.materialkolor.rememberDynamicColorScheme
 
 /*******************************************************************************
@@ -57,18 +57,11 @@ fun RaLaunchTheme(
         ThemeMode.FOLLOW_SYSTEM -> isSystemInDarkTheme()
     }
 
-    val colorScheme = when {
-        dynamicColor -> {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val context = LocalContext.current
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } else {
-                MaterialTheme.colorScheme
-            }
-        }
-        else -> {
-            rememberDynamicColorScheme(seedColor = themeColor, isDark = darkTheme)
-        }
+    val colorScheme = if (dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val context = LocalContext.current
+        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        rememberDynamicColorScheme(seedColor = themeColor, isDark = darkTheme)
     }
 
     MaterialTheme(

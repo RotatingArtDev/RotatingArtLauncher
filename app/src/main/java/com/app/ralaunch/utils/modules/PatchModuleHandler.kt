@@ -1,11 +1,11 @@
 package com.app.ralaunch.utils.modules
 
 import android.content.Context
-import com.app.ralaunch.RaLaunchApp
+import com.app.ralaunch.RALApp
 import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.utils.extractor.AssetExtractor
 import com.app.ralaunch.utils.TemporaryFileAcquirer
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.models.ModuleItem
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
@@ -25,7 +25,7 @@ import kotlin.io.path.listDirectoryEntries
  *
  * 安装、登记、启停（总开关）与删除统一走 [ModuleManager]；本 handler 只从
  * [ModuleItem.typeConfigs] 解析补丁专属字段并提供查询。补丁按游戏的启用状态存于各游戏
- * [com.app.ralaunch.core.model.GameItem.enabledModules]（显式开启模型，默认空 = 未启用），
+ * [com.app.ralaunch.models.GameItem.enabledModules]（显式开启模型，默认空 = 未启用），
  * handler 不持有任何自有配置文件。
  *
  * 补丁生效条件 = targetGames 匹配 ∧ id ∈ 游戏 enabledModules ∧ [ModuleItem.enabled]。
@@ -111,7 +111,7 @@ object PatchModuleHandler : ModuleHandler<Patch>("patch", { module, config ->
      */
     fun bootstrapAssemblyFile(): Path =
         Paths.get(
-            RaLaunchApp.getInstance().filesDir.absolutePath,
+            RALApp.instance().filesDir.absolutePath,
             AppConstants.Dirs.BOOTSTRAP,
             BOOTSTRAP_ASSEMBLY_NAME
         )
@@ -124,7 +124,7 @@ object PatchModuleHandler : ModuleHandler<Patch>("patch", { module, config ->
     fun deployBootstrapAssembly(): Boolean = try {
         val target = bootstrapAssemblyFile()
         target.parent?.createDirectories()
-        AssetExtractor.copyAssetToFile(RaLaunchApp.getInstance(), BOOTSTRAP_ASSET_PATH, target)
+        AssetExtractor.copyAssetToFile(RALApp.instance(), BOOTSTRAP_ASSET_PATH, target)
         Timber.i("Bootstrap assembly deployed: $target")
         true
     } catch (e: Exception) {

@@ -1,7 +1,7 @@
 package com.app.ralaunch
 
 import android.app.Application
-import com.app.ralaunch.core.di.service.StoragePathsProviderServiceV1
+import com.app.ralaunch.utils.StoragePaths
 import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.utils.controls.ControlPackManager
 import org.junit.Assert.assertFalse
@@ -24,8 +24,8 @@ import kotlin.io.path.writeText
 class ControlPackPermissionTest {
     @Test
     fun `defer shared storage access until grant and rescan after regrant`() {
-        val app = RaLaunchApp()
-        val root = Path(StoragePathsProviderServiceV1(app).controlPacksDirPathFull())
+        val app = RALApp()
+        val root = Path(StoragePaths.controlPacksDirPathFull())
         StoragePermissionShadow.granted = false
         assertFalse(app.initializeControlPacksIfPermitted())
         assertFalse(root.exists())

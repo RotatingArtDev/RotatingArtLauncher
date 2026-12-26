@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils
 
-import com.app.ralaunch.core.model.GameItem
+import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.utils.runtime.RuntimeSelection
 import com.app.ralaunch.utils.runtime.RuntimeType
 import kotlinx.coroutines.flow.first

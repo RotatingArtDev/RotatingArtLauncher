@@ -18,17 +18,35 @@ include(cmake/SdlOptions.cmake)
 include(cmake/FaudioOptions.cmake)
 include(cmake/Fna3dOptions.cmake)
 
+# One registry across the Timber JNI bridge, libmain and libdotnethost.
+set(SPDLOG_BUILD_SHARED ON CACHE BOOL "" FORCE)
+add_subdirectory(${LIBS_DIR}/spdlog-1.17.0)
+set_target_properties(spdlog PROPERTIES DEBUG_POSTFIX "")
+target_sources(spdlog PRIVATE src/logger.cpp)
+target_compile_definitions(spdlog PRIVATE $<$<CONFIG:Debug>:RAL_DEBUG_LOGCAT>)
+
 add_subdirectory(${LIBS_DIR}/dotnethost)
 add_subdirectory(${LIBS_DIR}/FMOD_SDL_BUILD_DEPS)
 add_subdirectory(${LIBS_DIR}/dobby)
-add_subdirectory(${LIBS_DIR}/spdlog-1.17.0)
+
+# Redirect direct Android logging calls in bundled libraries at link time,
+# including SDL's default output function. No device log reader is involved.
+target_link_libraries(SDL2 PRIVATE spdlog::spdlog)
+target_link_libraries(logging PRIVATE spdlog::spdlog)
+target_link_libraries(dobby spdlog::spdlog)
+target_link_libraries(GL_gl4es spdlog::spdlog)
+foreach(target SDL2 logging dobby GL_gl4es)
+    target_link_options(${target} PRIVATE
+            LINKER:--wrap=__android_log_write
+            LINKER:--wrap=__android_log_print
+            LINKER:--wrap=__android_log_vprint)
+endforeach()
 
 # =========================
 # 主程序（保持独立）
 # =========================
 
 add_library(${CMAKE_PROJECT_NAME} SHARED
-        src/logger.cpp
         src/jni_entry.cpp
         src/osm_renderer.cpp
         src/dotnet/corehost_hooks.cpp

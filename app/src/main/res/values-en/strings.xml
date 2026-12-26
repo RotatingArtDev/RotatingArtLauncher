@@ -160,8 +160,6 @@
     <string name="settings_launcher_check_integrity_title">Check Asset Integrity</string>
     <string name="settings_launcher_check_integrity_subtitle">Check whether runtime libraries and resources are complete</string>
     <string name="settings_launcher_reextract_runtime_subtitle">If game launch fails, try re-extracting runtime libraries</string>
-    <string name="settings_launcher_enable_multiplayer_title">Enable Multiplayer</string>
-    <string name="settings_launcher_enable_multiplayer_subtitle">Enable in-game P2P multiplayer support</string>
     <string name="settings_quality_high">High Quality</string>
     <string name="settings_quality_medium">Medium Quality</string>
     <string name="settings_quality_low">Low Quality</string>
@@ -413,29 +411,6 @@
     <string name="init_skip_back">Back</string>
     <string name="init_extraction_failed_component">Failed to extract %s</string>
 
-    <!-- FileBrowserFragment Messages -->
-    <string name="filebrowser_folder_empty">Current folder is empty</string>
-    <string name="filebrowser_directory_empty">Current directory is empty</string>
-    <string name="filebrowser_confirm_select">Confirm Selection: %s</string>
-    <string name="filebrowser_select_file">Select File</string>
-    <string name="filebrowser_select_this_file">Select This File</string>
-    <string name="filebrowser_select_this_file_desc">Confirm selection of this file</string>
-    <string name="filebrowser_file_action">File Action: %s</string>
-    <string name="filebrowser_sort_by">Sort By</string>
-    <string name="filebrowser_sort_by_name">Sort by Name</string>
-    <string name="filebrowser_sort_by_name_desc">A-Z alphabetical order</string>
-    <string name="filebrowser_sort_by_size">Sort by Size</string>
-    <string name="filebrowser_sort_by_size_desc">Largest first</string>
-    <string name="filebrowser_sort_by_time">Sort by Time</string>
-    <string name="filebrowser_sort_by_time_desc">Most recently modified first</string>
-    <string name="filebrowser_sorted_by">Sorted by %s</string>
-    <string name="filebrowser_sort_name">Name</string>
-    <string name="filebrowser_sort_size">Size</string>
-    <string name="filebrowser_sort_time">Time</string>
-    <string name="filebrowser_parent_directory">Go Up</string>
-    <string name="filebrowser_folder">Folder</string>
-    <string name="filebrowser_file">File</string>
-
     <!-- ControlEditorOperations Messages -->
     <string name="editor_no_joystick">No joysticks in current layout</string>
     <string name="editor_joystick_mode_keyboard">Keyboard Key Mode\nUse WASD keys for movement</string>
@@ -592,9 +567,6 @@
     <string name="runtime_version_old_desc">Old Version - Good Compatibility</string>
     <string name="runtime_version_compat_desc">Compatible Version</string>
 
-    <!-- FileBrowserAdapter Messages -->
-    <string name="filebrowser_file_type">File</string>
-
     <!-- GogClientFragment Download Status -->
 
     <!-- ControlEditDialogMD Messages -->
@@ -657,11 +629,6 @@
     <string name="control_layout_preset_keyboard">Keyboard Mode Layout</string>
     <string name="control_layout_preset_gamepad">Gamepad Mode Layout</string>
     <string name="control_layout_default_name">Default Layout</string>
-
-    <!-- FileBrowserFragment Messages -->
-    <string name="filebrowser_select_file_generic">Select File</string>
-    <string name="filebrowser_select_game_file">Select Game File</string>
-    <string name="filebrowser_select_modloader_file">Select ModLoader File</string>
 
     <!-- KeySelectorDialog Messages -->
     <string name="editor_keyboard">Keyboard</string>
@@ -922,19 +889,6 @@
     <string name="import_select_button">Select</string>
     <string name="game_name_placeholder">Game Name</string>
     
-    <!-- File Browser -->
-    <string name="filebrowser_title">File Browser</string>
-    <string name="filebrowser_search_hint">Search files...</string>
-    <string name="filebrowser_sort">Sort</string>
-    <string name="filebrowser_select_file_button">Select File</string>
-    <string name="filebrowser_storage_permission_required">Storage Permission Required</string>
-    <string name="filebrowser_storage_permission_desc">Please grant storage permission to browse files</string>
-    <string name="filebrowser_detail_size">Size</string>
-    <string name="filebrowser_detail_path">Path</string>
-    <string name="filebrowser_detail_modified_time">Modified Time</string>
-    <string name="filebrowser_select_prompt">Select a file</string>
-    <string name="filebrowser_unknown_time">Unknown</string>
-    
     <!-- Panel Edit Control -->
     <string name="panel_edit_control_layout">Edit Control Layout</string>
     <string name="panel_display_text">Display Text</string>
@@ -1090,42 +1044,6 @@
     <string name="menu_load_default_layout">Load Default Layout</string>
     <string name="menu_clear_all_controls">Clear All Controls</string>
     
-    <!-- Game File Browser -->
-    <string name="mod_manager_title">Game File Browser</string>
-    <string name="mod_manager_path">Path</string>
-    <string name="mod_manager_new_folder">New Folder</string>
-    <string name="mod_manager_refresh">Refresh</string>
-    <string name="mod_manager_copy">Copy</string>
-    <string name="mod_manager_move">Move</string>
-    <string name="mod_manager_paste">Paste</string>
-    <string name="mod_manager_delete">Delete</string>
-    <string name="mod_manager_empty">Folder is empty</string>
-    <string name="mod_manager_file_selected">Selected: %s</string>
-    <string name="mod_manager_no_selection">Please select a file or folder first</string>
-    <string name="mod_manager_copied">Copied: %s</string>
-    <string name="mod_manager_moved">Moved: %s</string>
-    <string name="mod_manager_copied_success">Copy successful: %s</string>
-    <string name="mod_manager_moved_success">Move successful: %s</string>
-    <string name="mod_manager_deleted">Deleted: %s</string>
-    <string name="mod_manager_refreshed">Refreshed</string>
-    <string name="mod_manager_folder_created">Folder created successfully</string>
-    <string name="mod_manager_folder_create_failed">Failed to create folder</string>
-    <string name="mod_manager_delete_title">Delete</string>
-    <string name="mod_manager_delete_message">Are you sure you want to delete %s?</string>
-    <string name="mod_manager_delete_failed">Delete failed</string>
-    <string name="mod_manager_overwrite_title">Overwrite File</string>
-    <string name="mod_manager_overwrite_message">File %s already exists. Overwrite?</string>
-    <string name="mod_manager_overwrite">Overwrite</string>
-    <string name="mod_manager_no_file_to_paste">No file to paste</string>
-    <string name="mod_manager_paste_failed">Paste failed: %s</string>
-    <string name="mod_manager_enter_folder_name">Enter folder name</string>
-    <string name="mod_manager_create">Create</string>
-    <string name="mod_manager_invalid_path">Invalid path</string>
-    <string name="mod_manager_grid_view">Grid View</string>
-    <string name="mod_manager_list_view">List View</string>
-    <string name="mod_manager_view_mode_grid">Switched to grid view</string>
-    <string name="mod_manager_view_mode_list">Switched to list view</string>
-    <string name="mod_manager_home">Home</string>
     <string name="editor_toggle_touch">Enable Touch Event</string>
     <string name="patch_dialog_import_title">⚠️ Warning</string>
     <string name="patch_dialog_import_message">Patches have the ability to load executable files.\nInstalling patches with malicious code may result in:\n- Personal data and privacy information leakage\n- Device damage\nBefore installation, please confirm that:\n- You trust the source of this patch\n- You understand the patch\'s specific functionality\n- You have backed up important data\nContinuing with installation indicates that you understand and accept the associated risks.</string>
@@ -1289,34 +1207,6 @@
     <string name="init_extracting_runtime_libs">Extracting runtime libs...</string>
     <string name="init_extraction_failed_simple">Extraction failed</string>
 
-    <!-- Navigation -->
-    <string name="nav_multiplayer">Multiplayer</string>
-
-    <!-- Multiplayer / EasyTier -->
-    <string name="multiplayer_title">Multiplayer</string>
-    <string name="multiplayer_settings">Multiplayer Settings</string>
-    <string name="multiplayer_network_name">Network Name</string>
-    <string name="multiplayer_network_name_hint">Enter room name</string>
-    <string name="multiplayer_network_secret">Network Secret</string>
-    <string name="multiplayer_network_secret_hint">Enter room password</string>
-    <string name="multiplayer_status_disconnected">Disconnected</string>
-    <string name="multiplayer_status_connecting">Connecting...</string>
-    <string name="multiplayer_status_connected">Connected</string>
-    <string name="multiplayer_join_network">Join Network</string>
-    <string name="multiplayer_disconnect">Disconnect</string>
-    <string name="multiplayer_network_nodes">Network Nodes</string>
-    <string name="multiplayer_local_node">Local</string>
-    <string name="multiplayer_online">Online</string>
-    <string name="multiplayer_waiting_players">Waiting for players...</string>
-    <string name="multiplayer_share_hint">Share network name and secret with friends so they can join the same network</string>
-    <string name="multiplayer_not_connected">Not connected</string>
-    <string name="multiplayer_connect_hint">Enter network name and secret, then tap \"Join Network\" to start</string>
-    <string name="multiplayer_powered_by">Powered by EasyTier P2P. NAT traversal, no public IP required.</string>
-    <string name="multiplayer_connection_error">Connection error</string>
-    <string name="multiplayer_connect_failed">Connect failed: %s</string>
-    <string name="multiplayer_disconnect_failed">Disconnect failed: %s</string>
-    <string name="multiplayer_nodes_count">%d nodes</string>
-    <string name="multiplayer_unknown_host">Unknown host</string>
     <string name="documents_provider_root_summary">RaLaunch</string>
 
     <!-- Platform: Process launcher -->
@@ -1326,70 +1216,11 @@
     <string name="process_launcher_status_starting">%1$s is starting...</string>
     <string name="process_launcher_status_running">%1$s is running</string>
 
-    <!-- Platform: EasyTier VPN service -->
-    <string name="easytier_vpn_channel_name">EasyTier Multiplayer</string>
-    <string name="easytier_vpn_channel_description">EasyTier VPN connection status</string>
-    <string name="easytier_vpn_notification_title">EasyTier Multiplayer</string>
-    <string name="easytier_vpn_error_create_interface">Unable to create VPN interface</string>
-    <string name="easytier_vpn_status_initializing">Initializing VPN...</string>
-    <string name="easytier_vpn_status_ready">VPN is ready</string>
-    <string name="easytier_vpn_status_connecting">Connecting...</string>
-    <string name="easytier_vpn_status_connect_failed">Connection failed: %1$s</string>
-    <string name="easytier_vpn_status_tun_set_failed">TUN setup failed: %1$s</string>
-    <string name="easytier_vpn_status_connected">Connected - %1$s</string>
-    <string name="easytier_vpn_status_error">Error: %1$s</string>
-
-    <!-- Platform: EasyTier manager -->
-    <string name="easytier_jni_not_loaded">EasyTier JNI library not loaded</string>
-    <string name="easytier_jni_not_loaded_with_reason">EasyTier JNI library not loaded: %1$s</string>
-    <string name="easytier_error_config_parse_failed">Configuration parse failed</string>
-    <string name="easytier_error_instance_start_failed">Network instance startup failed</string>
-
-    <!-- Platform: EasyTier diagnostics -->
-    <string name="easytier_diag_checking">Checking...</string>
-    <string name="easytier_diag_jni_loaded">JNI library loaded</string>
-    <string name="easytier_diag_jni_load_failed">JNI library load failed</string>
-    <string name="easytier_diag_skipped_jni_unavailable">Skipped: JNI library unavailable</string>
-    <string name="easytier_diag_skipped">Skipped</string>
-    <string name="easytier_diag_exception">Exception: %1$s</string>
-    <string name="easytier_diag_generating_configs">Generating host and guest configurations...</string>
-    <string name="easytier_diag_config_generated">Configuration generated</string>
-    <string name="easytier_diag_config_generate_failed">Configuration generation failed: %1$s</string>
-    <string name="easytier_diag_parsing_host_config">Parsing host configuration...</string>
-    <string name="easytier_diag_config_parse_success">Host and guest configurations parsed successfully</string>
-    <string name="easytier_diag_config_parse_failed">Configuration parse failed</string>
-    <string name="easytier_diag_skipped_config_parse_failed">Skipped: configuration parse failed</string>
-    <string name="easytier_diag_starting_guest_instance">Starting guest instance (port-forward test)...</string>
-    <string name="easytier_diag_instance_start_success">Network instance started successfully</string>
-    <string name="easytier_diag_instance_start_failed">Network instance startup failed</string>
-    <string name="easytier_diag_skipped_instance_not_started">Skipped: instance not started</string>
-    <string name="easytier_diag_waiting_network_init">Waiting for network initialization...</string>
-    <string name="easytier_diag_network_collect_success">Collected %1$d instances, %2$d running, %3$d peers</string>
-    <string name="easytier_diag_network_collect_empty">Network information is empty or too short</string>
-    <string name="easytier_diag_port_checking">Checking whether 127.0.0.1:7777 is listening...</string>
-    <string name="easytier_diag_port_listening">Port 7777 is listening</string>
-    <string name="easytier_diag_port_listening_detail">EasyTier port forwarding is active, 127.0.0.1:7777 is reachable</string>
-    <string name="easytier_diag_port_not_listening">Port 7777 is not listening</string>
-    <string name="easytier_diag_port_not_listening_detail">EasyTier port forwarding may not be active.\nPossible causes:\n1. no_tun mode does not support port forwarding\n2. Invalid configuration format\n3. EasyTier internal error</string>
-    <string name="easytier_diag_stopping_test_instance">Stopping test instance...</string>
-    <string name="easytier_diag_cleanup_done">Cleanup completed</string>
-    <string name="easytier_diag_cleanup_failed">Cleanup failed: %1$s</string>
-    <string name="easytier_diag_detail_last_error">getLastError() = %1$s</string>
-    <string name="easytier_diag_detail_config_preview">Host config (%1$d chars):\n%2$s...\n\nGuest config (%3$d chars):\n%4$s...</string>
-    <string name="easytier_diag_detail_parse_result">hostParseResult=%1$d, guestParseResult=%2$d</string>
-    <string name="easytier_diag_detail_error_suffix">, error=%1$s</string>
-    <string name="easytier_diag_detail_parse_failure">Host: result=%1$d%2$s\nGuest: result=%3$d%4$s</string>
-    <string name="easytier_diag_detail_run_result">runResult=%1$d</string>
-    <string name="easytier_diag_detail_run_failure">runResult=%1$d, error=%2$s</string>
-    <string name="easytier_diag_detail_json_preview">JSON length: %1$d\n%2$s</string>
-    <string name="easytier_diag_detail_json_empty">JSON length: %1$d, content: %2$s</string>
-
     <!-- Extracted Hardcoded Chinese Strings -->
     <string name="control_editor_advanced">Advanced</string>
     <string name="control_editor_apply">Apply</string>
     <string name="control_editor_arrow_keys_compact">Arrow Keys Compact</string>
     <string name="control_editor_wasd_keys">WASD</string>
-    <string name="control_editor_back_to_game">Back To Game</string>
     <string name="control_editor_back_to_show">Back To Show</string>
     <string name="control_editor_border_width">Border Width</string>
     <string name="control_editor_button_label">Button Label</string>
@@ -1398,21 +1229,11 @@
     <string name="control_editor_clear_all">Clear All</string>
     <string name="control_editor_collapse_menu">Collapse Menu</string>
     <string name="control_editor_component_library">Component Library</string>
-    <string name="control_editor_connecting">Connecting</string>
     <string name="control_editor_custom_shape">Custom Shape</string>
     <string name="control_editor_custom_shape_hint">Custom Shape Hint</string>
     <string name="control_editor_custom_texture">Custom Texture</string>
     <string name="control_editor_dead_zone">Dead Zone</string>
     <string name="control_editor_debug_log">Debug Log</string>
-    <string name="control_editor_diag_cleanup">Diag Cleanup</string>
-    <string name="control_editor_diag_config_generate">Diag Config Generate</string>
-    <string name="control_editor_diag_config_parse">Diag Config Parse</string>
-    <string name="control_editor_diag_instance_start">Diag Instance Start</string>
-    <string name="control_editor_diag_jni_load">Diag Jni Load</string>
-    <string name="control_editor_diag_network_collect">Diag Network Collect</string>
-    <string name="control_editor_diagnosing">Diagnosing</string>
-    <string name="control_editor_diagnosis">Diagnosis</string>
-    <string name="control_editor_diag_port_check">Diag Port Check</string>
     <string name="control_editor_direction_keys">Direction Keys</string>
     <string name="control_editor_divider_color">Divider Color</string>
     <string name="control_editor_done">Done</string>
@@ -1442,7 +1263,6 @@
     <string name="control_editor_horizontal">Horizontal</string>
     <string name="control_editor_input_mode">Input Mode</string>
     <string name="control_editor_instructions">Instructions</string>
-    <string name="control_editor_join">Join</string>
     <string name="control_editor_joystick_knob_opacity">Joystick Knob Opacity</string>
     <string name="control_editor_joystick_knob_size">Joystick Knob Size</string>
     <string name="control_editor_joystick_label">Joystick Label</string>
@@ -1456,45 +1276,7 @@
     <string name="control_editor_mouse_range_hint">Mouse Range Hint</string>
     <string name="control_editor_mousewheel_label">Mousewheel Label</string>
     <string name="control_editor_mousewheel_settings">Mousewheel Settings</string>
-    <string name="control_editor_multiplayer">Multiplayer</string>
-    <string name="control_editor_multiplayer_auto_create_hint">Multiplayer Auto Create Hint</string>
-    <string name="control_editor_multiplayer_click_host_left">Multiplayer Click Host Left</string>
-    <string name="control_editor_multiplayer_connected">Multiplayer Connected</string>
-    <string name="control_editor_multiplayer_connected_players">Connected (%1$d players)</string>
-    <string name="control_editor_multiplayer_connected_finding_host">Multiplayer Connected Finding Host</string>
-    <string name="control_editor_multiplayer_connected_waiting_join">Multiplayer Connected Waiting Join</string>
-    <string name="control_editor_multiplayer_connecting_public_server">Multiplayer Connecting Public Server</string>
-    <string name="control_editor_multiplayer_connecting_room">Multiplayer Connecting Room</string>
-    <string name="control_editor_multiplayer_copied">Multiplayer Copied</string>
-    <string name="control_editor_multiplayer_copied_to_clipboard">Multiplayer Copied To Clipboard</string>
-    <string name="control_editor_multiplayer_copy_invite_code">Multiplayer Copy Invite Code</string>
-    <string name="control_editor_multiplayer_create_and_generate_code">Multiplayer Create And Generate Code</string>
-    <string name="control_editor_multiplayer_creating_room">Multiplayer Creating Room</string>
-    <string name="control_editor_multiplayer_creating_short">Multiplayer Creating Short</string>
-    <string name="control_editor_multiplayer_diagnostics">Multiplayer Diagnostics</string>
-    <string name="control_editor_multiplayer_disconnect">Multiplayer Disconnect</string>
-    <string name="control_editor_multiplayer_enter_invite_code">Multiplayer Enter Invite Code</string>
-    <string name="control_editor_multiplayer_invite_code_placeholder">U/XXXX-XXXX-XXXX</string>
-    <string name="control_editor_multiplayer_game_connect_address">Multiplayer Game Connect Address</string>
-    <string name="control_editor_multiplayer_game_ports">Multiplayer Game Ports</string>
-    <string name="control_editor_multiplayer_game_server_address">Multiplayer Game Server Address</string>
-    <string name="control_editor_multiplayer_host_game_address_hint">After the host starts the server, other players connect to %1$s:port in game</string>
-    <string name="control_editor_multiplayer_guest_game_address_hint">In game, open Multiplayer -&gt; Join via IP and enter %1$s:port</string>
-    <string name="control_editor_multiplayer_invalid_invite_code">Multiplayer Invalid Invite Code</string>
-    <string name="control_editor_multiplayer_invite_code">Multiplayer Invite Code</string>
-    <string name="control_editor_multiplayer_i_want_guest">Multiplayer I Want Guest</string>
-    <string name="control_editor_multiplayer_i_want_host">Multiplayer I Want Host</string>
-    <string name="control_editor_multiplayer_menu">Multiplayer Menu</string>
-    <string name="control_editor_multiplayer_room_created">Multiplayer Room Created</string>
-    <string name="control_editor_multiplayer_searching_host">Multiplayer Searching Host</string>
-    <string name="control_editor_multiplayer_online_count">Online: %1$d</string>
-    <string name="control_editor_multiplayer_select_mode">Multiplayer Select Mode</string>
-    <string name="control_editor_multiplayer_share_invite_code">Multiplayer Share Invite Code</string>
-    <string name="control_editor_multiplayer_share_invite_code_hint">Multiplayer Share Invite Code Hint</string>
-    <string name="control_editor_multiplayer_unavailable">Multiplayer Unavailable</string>
-    <string name="control_editor_multiplayer_waiting_players">Multiplayer Waiting Players</string>
     <string name="control_editor_not_selected">Not Selected</string>
-    <string name="control_editor_paste">Paste</string>
     <string name="control_editor_polygon">Polygon</string>
     <string name="control_editor_polygon_auto_connect_last_vertex">Polygon Auto Connect Last Vertex</string>
     <string name="control_editor_polygon_continue_drawing">Polygon Continue Drawing</string>
@@ -1533,7 +1315,6 @@
     <string name="control_editor_snap_sensitivity_hint">Snap Sensitivity Hint</string>
     <string name="control_editor_snap_threshold">Snap Threshold</string>
     <string name="control_editor_snap_threshold_value">10px</string>
-    <string name="control_editor_start_diagnosis">Start Diagnosis</string>
     <string name="control_editor_text_color">Text Color</string>
     <string name="control_editor_text_label">Text Label</string>
     <string name="control_editor_text_settings">Text Settings</string>
@@ -1601,12 +1382,6 @@
     <string name="console_hint_world_generating">Generating a new world, this may take a few minutes...</string>
     <string name="console_hint_saving_world">Saving world...</string>
 
-    <string name="multiplayer_disclaimer_title">Multiplayer Disclaimer</string>
-    <string name="multiplayer_disclaimer_intro">Multiplayer uses EasyTier (LGPL-3.0), a third-party open-source component. Please report issues through the relevant channels.</string>
-    <string name="multiplayer_disclaimer_p2p">Multiplayer uses P2P technology. After connecting, players connect directly. No third-party relay servers are used for your traffic.</string>
-    <string name="multiplayer_disclaimer_legal">During multiplayer sessions, you must comply with all laws and regulations in your country or region.</string>
-
-
     <string name="settings_controls_touch_section">Touch</string>
     <string name="settings_controls_multitouch_title">Multi-touch</string>
     <string name="settings_controls_multitouch_subtitle">Allow multiple simultaneous touch points</string>
@@ -1637,7 +1412,6 @@
     <string name="main_runtime_optional">Runtime (Optional)</string>
     <string name="main_runtime_override">Runtime Override</string>
     <string name="main_import_game">Import Game</string>
-    <string name="main_file_browser">File Browser</string>
     <string name="main_update_download_service_unavailable">System download service is unavailable</string>
     <string name="main_update_download_dir_unavailable">Cannot access download directory</string>
     <string name="main_update_download_detected_existing_apk">Detected a previously downloaded update package</string>
@@ -1710,7 +1484,6 @@
     <string name="settings_cache_cleared">Cache cleared</string>
     <string name="settings_clear_cache_failed">Failed to clear cache</string>
     <string name="settings_logs_cleared">Logs cleared</string>
-    <string name="settings_multiplayer_enabled">Multiplayer enabled</string>
     <string name="settings_fix_restart_required">Please restart the app to complete the fix</string>
     <string name="settings_fix_failed">Fix failed: %1$s</string>
     <string name="settings_reextract_runtime_title">Re-extract Runtime Libraries</string>
@@ -1769,11 +1542,11 @@
     <string name="crash_error_message_label">Message</string>
     <string name="crash_exit_code_label">Exit Code</string>
     <string name="crash_native_error_label">Native Error</string>
-    <string name="crash_stacktrace_title">Stack Trace / Logcat</string>
+    <string name="crash_stacktrace_title">Stack Trace / App Logs</string>
     <string name="crash_stacktrace_native_section">=== Native Error ===</string>
-    <string name="crash_stacktrace_logcat_section">=== Logcat Logs (Recent Errors) ===</string>
+    <string name="crash_stacktrace_logs_section">=== Recent App Logs ===</string>
     <string name="crash_stacktrace_error_details_section">=== Error Details ===</string>
-    <string name="crash_logcat_truncated_prefix">...[Logs truncated]...</string>
+    <string name="crash_logs_truncated_prefix">...[Logs truncated]...</string>
     <string name="crash_no_stacktrace">No stack trace available</string>
     <string name="crash_app_stopped">Application stopped</string>
     <string name="crash_game_exited_abnormally">Game exited abnormally</string>

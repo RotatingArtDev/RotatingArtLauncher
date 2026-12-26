@@ -1,7 +1,7 @@
 package com.app.ralaunch.utils.runtime.coreclr
 
-import com.app.ralaunch.RaLaunchApp
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.RALApp
+import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.utils.env.EnvVars
 import com.app.ralaunch.utils.env.coreClrEnvironment
 import com.app.ralaunch.utils.runtime.LaunchResult
@@ -35,7 +35,7 @@ internal object CoreClrRuntime : RuntimeBackend {
 
     override fun environment(installation: InstalledRuntime, settings: AppSettings): EnvVars {
         val trace = if (settings.verboseLogging) {
-            RaLaunchApp.getAppContext().getExternalFilesDir(null)?.resolve("corehost_trace.txt")?.absolutePath
+            RALApp.context().getExternalFilesDir(null)?.resolve("corehost_trace.txt")?.absolutePath
         } else null
         return coreClrEnvironment(settings, installation.rootPath.toString(), trace)
     }

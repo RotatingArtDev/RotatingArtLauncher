@@ -1,7 +1,7 @@
 package com.app.ralaunch.jsonconfig
 
-import com.app.ralaunch.core.model.AppSettings
-import com.app.ralaunch.core.model.ThemeMode
+import com.app.ralaunch.models.AppSettings
+import com.app.ralaunch.models.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,7 +14,7 @@ class GeneratedAppSettingsJsonConfig(
 ) : AppSettingsFlowJsonConfigGenerated()
 
 // object 单例形态：configPath 用 by lazy 延迟到首次 load()/save() 才解析
-// （对应 Android 侧路径依赖 Context.filesDir、需等 Koin 就绪的场景）
+// （对应 Android 侧路径依赖 Context.filesDir、需等 Application 初始化的场景）
 object ObjectAppSettings : AppSettingsFlowJsonConfigGenerated() {
     override val configPath: String by lazy {
         File(System.getProperty("java.io.tmpdir", "."), "object_app_settings.json").absolutePath

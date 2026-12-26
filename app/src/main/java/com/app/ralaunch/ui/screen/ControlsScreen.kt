@@ -34,9 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.app.ralaunch.R
 import com.app.ralaunch.ui.controls.editor.ControlEditorActivity
 import com.app.ralaunch.models.ControlPackInfo
-import com.app.ralaunch.core.ui.component.AnchoredActionItem
-import com.app.ralaunch.core.ui.component.AnchoredActionMenu
-import com.app.ralaunch.core.ui.component.AnchoredActionMenuStyle
+import com.app.ralaunch.ui.component.AnchoredActionItem
+import com.app.ralaunch.ui.component.AnchoredActionMenu
+import com.app.ralaunch.ui.component.AnchoredActionMenuStyle
 import com.app.ralaunch.ui.controls.layouts.ControlLayoutState
 import com.app.ralaunch.ui.controls.layouts.CreateLayoutDialog
 import com.app.ralaunch.ui.controls.layouts.LocalLayoutPreviewDialog

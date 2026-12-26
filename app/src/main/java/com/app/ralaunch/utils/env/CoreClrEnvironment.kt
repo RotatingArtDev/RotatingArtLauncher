@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.env
 
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.models.AppSettings
 
 internal fun coreClrEnvironment(settings: AppSettings, root: String, traceFile: String?): EnvVars = buildMap {
     put("DOTNET_ROOT", root)

@@ -19,7 +19,6 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Warning
-import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -48,7 +47,6 @@ import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.SectionTitle
 
 import com.app.ralaunch.ui.component.SettingsGroup
-import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.utils.AssetIntegrityChecker
 import com.app.ralaunch.utils.AssetsManager
 import com.app.ralaunch.utils.modules.PatchModuleHandler
@@ -81,7 +79,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun LauncherScreen() {
     val context = LocalContext.current
-    var multiplayer by remember { mutableStateOf(false) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -233,37 +230,6 @@ fun LauncherScreen() {
                         scope.launch {
                             performForceReinstall()
                         }
-                    })
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            SectionTitle(
-                title = Strings.settings.launcher.multiplayer,
-                icon = Icons.Rounded.Wifi
-            )
-
-            SettingsGroup {
-                SettingItem(
-                    icon = Icons.Rounded.Wifi,
-                    title = Strings.settings.launcher.enableMultiplayer,
-                    description = Strings.settings.launcher.enableMultiplayerDesc, trailingContent = {
-                        Switch(
-                            checked = multiplayer,
-                            onCheckedChange = {
-                                multiplayer = it
-                                scope.launch {
-                                    snackbarHostState.showSnackbar(
-                                        message = if (it) {
-                                            Strings.settings.launcher.multiplayerEnabled
-                                        } else {
-                                            Strings.settings.launcher.multiplayerDisabled
-                                        },
-                                        duration = SnackbarDuration.Short
-                                    )
-                                }
-                            }
-                        )
                     })
             }
 

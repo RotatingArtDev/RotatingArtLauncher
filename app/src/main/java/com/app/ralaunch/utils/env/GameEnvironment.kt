@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.env
 
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.models.AppSettings
 
 internal fun gameEnvironment(settings: AppSettings): EnvVars = mapOf(
     "SDL_TOUCH_MOUSE_EVENTS" to "1",

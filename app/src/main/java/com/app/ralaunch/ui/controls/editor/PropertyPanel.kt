@@ -663,7 +663,7 @@ fun ColorPickerRow(
     }
     
     if (showColorPicker) {
-        com.app.ralaunch.core.ui.dialog.ColorPickerDialog(
+        com.app.ralaunch.ui.component.ColorPickerDialog(
             currentColor = color.toArgb(),
             onSelect = { selectedColor ->
                 onColorSelected(Color(selectedColor))

@@ -41,7 +41,7 @@ static int hooked_vfprintf(FILE* stream, const char* format, va_list ap) {
     va_copy(ap_copy, ap);
     int result = original_vfprintf(stream, format, ap);
 
-    // 将输出也发送到 logcat
+    // 将输出也发送到 spdlog
     if (stream && format) {
         char buffer[2048];
         int len = vsnprintf(buffer, sizeof(buffer) - 1, format, ap_copy);
@@ -65,7 +65,7 @@ static int hooked_fputc(int c, FILE* stream) {
     // 先调用原始函数
     int result = original_fputc(c, stream);
 
-    // 如果是换行符,输出累积的内容到 logcat
+    // 如果是换行符,输出累积的内容到 spdlog
     if (c == '\n' && trace_buffer_len > 0) {
         trace_buffer[trace_buffer_len] = '\0';
         LOGI("{}", trace_buffer);

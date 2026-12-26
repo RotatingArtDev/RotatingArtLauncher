@@ -15,18 +15,14 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import com.app.ralaunch.ui.controls.editor.ControlEditorScreen
-import com.app.ralaunch.ui.controls.editor.ControlEditorState
-import com.app.ralaunch.core.theme.AppThemeState
-import com.app.ralaunch.core.theme.RaLaunchTheme
+import com.app.ralaunch.ui.theme.RaLaunchTheme
 import androidx.lifecycle.lifecycleScope
 import com.app.ralaunch.utils.controls.ControlPackManager
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.core.common.DynamicColorManager
 import com.app.ralaunch.utils.controls.textures.TextureLoader
-import com.app.ralaunch.core.common.util.DensityAdapter
-import com.app.ralaunch.core.common.util.LocaleManager
-import com.app.ralaunch.core.model.ThemeMode
+import com.app.ralaunch.utils.DensityAdapter
+import com.app.ralaunch.utils.LocaleManager
+import com.app.ralaunch.models.ThemeMode
 import java.nio.file.Files
 import kotlin.io.path.createDirectories
 
@@ -67,11 +63,6 @@ class ControlEditorActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         DensityAdapter.adapt(this, true)
 
-        // 应用动态颜色主题
-        val dynamicColorManager = DynamicColorManager.getInstance()
-        dynamicColorManager.applyCustomThemeColor(this, AppConfig.c.themeColor)
-
-        // 应用其他主题设置
         AppCompatDelegate.setDefaultNightMode(
             when (AppConfig.c.themeMode) {
                 ThemeMode.FOLLOW_SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
@@ -115,10 +106,6 @@ class ControlEditorActivity : AppCompatActivity() {
             val isPaletteVisible by state.isPaletteVisible.collectAsState()
             val pickImageRequest by state.pickImageRequest.collectAsState()
             
-            // 获取主题状态
-            val themeMode by AppThemeState.themeMode.collectAsState()
-            val themeColor by AppThemeState.themeColor.collectAsState()
-
             // 监听图片选择请求
             LaunchedEffect(pickImageRequest) {
                 if (pickImageRequest) {
@@ -127,10 +114,7 @@ class ControlEditorActivity : AppCompatActivity() {
                 }
             }
 
-            RaLaunchTheme(
-                themeMode = themeMode,
-                themeColor = themeColor
-            ) {
+            RaLaunchTheme {
                 ControlEditorScreen(
                     state = state,
                     layout = layout,

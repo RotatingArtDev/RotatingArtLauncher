@@ -26,7 +26,7 @@ import android.os.Message;
 import android.text.Editable;
 import android.text.InputType;
 import android.util.DisplayMetrics;
-import android.util.Log;
+import timber.log.Timber;
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.Gravity;
@@ -331,11 +331,11 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
             loadLibraries();
             mBrokenLibraries = false; /* success */
         } catch(UnsatisfiedLinkError e) {
-            System.err.println(e.getMessage());
+            Timber.tag(TAG).e(e);
             mBrokenLibraries = true;
             errorMsgBrokenLib = e.getMessage();
         } catch(Exception e) {
-            System.err.println(e.getMessage());
+            Timber.tag(TAG).e(e);
             mBrokenLibraries = true;
             errorMsgBrokenLib = e.getMessage();
         }
@@ -759,7 +759,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
         public void handleMessage(Message msg) {
             Context context = SDL.getContext();
             if (context == null) {
-                Log.e(TAG, "error handling message, getContext() returned null");
+                Timber.tag(TAG).e("error handling message, getContext() returned null");
                 return;
             }
             switch (msg.arg1) {
@@ -767,7 +767,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                 if (context instanceof Activity) {
                     ((Activity) context).setTitle((String)msg.obj);
                 } else {
-                    Log.e(TAG, "error handling message, getContext() returned no Activity");
+                    Timber.tag(TAG).e("error handling message, getContext() returned no Activity");
                 }
                 break;
             case COMMAND_CHANGE_WINDOW_STYLE:
@@ -795,7 +795,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                             }
                         }
                     } else {
-                        Log.e(TAG, "error handling message, getContext() returned no Activity");
+                        Timber.tag(TAG).e("error handling message, getContext() returned no Activity");
                     }
                 }
                 break;
@@ -832,7 +832,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
             }
             default:
                 if ((context instanceof SDLActivity) && !((SDLActivity) context).onUnhandledMessage(msg.arg1, msg.obj)) {
-                    Log.e(TAG, "error handling message, command is " + msg.arg1);
+                    Timber.tag(TAG).e("error handling message, command is " + msg.arg1);
                 }
             }
         }
@@ -893,7 +893,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                         try {
                             SDLActivity.getContext().wait(500);
                         } catch (InterruptedException ie) {
-                            ie.printStackTrace();
+                            Timber.tag(TAG).e(ie);
                         }
                     }
                 }
@@ -1329,9 +1329,9 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
         }
 
 //        if (event.getAction() == KeyEvent.ACTION_DOWN) {
-//            Log.v("SDL", "key down: " + keyCode + ", deviceId = " + deviceId + ", source = " + source);
+//            Timber.tag("SDL").v("key down: " + keyCode + ", deviceId = " + deviceId + ", source = " + source);
 //        } else if (event.getAction() == KeyEvent.ACTION_UP) {
-//            Log.v("SDL", "key up: " + keyCode + ", deviceId = " + deviceId + ", source = " + source);
+//            Timber.tag("SDL").v("key up: " + keyCode + ", deviceId = " + deviceId + ", source = " + source);
 //        }
 
         // Dispatch the different events depending on where they come from
@@ -1389,20 +1389,20 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
      * This method is called by SDL using JNI.
      */
     public static Surface getNativeSurface() {
-        Log.i(TAG, "getNativeSurface() called from JNI");
-        Log.i(TAG, "  mSingleton=" + mSingleton + ", mSurface=" + mSurface);
+        Timber.tag(TAG).i("getNativeSurface() called from JNI");
+        Timber.tag(TAG).i("  mSingleton=" + mSingleton + ", mSurface=" + mSurface);
         
         if (SDLActivity.mSurface == null) {
-            Log.e(TAG, "  ERROR: mSurface is NULL! SDLActivity not properly initialized?");
+            Timber.tag(TAG).e("  ERROR: mSurface is NULL! SDLActivity not properly initialized?");
             return null;
         }
         
         Surface surface = SDLActivity.mSurface.getNativeSurface();
-        Log.i(TAG, "  mSurface.getNativeSurface() returned: " + surface);
-        Log.i(TAG, "  mSurface.mIsSurfaceReady=" + mSurface.mIsSurfaceReady);
+        Timber.tag(TAG).i("  mSurface.getNativeSurface() returned: " + surface);
+        Timber.tag(TAG).i("  mSurface.mIsSurfaceReady=" + mSurface.mIsSurfaceReady);
         
         if (surface == null) {
-            Log.e(TAG, "  ERROR: Surface is NULL! SurfaceHolder not ready?");
+            Timber.tag(TAG).e("  ERROR: Surface is NULL! SurfaceHolder not ready?");
         }
         
         return surface;
@@ -1495,7 +1495,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
             try {
                 messageboxSelection.wait();
             } catch (InterruptedException ex) {
-                ex.printStackTrace();
+                Timber.tag(TAG).e(ex);
                 return -1;
             }
         }
@@ -1841,7 +1841,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                             uri = android.provider.DocumentsContract.buildDocumentUri(
                                     "com.android.externalstorage.documents", documentId);
                             i.setDataAndType(uri, "vnd.android.document/directory");
-                            Log.v("SDL", "openURL: converted folder to content URI: " + uri);
+                            Timber.tag("SDL").v("openURL: converted folder to content URI: " + uri);
                         }
                     }
                 }
@@ -1862,7 +1862,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
             mSingleton.startActivity(i);
         } catch (Exception ex) {
-            Log.e("SDL", "openURL failed: " + url, ex);
+            Timber.tag("SDL").e(ex, "openURL failed: " + url);
             return -1;
         }
         return 0;
@@ -1903,7 +1903,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                         }
                         toast.show();
                     } catch(Exception ex) {
-                        Log.e(TAG, ex.getMessage());
+                        Timber.tag(TAG).e(ex);
                     }
                 }
             }
@@ -1998,7 +1998,7 @@ class DummyEdit extends View implements View.OnKeyListener {
             )
         ) {
             if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                Log.v("SDL", "handled key down: " + keyCode);
+                Timber.tag("SDL").v("handled key down: " + keyCode);
                 SDLActivity.onNativeKeyDown(keyCode);
                 keyDelayHandler.postDelayed(() -> {
                     SDLActivity.onNativeKeyUp(keyCode);

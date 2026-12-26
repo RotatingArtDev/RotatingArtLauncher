@@ -7,8 +7,6 @@ static __thread int g_thread_attached = 0;
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved) {
     (void) reserved;
 
-    RALauncher::Logger::init();
-
     LOGI("JNI_OnLoad called");
     g_jvm = vm;
 
@@ -19,7 +17,6 @@ JNIEXPORT void JNICALL JNI_OnUnload(JavaVM *vm, void *reserved) {
     (void) reserved;
 
     LOGI("JNI_OnUnload called");
-    RALauncher::Logger::shutdown();
 
     g_jvm = nullptr;
     g_thread_attached = 0;

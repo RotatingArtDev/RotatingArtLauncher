@@ -1,7 +1,7 @@
 package com.app.ralaunch.utils
 
 import android.app.Application
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.utils.modules.ModuleHandler
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

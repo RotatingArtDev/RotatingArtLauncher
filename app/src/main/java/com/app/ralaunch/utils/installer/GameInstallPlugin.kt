@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.installer
 
-import com.app.ralaunch.core.model.GameItem
+import com.app.ralaunch.models.GameItem
 import java.nio.file.Path
 
 /**

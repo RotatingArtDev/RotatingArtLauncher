@@ -9,7 +9,7 @@ import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaRecorder;
 import android.os.Build;
-import android.util.Log;
+import timber.log.Timber;
 
 import java.util.Arrays;
 
@@ -228,7 +228,7 @@ public class SDLAudioManager {
 
                 // see notes about AudioTrack state in audioOpen(), above. Probably also applies here.
                 if (mAudioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
-                    Log.e(TAG, "Failed during initialization of AudioRecord");
+                    Timber.tag(TAG).e("Failed during initialization of AudioRecord");
                     mAudioRecord.release();
                     mAudioRecord = null;
                     return null;
@@ -255,7 +255,7 @@ public class SDLAudioManager {
                 if (mAudioTrack.getState() != AudioTrack.STATE_INITIALIZED) {
                     /* Try again, with safer values */
 
-                    Log.e(TAG, "Failed during initialization of Audio Track");
+                    Timber.tag(TAG).e("Failed during initialization of Audio Track");
                     mAudioTrack.release();
                     mAudioTrack = null;
                     return null;
@@ -351,12 +351,12 @@ public class SDLAudioManager {
      */
     public static void audioWriteFloatBuffer(float[] buffer) {
         if (mAudioTrack == null) {
-            Log.e(TAG, "Attempted to make audio call with uninitialized audio!");
+            Timber.tag(TAG).e("Attempted to make audio call with uninitialized audio!");
             return;
         }
 
         if (android.os.Build.VERSION.SDK_INT < 21 /* Android 5.0 (LOLLIPOP) */) {
-            Log.e(TAG, "Attempted to make an incompatible audio call with uninitialized audio! (floating-point output is supported since Android 5.0 Lollipop)");
+            Timber.tag(TAG).e("Attempted to make an incompatible audio call with uninitialized audio! (floating-point output is supported since Android 5.0 Lollipop)");
             return;
         }
 
@@ -371,7 +371,7 @@ public class SDLAudioManager {
                     // Nom nom
                 }
             } else {
-                Log.w(TAG, "SDL audio: error return from write(float)");
+                Timber.tag(TAG).w("SDL audio: error return from write(float)");
                 return;
             }
         }
@@ -382,7 +382,7 @@ public class SDLAudioManager {
      */
     public static void audioWriteShortBuffer(short[] buffer) {
         if (mAudioTrack == null) {
-            Log.e(TAG, "Attempted to make audio call with uninitialized audio!");
+            Timber.tag(TAG).e("Attempted to make audio call with uninitialized audio!");
             return;
         }
 
@@ -397,7 +397,7 @@ public class SDLAudioManager {
                     // Nom nom
                 }
             } else {
-                Log.w(TAG, "SDL audio: error return from write(short)");
+                Timber.tag(TAG).w("SDL audio: error return from write(short)");
                 return;
             }
         }
@@ -408,7 +408,7 @@ public class SDLAudioManager {
      */
     public static void audioWriteByteBuffer(byte[] buffer) {
         if (mAudioTrack == null) {
-            Log.e(TAG, "Attempted to make audio call with uninitialized audio!");
+            Timber.tag(TAG).e("Attempted to make audio call with uninitialized audio!");
             return;
         }
 
@@ -423,7 +423,7 @@ public class SDLAudioManager {
                     // Nom nom
                 }
             } else {
-                Log.w(TAG, "SDL audio: error return from write(byte)");
+                Timber.tag(TAG).w("SDL audio: error return from write(byte)");
                 return;
             }
         }

@@ -4,10 +4,6 @@
     android:enableOnBackInvokedCallback="false">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- VPN 权限 (EasyTier 联机功能) -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <!-- Android 10+ 所有文件访问权限 -->
@@ -26,7 +22,7 @@
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
 
     <application
-        android:name=".RaLaunchApp"
+        android:name=".RALApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="false"
@@ -82,7 +78,7 @@
         </activity-alias>
 
         <activity
-            android:name=".feature.game.ui.legacy.GameActivity"
+            android:name=".ui.screen.game.GameActivity"
             android:exported="false"
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:screenOrientation="sensorLandscape"
@@ -107,13 +103,14 @@
 
         <!-- DocumentsProvider 唤醒活动 -->
         <activity
-            android:name=".core.platform.android.provider.RaLaunchWakeUpActivity"
+            android:name=".provider.RaLaunchWakeUpActivity"
             android:exported="false"
             android:theme="@android:style/Theme.NoDisplay" />
 
         <!-- 崩溃报告活动 -->
         <activity
-            android:name=".core.error.ui.CrashReportActivity"
+            android:name=".ui.screen.crash.CrashReportActivity"
+            android:process=":crash"
             android:exported="false"
             android:theme="@style/Theme.raLaunch"
             android:launchMode="singleTask"
@@ -122,7 +119,7 @@
 
         <!-- 赞助商展示页面 -->
         <activity
-            android:name=".feature.sponsor.ui.SponsorsActivity"
+            android:name=".ui.screen.sponsor.SponsorsActivity"
             android:exported="false"
             android:theme="@style/Theme.raLaunch"
             android:screenOrientation="sensorLandscape"
@@ -130,30 +127,14 @@
 
         <!-- 通用进程启动服务 -->
         <service
-            android:name=".core.platform.android.ProcessLauncherService"
+            android:name=".utils.launch.ProcessLauncherService"
             android:process=":launcher"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
-        <!-- EasyTier VPN 服务 (联机功能) -->
-        <!-- 必须运行在 :game 进程中，与游戏共享 TUN fd -->
-        <service
-            android:name=".core.platform.network.easytier.EasyTierVpnService"
-            android:process=":game"
-            android:exported="false"
-            android:foregroundServiceType="specialUse"
-            android:permission="android.permission.BIND_VPN_SERVICE">
-            <intent-filter>
-                <action android:name="android.net.VpnService" />
-            </intent-filter>
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="vpn" />
-        </service>
-
         <!-- RaLaunch 文件提供器 - 用于安全地分享文件 -->
         <provider
-            android:name=".core.platform.android.provider.RaLaunchFileProvider"
+            android:name=".provider.RaLaunchFileProvider"
             android:authorities="com.app.ralaunch.fileprovider"
             android:exported="false"
             android:grantUriPermissions="true">
@@ -164,7 +145,7 @@
 
         <!-- RaLaunch 文档提供器 - 在系统文件管理器中显示 -->
         <provider
-            android:name=".core.platform.android.provider.RaLaunchDocumentsProvider"
+            android:name=".provider.RaLaunchDocumentsProvider"
             android:authorities="com.app.ralaunch.documents"
             android:exported="true"
             android:grantUriPermissions="true"

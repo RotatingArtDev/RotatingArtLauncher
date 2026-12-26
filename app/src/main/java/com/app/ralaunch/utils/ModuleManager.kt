@@ -4,7 +4,7 @@ import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.models.ModuleEntry
 import com.app.ralaunch.models.ModuleItem
 import com.app.ralaunch.models.ModuleList
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.jsonconfig.ModuleListFlowJsonConfigGenerated
 import com.app.ralaunch.utils.modules.ModuleHandler
 import com.app.ralaunch.utils.modules.ModuleHandlers

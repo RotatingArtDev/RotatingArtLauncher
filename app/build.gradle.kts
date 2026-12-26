@@ -84,7 +84,6 @@ android {
     }
 
     buildFeatures {
-        viewBinding = true
         prefab = true
         compose = true
         buildConfig = true
@@ -121,29 +120,16 @@ dependencies {
     implementation(files("../external/libs/libSystem.Security.Cryptography.Native.Android.jar"))
     implementation(files("../external/libs/fmod.jar"))
     implementation(files("../external/libs/fishnet-release.aar"))
-    implementation(libs.material3)
-
-    // 从 ralib 迁移的依赖
-    implementation(libs.gson)
 
     // AndroidX 核心库
     implementation(libs.core.ktx)
     implementation(libs.appcompat)
     implementation(libs.activity)
-    implementation(libs.constraintlayout)
-    implementation(libs.recyclerview)
-
-    // Material Design
-    implementation(libs.material)
 
     // Kotlin 扩展
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
-
-    // Haze (Glassmorphism blur)
-    implementation(libs.haze)
-    implementation(libs.haze.materials)
 
     // Compose
     implementation(platform(libs.compose.bom))
@@ -158,21 +144,10 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.compose.markdown)
     implementation(libs.navigation.compose)
-    implementation(libs.material.icons.extended)
     implementation(libs.colorpicker.compose)
     debugImplementation(libs.compose.ui.tooling)
 
-    // Koin DI
-    implementation(libs.koin.core)
-    implementation(libs.koin.android)
-    implementation(libs.koin.compose)
-    implementation(libs.koin.compose.viewmodel)
-    implementation(libs.datastore.preferences)
-    implementation(libs.lifecycle.viewmodel)
-    implementation(libs.lifecycle.viewmodel.compose)
-
     // 第三方工具库
-    implementation(libs.glide)
     implementation(libs.konfetti)
     implementation(libs.android.svg)
     implementation(libs.mozilla.rhino)

@@ -1,7 +1,7 @@
 package com.app.ralaunch.utils.installer
 
 import android.app.Application
-import com.app.ralaunch.core.extractor.SafUriSources
+import com.app.ralaunch.utils.extractor.SafUriSources
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
 import java.nio.file.Files

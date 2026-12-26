@@ -8,7 +8,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Build;
 import android.util.DisplayMetrics;
-import android.util.Log;
+import timber.log.Timber;
 import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -131,7 +131,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
         }
 
         float refreshRate = mDisplay.getRefreshRate();
-        Log.i(TAG, "surfaceChanged: " +
+        Timber.tag(TAG).i("surfaceChanged: " +
                 width + "x" + height +
                 " (device " + nDeviceWidth + "x" + nDeviceHeight + "), refresh=" + refreshRate + "Hz");
 

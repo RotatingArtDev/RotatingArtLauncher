@@ -13,7 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.config.AppConstants
+import com.app.ralaunch.utils.logging.CrashHandler
 import com.app.ralaunch.ui.screen.InitializationScreen
 import com.app.ralaunch.ui.screen.MainScreen
 import com.app.ralaunch.ui.theme.RaLaunchTheme
@@ -60,6 +61,7 @@ class MainActivity : ComponentActivity() {
         context = this;
         setupFullscreen()
         super.onCreate(savedInstanceState)
+        CrashHandler.observeCrashes(this)
 
         prefs = getSharedPreferences(AppConstants.PREFS_NAME, 0)
 
@@ -83,7 +85,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun updateStoragePermission() {
-        hasStoragePermission = (application as RaLaunchApp).initializeControlPacksIfPermitted()
+        hasStoragePermission = (application as RALApp).initializeControlPacksIfPermitted()
         prefs.edit { putBoolean(AppConstants.InitKeys.PERMISSIONS_GRANTED, hasStoragePermission) }
     }
 

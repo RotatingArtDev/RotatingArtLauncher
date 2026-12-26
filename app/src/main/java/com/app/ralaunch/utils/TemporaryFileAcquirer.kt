@@ -1,7 +1,6 @@
 package com.app.ralaunch.utils
 
-import android.content.Context
-import org.koin.java.KoinJavaComponent
+import com.app.ralaunch.RALApp
 import java.io.Closeable
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -16,7 +15,7 @@ class TemporaryFileAcquirer : Closeable {
     private val tmpFilePaths = mutableListOf<Path>()
 
     constructor() {
-        val context: Context = KoinJavaComponent.get(Context::class.java)
+        val context = RALApp.context()
         preferredTempDir = requireNotNull(context.externalCacheDir)
             .toPath()
             .toAbsolutePath()

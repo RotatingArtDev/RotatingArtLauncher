@@ -1,9 +1,9 @@
 package com.app.ralaunch.utils
 
-import com.app.ralaunch.core.model.GameItem
-import com.app.ralaunch.core.model.GameList
-import com.app.ralaunch.core.platform.AppConstants
-import com.app.ralaunch.feature.game.ui.legacy.GameActivity
+import com.app.ralaunch.models.GameItem
+import com.app.ralaunch.models.GameList
+import com.app.ralaunch.config.AppConstants
+import com.app.ralaunch.ui.screen.game.GameActivity
 import com.app.ralaunch.jsonconfig.GameListFlowJsonConfigGenerated
 import com.app.ralaunch.models.snapshoter.snapshot
 import com.app.ralaunch.utils.launch.GameLaunchRequest

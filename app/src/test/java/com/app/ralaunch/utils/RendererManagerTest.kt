@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils
 
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.utils.env.rendererEnvironment
 import com.app.ralaunch.utils.renderers.Renderer
 import org.junit.Assert.assertEquals

@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.env
 
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.utils.RendererManager
 
 internal fun rendererEnvironment(settings: AppSettings, overrideId: String?): EnvVars {

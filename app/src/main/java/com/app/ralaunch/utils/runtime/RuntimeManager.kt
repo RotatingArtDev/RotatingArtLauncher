@@ -1,8 +1,8 @@
 package com.app.ralaunch.utils.runtime
 
-import com.app.ralaunch.RaLaunchApp
+import com.app.ralaunch.RALApp
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.utils.runtime.coreclr.CoreClrRuntime
 import java.nio.file.Path
 import kotlin.io.path.isRegularFile
@@ -48,7 +48,7 @@ object RuntimeManager {
     private lateinit var runtimesRootPath: Path
 
     fun initialize(
-        runtimesRootPath: Path = RaLaunchApp.getAppContext().filesDir.toPath().resolve(AppConstants.Dirs.RUNTIMES)
+        runtimesRootPath: Path = RALApp.context().filesDir.toPath().resolve(AppConstants.Dirs.RUNTIMES)
     ) {
         this.runtimesRootPath = runtimesRootPath.toAbsolutePath().normalize()
     }

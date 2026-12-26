@@ -1,13 +1,11 @@
 package com.app.ralaunch.config
 
-import android.content.Context
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.RALApp
 import com.app.ralaunch.jsonconfig.AppSettingsFlowJsonConfigGenerated
-import org.koin.java.KoinJavaComponent
 import java.io.File
 
 /**
- * 应用配置（settings.json 唯一持久化来源），直接引用本对象，不经 Koin 注入。
+ * 应用配置（settings.json 唯一持久化来源），直接引用本对象。
  *
  * 继承 [com.app.ralaunch.jsonconfig.AppSettingsFlowJsonConfigGenerated]（FlowJsonConfig）：
  * - `AppConfig.c.x`：字段读写（仅内存状态，不落盘）；
@@ -18,7 +16,7 @@ import java.io.File
 object AppConfig : AppSettingsFlowJsonConfigGenerated() {
 
     override val configPath: String by lazy {
-        val context: Context = KoinJavaComponent.get(Context::class.java)
+        val context = RALApp.context()
         File(context.filesDir, AppConstants.Files.SETTINGS).absolutePath
     }
 }

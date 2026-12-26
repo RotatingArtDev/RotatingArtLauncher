@@ -1,7 +1,7 @@
 package com.app.ralaunch.utils.modules
 
 import android.app.Application
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.ModuleManager
 import com.app.ralaunch.utils.env.encodePatches

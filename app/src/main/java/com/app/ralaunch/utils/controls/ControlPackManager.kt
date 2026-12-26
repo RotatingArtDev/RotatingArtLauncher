@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.controls
 
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.jsonconfig.ControlPackManagerStateFlowJsonConfigGenerated
 import com.app.ralaunch.models.ControlLayout
 import com.app.ralaunch.models.ControlPackInfo

@@ -394,29 +394,6 @@
     <string name="init_skip_back">Назад</string>
     <string name="init_extraction_failed_component">Извлечение %s не удалось</string>
 
-    <!-- FileBrowserFragment Messages -->
-    <string name="filebrowser_folder_empty">Текущая папка пуста</string>
-    <string name="filebrowser_directory_empty">Текущий каталог пуст</string>
-    <string name="filebrowser_confirm_select">Подтвердить выбор: %s</string>
-    <string name="filebrowser_select_file">Выбрать файл</string>
-    <string name="filebrowser_select_this_file">Выбрать этот файл</string>
-    <string name="filebrowser_select_this_file_desc">Подтвердить выбор этого файла</string>
-    <string name="filebrowser_file_action">Действие с файлом: %s</string>
-    <string name="filebrowser_sort_by">Способ сортировки</string>
-    <string name="filebrowser_sort_by_name">Сортировать по имени</string>
-    <string name="filebrowser_sort_by_name_desc">A-Z в алфавитном порядке</string>
-    <string name="filebrowser_sort_by_size">Сортировать по размеру</string>
-    <string name="filebrowser_sort_by_size_desc">От большего к меньшему</string>
-    <string name="filebrowser_sort_by_time">Сортировать по времени</string>
-    <string name="filebrowser_sort_by_time_desc">Последние измененные первыми</string>
-    <string name="filebrowser_sorted_by">Отсортировано по %s</string>
-    <string name="filebrowser_sort_name">Имя</string>
-    <string name="filebrowser_sort_size">Размер</string>
-    <string name="filebrowser_sort_time">Время</string>
-    <string name="filebrowser_parent_directory">Вернуться на уровень выше</string>
-    <string name="filebrowser_folder">Папка</string>
-    <string name="filebrowser_file">Файл</string>
-
     <!-- ControlEditorOperations Messages -->
     <string name="editor_no_joystick">В текущей раскладке нет джойстика</string>
     <string name="editor_joystick_mode_keyboard">Режим клавиатуры\nИспользовать клавиши WASD и т.д. для управления движением</string>
@@ -549,9 +526,6 @@
     <string name="runtime_version_old_desc">Старая версия - хорошая совместимость</string>
     <string name="runtime_version_compat_desc">Совместимая версия</string>
 
-    <!-- FileBrowserAdapter Messages -->
-    <string name="filebrowser_file_type">Файл</string>
-
     <!-- GogClientFragment Download Status -->
 
     <!-- ControlEditDialogMD Messages -->
@@ -614,11 +588,6 @@
     <string name="control_layout_preset_keyboard">Раскладка режима клавиатуры</string>
     <string name="control_layout_preset_gamepad">Раскладка режима контроллера</string>
     <string name="control_layout_default_name">Раскладка по умолчанию</string>
-
-    <!-- FileBrowserFragment Messages -->
-    <string name="filebrowser_select_file_generic">Выбрать файл</string>
-    <string name="filebrowser_select_game_file">Выбрать файл игры</string>
-    <string name="filebrowser_select_modloader_file">Выбрать файл ModLoader</string>
 
     <!-- KeySelectorDialog Messages -->
     <string name="editor_keyboard">Клавиатура</string>
@@ -873,14 +842,6 @@
     <string name="import_select_button">Выбрать</string>
     <string name="game_name_placeholder">Название игры</string>
     
-    <!-- File Browser -->
-    <string name="filebrowser_title">Файловый браузер</string>
-    <string name="filebrowser_search_hint">Поиск файлов...</string>
-    <string name="filebrowser_sort">Сортировка</string>
-    <string name="filebrowser_select_file_button">Выбрать файл</string>
-    <string name="filebrowser_storage_permission_required">Требуется разрешение на хранение</string>
-    <string name="filebrowser_storage_permission_desc">Пожалуйста, предоставьте разрешение на хранение для просмотра файлов</string>
-    
     <!-- Panel Edit Control -->
     <string name="panel_edit_control_layout">Редактировать раскладку управления</string>
     <string name="panel_display_text">Отображаемый текст</string>
@@ -1019,42 +980,6 @@
     <string name="menu_load_default_layout">Загрузить раскладку по умолчанию</string>
     <string name="menu_clear_all_controls">Очистить все элементы управления</string>
     
-    <!-- Game File Browser -->
-    <string name="mod_manager_title">Файловый браузер игры</string>
-    <string name="mod_manager_path">Путь</string>
-    <string name="mod_manager_new_folder">Новая папка</string>
-    <string name="mod_manager_refresh">Обновить</string>
-    <string name="mod_manager_copy">Копировать</string>
-    <string name="mod_manager_move">Переместить</string>
-    <string name="mod_manager_paste">Вставить</string>
-    <string name="mod_manager_delete">Удалить</string>
-    <string name="mod_manager_empty">Папка пуста</string>
-    <string name="mod_manager_file_selected">Выбрано: %s</string>
-    <string name="mod_manager_no_selection">Пожалуйста, сначала выберите файл или папку</string>
-    <string name="mod_manager_copied">Скопировано: %s</string>
-    <string name="mod_manager_moved">Перемещено: %s</string>
-    <string name="mod_manager_copied_success">Копирование успешно: %s</string>
-    <string name="mod_manager_moved_success">Перемещение успешно: %s</string>
-    <string name="mod_manager_deleted">Удалено: %s</string>
-    <string name="mod_manager_refreshed">Обновлено</string>
-    <string name="mod_manager_folder_created">Папка успешно создана</string>
-    <string name="mod_manager_folder_create_failed">Не удалось создать папку</string>
-    <string name="mod_manager_delete_title">Удалить</string>
-    <string name="mod_manager_delete_message">Вы уверены, что хотите удалить %s?</string>
-    <string name="mod_manager_delete_failed">Удаление не удалось</string>
-    <string name="mod_manager_overwrite_title">Перезаписать файл</string>
-    <string name="mod_manager_overwrite_message">Файл %s уже существует, перезаписать?</string>
-    <string name="mod_manager_overwrite">Перезаписать</string>
-    <string name="mod_manager_no_file_to_paste">Нет файла для вставки</string>
-    <string name="mod_manager_paste_failed">Вставка не удалась: %s</string>
-    <string name="mod_manager_enter_folder_name">Пожалуйста, введите название папки</string>
-    <string name="mod_manager_create">Создать</string>
-    <string name="mod_manager_invalid_path">Неверный путь</string>
-    <string name="mod_manager_grid_view">Вид сетки</string>
-    <string name="mod_manager_list_view">Вид списка</string>
-    <string name="mod_manager_view_mode_grid">Переключено на вид сетки</string>
-    <string name="mod_manager_view_mode_list">Переключено на вид списка</string>
-    <string name="mod_manager_home">Главная папка</string>
     <string name="editor_toggle_touch">Включить события касания</string>
     <string name="patch_dialog_import_title">⚠️ Предупреждение</string>
     <string name="patch_dialog_import_message">Пакет патчей имеет возможность загружать исполняемые файлы.\nУстановка пакета патчей, содержащего вредоносный код, может привести к:\n- Утечке личных данных и конфиденциальной информации\n- Повреждению устройства\nПеред установкой убедитесь, что:\n- Вы доверяете источнику этого пакета патчей\n- Вы понимаете конкретные функции пакета патчей\n- Вы создали резервную копию важных данных\nПродолжение установки означает, что вы понимаете и принимаете связанные риски.</string>
@@ -1223,8 +1148,6 @@
     <string name="settings_launcher_check_integrity_title">Проверьте целостность активов</string>
     <string name="settings_launcher_check_integrity_subtitle">Проверьте, заполнены ли библиотеки и ресурсы времени выполнения.</string>
     <string name="settings_launcher_reextract_runtime_subtitle">Если запуск игры не удался, попробуйте повторно извлечь библиотеки времени выполнения.</string>
-    <string name="settings_launcher_enable_multiplayer_title">Включить мультиплеер</string>
-    <string name="settings_launcher_enable_multiplayer_subtitle">Включить поддержку многопользовательской игры P2P в игре.</string>
     <string name="settings_quality_high">Высокое качество</string>
     <string name="settings_quality_medium">Среднее качество</string>
     <string name="settings_quality_low">Низкое качество</string>
@@ -1259,11 +1182,6 @@
     <string name="game_launch_no_params">Параметры запуска не указаны</string>
     <string name="game_launch_repository_load_failed">Не удалось загрузить репозиторий игры.</string>
     <string name="installed">Установлено</string>
-    <string name="filebrowser_detail_size">Размер</string>
-    <string name="filebrowser_detail_path">Путь</string>
-    <string name="filebrowser_detail_modified_time">Измененное время</string>
-    <string name="filebrowser_select_prompt">Выберите файл</string>
-    <string name="filebrowser_unknown_time">Неизвестный</string>
     <string name="key_escape">ЭКУ</string>
     <string name="key_tab">Вкладка</string>
     <string name="key_caps_lock">Капс Лок</string>
@@ -1286,94 +1204,16 @@
     <string name="init_component_runtime_libs_desc">Библиотеки времени выполнения (рендерер и т. д.)</string>
     <string name="init_extracting_runtime_libs">Извлечение библиотек времени выполнения...</string>
     <string name="init_extraction_failed_simple">Извлечение не удалось</string>
-    <string name="nav_multiplayer">Мультиплеер</string>
-    <string name="multiplayer_title">Мультиплеер</string>
-    <string name="multiplayer_settings">Настройки многопользовательской игры</string>
-    <string name="multiplayer_network_name">Имя сети</string>
-    <string name="multiplayer_network_name_hint">Введите название комнаты</string>
-    <string name="multiplayer_network_secret">Сетевой секрет</string>
-    <string name="multiplayer_network_secret_hint">Введите пароль комнаты</string>
-    <string name="multiplayer_status_disconnected">Отключено</string>
-    <string name="multiplayer_status_connecting">Подключение...</string>
-    <string name="multiplayer_status_connected">Подключено</string>
-    <string name="multiplayer_join_network">Присоединяйтесь к сети</string>
-    <string name="multiplayer_disconnect">Отключить</string>
-    <string name="multiplayer_network_nodes">Сетевые узлы</string>
-    <string name="multiplayer_local_node">Местный</string>
-    <string name="multiplayer_online">Онлайн</string>
-    <string name="multiplayer_waiting_players">Ждем игроков...</string>
-    <string name="multiplayer_share_hint">Поделитесь именем сети и секретным ключом с друзьями, чтобы они могли присоединиться к одной сети.</string>
-    <string name="multiplayer_not_connected">Не подключено</string>
-    <string name="multiplayer_connect_hint">Введите имя сети и секретный код, затем нажмите \\"Присоединиться к сети\\", чтобы начать.</string>
-    <string name="multiplayer_powered_by">Работает на базе EasyTier P2P. Обход NAT, публичный IP-адрес не требуется.</string>
-    <string name="multiplayer_connection_error">Ошибка подключения</string>
-    <string name="multiplayer_connect_failed">Не удалось подключиться: %s</string>
-    <string name="multiplayer_disconnect_failed">Не удалось отключиться: %s</string>
-    <string name="multiplayer_nodes_count">%d узлов</string>
-    <string name="multiplayer_unknown_host">Неизвестный хост</string>
     <string name="documents_provider_root_summary">РаЛаунч</string>
     <string name="process_launcher_channel_name">Средство запуска процессов</string>
     <string name="process_launcher_channel_description">Уведомления о статусе фоновых процессов</string>
     <string name="process_launcher_notification_title">Фоновый процесс</string>
     <string name="process_launcher_status_starting">%1$s начинается...</string>
     <string name="process_launcher_status_running">%1$s работает</string>
-    <string name="easytier_vpn_channel_name">Мультиплеер EasyTier</string>
-    <string name="easytier_vpn_channel_description">Статус подключения EasyTier VPN</string>
-    <string name="easytier_vpn_notification_title">Мультиплеер EasyTier</string>
-    <string name="easytier_vpn_error_create_interface">Невозможно создать VPN-интерфейс</string>
-    <string name="easytier_vpn_status_initializing">Инициализация VPN...</string>
-    <string name="easytier_vpn_status_ready">VPN готов</string>
-    <string name="easytier_vpn_status_connecting">Подключение...</string>
-    <string name="easytier_vpn_status_connect_failed">Не удалось подключиться: %1$s</string>
-    <string name="easytier_vpn_status_tun_set_failed">Не удалось настроить TUN: %1$s</string>
-    <string name="easytier_vpn_status_connected">Подключено – %1$s</string>
-    <string name="easytier_vpn_status_error">Ошибка: %1$s</string>
-    <string name="easytier_jni_not_loaded">Библиотека EasyTier JNI не загружена</string>
-    <string name="easytier_jni_not_loaded_with_reason">Библиотека EasyTier JNI не загружена: %1$s</string>
-    <string name="easytier_error_config_parse_failed">Разбор конфигурации не удался</string>
-    <string name="easytier_error_instance_start_failed">Не удалось запустить экземпляр сети</string>
-    <string name="easytier_diag_checking">Проверка...</string>
-    <string name="easytier_diag_jni_loaded">Библиотека JNI загружена</string>
-    <string name="easytier_diag_jni_load_failed">Не удалось загрузить библиотеку JNI</string>
-    <string name="easytier_diag_skipped_jni_unavailable">Пропущено: библиотека JNI недоступна.</string>
-    <string name="easytier_diag_skipped">Пропущено</string>
-    <string name="easytier_diag_exception">Исключение: %1$s</string>
-    <string name="easytier_diag_generating_configs">Генерация конфигураций хоста и гостя...</string>
-    <string name="easytier_diag_config_generated">Конфигурация создана</string>
-    <string name="easytier_diag_config_generate_failed">Не удалось создать конфигурацию: %1$s.</string>
-    <string name="easytier_diag_parsing_host_config">Анализ конфигурации хоста...</string>
-    <string name="easytier_diag_config_parse_success">Конфигурации хоста и гостя успешно проанализированы</string>
-    <string name="easytier_diag_config_parse_failed">Разбор конфигурации не удался</string>
-    <string name="easytier_diag_skipped_config_parse_failed">Пропущено: не удалось выполнить анализ конфигурации.</string>
-    <string name="easytier_diag_starting_guest_instance">Запуск гостевого экземпляра (тест переадресации портов)...</string>
-    <string name="easytier_diag_instance_start_success">Экземпляр сети успешно запущен</string>
-    <string name="easytier_diag_instance_start_failed">Не удалось запустить экземпляр сети</string>
-    <string name="easytier_diag_skipped_instance_not_started">Пропущено: экземпляр не запущен</string>
-    <string name="easytier_diag_waiting_network_init">Ожидание инициализации сети...</string>
-    <string name="easytier_diag_network_collect_success">Собрано %1$d экземпляров, %2$d работает, %3$d узлов.</string>
-    <string name="easytier_diag_network_collect_empty">Информация о сети пуста или слишком коротка</string>
-    <string name="easytier_diag_port_checking">Проверяем, прослушивает ли 127.0.0.1:7777...</string>
-    <string name="easytier_diag_port_listening">Порт 7777 прослушивается</string>
-    <string name="easytier_diag_port_listening_detail">Переадресация портов EasyTier активна, 127.0.0.1:7777 доступен</string>
-    <string name="easytier_diag_port_not_listening">Порт 7777 не прослушивается</string>
-    <string name="easytier_diag_port_not_listening_detail">Переадресация портов EasyTier может быть неактивна.\nВозможные причины:\n1. Режим no_tun не поддерживает переадресацию портов\n2. Неверный формат конфигурации\n3. Внутренняя ошибка EasyTier</string>
-    <string name="easytier_diag_stopping_test_instance">Остановка тестового экземпляра...</string>
-    <string name="easytier_diag_cleanup_done">Очистка завершена</string>
-    <string name="easytier_diag_cleanup_failed">Очистка не удалась: %1$s</string>
-    <string name="easytier_diag_detail_last_error">getLastError() = %1$s</string>
-    <string name="easytier_diag_detail_config_preview">Конфигурация хоста (%1$d символов):\n%2$s...\n\nГостевая конфигурация (%3$d символов):\n%4$s...</string>
-    <string name="easytier_diag_detail_parse_result">хостParseResult=%1$d, GuestParseResult=%2$d</string>
-    <string name="easytier_diag_detail_error_suffix">, ошибка=%1$s</string>
-    <string name="easytier_diag_detail_parse_failure">Хост: result=%1$d%2$s\nГость: result=%3$d%4$s</string>
-    <string name="easytier_diag_detail_run_result">runResult=%1$d</string>
-    <string name="easytier_diag_detail_run_failure">runResult=%1$d, ошибка=%2$s</string>
-    <string name="easytier_diag_detail_json_preview">Длина JSON: %1$d\n%2$s</string>
-    <string name="easytier_diag_detail_json_empty">Длина JSON: %1$d, содержимое: %2$s.</string>
     <string name="control_editor_advanced">Передовой</string>
     <string name="control_editor_apply">Применять</string>
     <string name="control_editor_arrow_keys_compact">Компактные клавиши со стрелками</string>
     <string name="control_editor_wasd_keys">WASD</string>
-    <string name="control_editor_back_to_game">Вернуться к игре</string>
     <string name="control_editor_back_to_show">Назад к показу</string>
     <string name="control_editor_border_width">Ширина границы</string>
     <string name="control_editor_button_label">Метка кнопки</string>
@@ -1382,21 +1222,11 @@
     <string name="control_editor_clear_all">Очистить все</string>
     <string name="control_editor_collapse_menu">Свернуть меню</string>
     <string name="control_editor_component_library">Библиотека компонентов</string>
-    <string name="control_editor_connecting">Подключение</string>
     <string name="control_editor_custom_shape">Пользовательская форма</string>
     <string name="control_editor_custom_shape_hint">Подсказка по индивидуальной форме</string>
     <string name="control_editor_custom_texture">Пользовательская текстура</string>
     <string name="control_editor_dead_zone">Мертвая зона</string>
     <string name="control_editor_debug_log">Журнал отладки</string>
-    <string name="control_editor_diag_cleanup">Диагностическая очистка</string>
-    <string name="control_editor_diag_config_generate">Создание конфигурации диагностики</string>
-    <string name="control_editor_diag_config_parse">Анализ конфигурации диагностики</string>
-    <string name="control_editor_diag_instance_start">Начало экземпляра диагностики</string>
-    <string name="control_editor_diag_jni_load">Диагностика загрузки</string>
-    <string name="control_editor_diag_network_collect">Диагностика сети Сбор</string>
-    <string name="control_editor_diagnosing">Диагностика</string>
-    <string name="control_editor_diagnosis">Диагностика</string>
-    <string name="control_editor_diag_port_check">Проверка порта диагностики</string>
     <string name="control_editor_direction_keys">Клавиши направления</string>
     <string name="control_editor_divider_color">Цвет разделителя</string>
     <string name="control_editor_done">Сделанный</string>
@@ -1426,7 +1256,6 @@
     <string name="control_editor_horizontal">Горизонтальный</string>
     <string name="control_editor_input_mode">Режим ввода</string>
     <string name="control_editor_instructions">Инструкции</string>
-    <string name="control_editor_join">Присоединиться</string>
     <string name="control_editor_joystick_knob_opacity">Непрозрачность ручки джойстика</string>
     <string name="control_editor_joystick_knob_size">Размер ручки джойстика</string>
     <string name="control_editor_joystick_label">Этикетка джойстика</string>
@@ -1440,45 +1269,7 @@
     <string name="control_editor_mouse_range_hint">Подсказка по диапазону мыши</string>
     <string name="control_editor_mousewheel_label">Этикетка колеса мыши</string>
     <string name="control_editor_mousewheel_settings">Настройки колеса мыши</string>
-    <string name="control_editor_multiplayer">Мультиплеер</string>
-    <string name="control_editor_multiplayer_auto_create_hint">Подсказка по автоматическому созданию многопользовательской игры</string>
-    <string name="control_editor_multiplayer_click_host_left">Мультиплеер Нажмите «Хост» слева</string>
-    <string name="control_editor_multiplayer_connected">Мультиплеер подключен</string>
-    <string name="control_editor_multiplayer_connected_players">Подключено (игроков %1$d)</string>
-    <string name="control_editor_multiplayer_connected_finding_host">Многопользовательский подключенный поиск хоста</string>
-    <string name="control_editor_multiplayer_connected_waiting_join">Многопользовательская игра с подключением, ожидание присоединения</string>
-    <string name="control_editor_multiplayer_connecting_public_server">Многопользовательское подключение к общедоступному серверу</string>
-    <string name="control_editor_multiplayer_connecting_room">Смежная комната для многопользовательской игры</string>
-    <string name="control_editor_multiplayer_copied">Мультиплеер скопирован</string>
-    <string name="control_editor_multiplayer_copied_to_clipboard">Мультиплеер скопирован в буфер обмена</string>
-    <string name="control_editor_multiplayer_copy_invite_code">Скопировать код приглашения в многопользовательской игре</string>
-    <string name="control_editor_multiplayer_create_and_generate_code">Многопользовательское создание и генерация кода</string>
-    <string name="control_editor_multiplayer_creating_room">Мультиплеер Создание комнаты</string>
-    <string name="control_editor_multiplayer_creating_short">Мультиплеер Создание короткометражного фильма</string>
-    <string name="control_editor_multiplayer_diagnostics">Многопользовательская диагностика</string>
-    <string name="control_editor_multiplayer_disconnect">Отключение многопользовательской игры</string>
-    <string name="control_editor_multiplayer_enter_invite_code">Мультиплеер Введите пригласительный код</string>
-    <string name="control_editor_multiplayer_invite_code_placeholder">U/XXXX-XXXX-XXXX</string>
-    <string name="control_editor_multiplayer_game_connect_address">Адрес подключения к многопользовательской игре</string>
-    <string name="control_editor_multiplayer_game_ports">Многопользовательские игровые порты</string>
-    <string name="control_editor_multiplayer_game_server_address">Адрес сервера многопользовательской игры</string>
-    <string name="control_editor_multiplayer_host_game_address_hint">После того, как хост запустит сервер, другие игроки подключаются к %1$s:порту в игре.</string>
-    <string name="control_editor_multiplayer_guest_game_address_hint">В игре откройте «Мультиплеер» -&gt; «Присоединиться по IP» и введите %1$s:port.</string>
-    <string name="control_editor_multiplayer_invalid_invite_code">Неверный код приглашения в многопользовательской игре</string>
-    <string name="control_editor_multiplayer_invite_code">Пригласительный код для многопользовательской игры</string>
-    <string name="control_editor_multiplayer_i_want_guest">Мультиплеер Я хочу гостя</string>
-    <string name="control_editor_multiplayer_i_want_host">Мультиплеер «Я хочу хоста»</string>
-    <string name="control_editor_multiplayer_menu">Многопользовательское меню</string>
-    <string name="control_editor_multiplayer_room_created">Многопользовательская комната создана</string>
-    <string name="control_editor_multiplayer_searching_host">Многопользовательский поиск хоста</string>
-    <string name="control_editor_multiplayer_online_count">В сети: %1$d</string>
-    <string name="control_editor_multiplayer_select_mode">Многопользовательский режим выбора</string>
-    <string name="control_editor_multiplayer_share_invite_code">Пригласительный код для многопользовательской игры</string>
-    <string name="control_editor_multiplayer_share_invite_code_hint">Подсказка по коду приглашения в многопользовательскую игру</string>
-    <string name="control_editor_multiplayer_unavailable">Мультиплеер недоступен</string>
-    <string name="control_editor_multiplayer_waiting_players">Ожидающие игроки в многопользовательской игре</string>
     <string name="control_editor_not_selected">Не выбрано</string>
-    <string name="control_editor_paste">Вставить</string>
     <string name="control_editor_polygon">Полигон</string>
     <string name="control_editor_polygon_auto_connect_last_vertex">Автоматическое соединение полигона с последней вершиной</string>
     <string name="control_editor_polygon_continue_drawing">Многоугольник Продолжить Рисование</string>
@@ -1517,7 +1308,6 @@
     <string name="control_editor_snap_sensitivity_hint">Подсказка по чувствительности привязки</string>
     <string name="control_editor_snap_threshold">Порог привязки</string>
     <string name="control_editor_snap_threshold_value">10 пикселей</string>
-    <string name="control_editor_start_diagnosis">Начать диагностику</string>
     <string name="control_editor_text_color">Цвет текста</string>
     <string name="control_editor_text_label">Текстовая метка</string>
     <string name="control_editor_text_settings">Настройки текста</string>
@@ -1580,10 +1370,6 @@
     <string name="console_hint_mods_loading">Загрузка модов, пожалуйста, подождите...</string>
     <string name="console_hint_world_generating">Создание нового мира, это может занять несколько минут...</string>
     <string name="console_hint_saving_world">Спасение мира...</string>
-    <string name="multiplayer_disclaimer_title">Отказ от ответственности в многопользовательской игре</string>
-    <string name="multiplayer_disclaimer_intro">В многопользовательской игре используется EasyTier (LGPL-3.0), сторонний компонент с открытым исходным кодом. Пожалуйста, сообщайте о проблемах по соответствующим каналам.</string>
-    <string name="multiplayer_disclaimer_p2p">Мультиплеер использует технологию P2P. После подключения игроки подключаются напрямую. Для вашего трафика не используются сторонние серверы ретрансляции.</string>
-    <string name="multiplayer_disclaimer_legal">Во время многопользовательских сессий вы должны соблюдать все законы и правила вашей страны или региона.</string>
     <string name="settings_controls_touch_section">Трогать</string>
     <string name="settings_controls_multitouch_title">Мультитач</string>
     <string name="settings_controls_multitouch_subtitle">Разрешить несколько одновременных точек касания</string>
@@ -1613,7 +1399,6 @@
     <string name="main_runtime_override">Переопределение среды выполнения</string>
     <string name="main_control_editor_placeholder">Редактор макетов</string>
     <string name="main_import_game">Импортировать игру</string>
-    <string name="main_file_browser">Файловый браузер</string>
     <string name="main_update_download_service_unavailable">Системная служба загрузки недоступна</string>
     <string name="main_update_download_dir_unavailable">Не удается получить доступ к каталогу загрузок</string>
     <string name="main_update_download_detected_existing_apk">Обнаружен ранее загруженный пакет обновления</string>
@@ -1682,7 +1467,6 @@
     <string name="settings_cache_cleared">Кэш очищен</string>
     <string name="settings_clear_cache_failed">Не удалось очистить кэш</string>
     <string name="settings_logs_cleared">Журналы очищены</string>
-    <string name="settings_multiplayer_enabled">Мультиплеер включен</string>
     <string name="settings_fix_restart_required">Пожалуйста, перезапустите приложение, чтобы завершить исправление.</string>
     <string name="settings_fix_failed">Исправление не удалось: %1$s</string>
     <string name="settings_reextract_runtime_title">Повторное извлечение библиотек времени выполнения</string>
@@ -1737,11 +1521,11 @@
     <string name="crash_error_message_label">Сообщение</string>
     <string name="crash_exit_code_label">Код выхода</string>
     <string name="crash_native_error_label">Собственная ошибка</string>
-    <string name="crash_stacktrace_title">Трассировка стека/Logcat</string>
+    <string name="crash_stacktrace_title">Трассировка стека / Журнал приложения</string>
     <string name="crash_stacktrace_native_section">=== Собственная ошибка ===</string>
-    <string name="crash_stacktrace_logcat_section">=== Журналы Logcat (недавние ошибки) ===</string>
+    <string name="crash_stacktrace_logs_section">=== Последние записи журнала приложения ===</string>
     <string name="crash_stacktrace_error_details_section">=== Подробности об ошибке ===</string>
-    <string name="crash_logcat_truncated_prefix">...[Журналы усечены]...</string>
+    <string name="crash_logs_truncated_prefix">...[Журналы усечены]...</string>
     <string name="crash_no_stacktrace">Трассировка стека недоступна</string>
     <string name="crash_app_stopped">Приложение остановлено</string>
     <string name="crash_game_exited_abnormally">Игра завершилась аварийно</string>

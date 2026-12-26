@@ -1,6 +1,6 @@
 package com.app.ralaunch.models.snapshoter
 
-import com.app.ralaunch.core.model.GameItem
+import com.app.ralaunch.models.GameItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull

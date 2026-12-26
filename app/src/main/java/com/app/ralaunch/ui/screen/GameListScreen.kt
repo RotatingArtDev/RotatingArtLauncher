@@ -56,7 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.app.ralaunch.R
-import com.app.ralaunch.core.model.GameItem
+import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.utils.GameManager
 import kotlinx.coroutines.launch
 import timber.log.Timber

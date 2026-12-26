@@ -1,7 +1,7 @@
 package com.app.ralaunch.utils.runtime
 
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.models.AppSettings
 import io.mockk.every
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
@@ -25,7 +25,7 @@ class RuntimeManagerTest {
     fun setUp() {
         // AppConfig 为进程级单例，测试间重置内存态
         AppConfig.update { AppSettings() }
-        // save 显式 mock 为无操作：避免依赖"无 Koin 时静默失败"的隐式行为
+        // save 显式 mock 为无操作：避免测试写入配置文件
         // （configPath 解析依赖 Context/磁盘 IO）
         mockkObject(AppConfig)
         every { AppConfig.save() } returns false

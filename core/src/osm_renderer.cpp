@@ -156,13 +156,13 @@ static bool load_osmesa_library(void) {
 
     for (int i = 0; i < 3; i++) {
         if (!paths[i]) continue;
-        LOGI("Trying to load OSMesa: %s", paths[i]);
+        LOGI("Trying to load OSMesa: {}", paths[i]);
         g_osm.lib_handle = dlopen(paths[i], RTLD_NOW | RTLD_GLOBAL);
         if (g_osm.lib_handle) {
-            LOGI("Loaded OSMesa from: %s", paths[i]);
+            LOGI("Loaded OSMesa from: {}", paths[i]);
             break;
         }
-        LOGW("  dlopen failed: %s", dlerror());
+        LOGW("  dlopen failed: {}", dlerror());
     }
 
     if (!g_osm.lib_handle) {
@@ -183,7 +183,7 @@ static bool load_osmesa_library(void) {
     if (!g_osm.CreateContextExt || !g_osm.DestroyContext ||
         !g_osm.MakeCurrent || !g_osm.PixelStore) {
         LOGE("Failed to resolve OSMesa function pointers:");
-        LOGE("  CreateContextExt=%p DestroyContext=%p MakeCurrent=%p PixelStore=%p",
+        LOGE("  CreateContextExt={} DestroyContext={} MakeCurrent={} PixelStore={}",
              reinterpret_cast<void *>(g_osm.CreateContextExt),
              reinterpret_cast<void *>(g_osm.DestroyContext),
              reinterpret_cast<void *>(g_osm.MakeCurrent),

@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.installer
 
-import com.app.ralaunch.core.model.GameItem
+import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.utils.extractor.GogShFileExtractor

@@ -3,7 +3,7 @@ package com.app.ralaunch.utils
 import com.app.ralaunch.strings.StringsResource.Strings
 import android.content.Context
 import androidx.core.content.edit
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.utils.runtime.RuntimeManager
 import com.app.ralaunch.utils.runtime.RuntimeType
 import kotlinx.coroutines.Dispatchers

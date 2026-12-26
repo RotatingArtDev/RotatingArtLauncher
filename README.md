@@ -101,7 +101,6 @@ Supports FNA/XNA framework games and mod loaders like tModLoader, SMAPI, and Eve
 
 ### 🌐 More Features
 - **GOG Installer Support** — Import GOG Linux .sh installers
-- **EasyTier Multiplayer** — P2P VPN networking
 - **Patch System** — Auto game compatibility
 - **Multi-Process** — Isolated game process
 - **Dynamic Loading** — On-demand native libs
@@ -186,7 +185,6 @@ RotatingartLauncher/
 │       │   ├── dotnet/           #   .NET runtime integration
 │       │   ├── renderer/         #   Renderer config & loading
 │       │   ├── controls/         #   Virtual control system
-│       │   ├── easytier/         #   EasyTier multiplayer service
 │       │   ├── patch/            #   Patch management system
 │       │   └── ui/               #   Compose UI screens
 │       ├── cpp/                  #   Native C/C++ (SDL2, GL4ES ...)
@@ -261,7 +259,6 @@ Special thanks to the following open-source projects and communities
 | [.NET Runtime](https://github.com/dotnet/runtime) | .NET runtime |
 | [FNA](https://github.com/FNA-XNA/FNA) | XNA compatibility framework |
 | [ANGLE](https://chromium.googlesource.com/angle/angle) | OpenGL ES over Vulkan |
-| [EasyTier](https://github.com/EasyTier/EasyTier) | P2P networking |
 | [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) | Launcher inspiration |
 
 <div align="center">

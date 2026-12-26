@@ -158,8 +158,6 @@
     <string name="settings_launcher_check_integrity_title">检查资产完整性</string>
     <string name="settings_launcher_check_integrity_subtitle">检查库文件和资源是否完整</string>
     <string name="settings_launcher_reextract_runtime_subtitle">如果游戏启动失败，尝试重新解压</string>
-    <string name="settings_launcher_enable_multiplayer_title">启用联机功能</string>
-    <string name="settings_launcher_enable_multiplayer_subtitle">开启后可在游戏内使用 P2P 联机功能</string>
     <string name="settings_quality_high">高画质</string>
     <string name="settings_quality_medium">中画质</string>
     <string name="settings_quality_low">低画质</string>
@@ -403,29 +401,6 @@
     <string name="init_skip_back">返回</string>
     <string name="init_extraction_failed_component">解压 %s 失败</string>
 
-    <!-- FileBrowserFragment 消息 -->
-    <string name="filebrowser_folder_empty">当前文件夹为空</string>
-    <string name="filebrowser_directory_empty">当前目录为空</string>
-    <string name="filebrowser_confirm_select">确认选择: %s</string>
-    <string name="filebrowser_select_file">选择文件</string>
-    <string name="filebrowser_select_this_file">选择此文件</string>
-    <string name="filebrowser_select_this_file_desc">确认选择此文件</string>
-    <string name="filebrowser_file_action">文件操作: %s</string>
-    <string name="filebrowser_sort_by">排序方式</string>
-    <string name="filebrowser_sort_by_name">按名称排序</string>
-    <string name="filebrowser_sort_by_name_desc">A-Z 字母顺序</string>
-    <string name="filebrowser_sort_by_size">按大小排序</string>
-    <string name="filebrowser_sort_by_size_desc">从大到小</string>
-    <string name="filebrowser_sort_by_time">按时间排序</string>
-    <string name="filebrowser_sort_by_time_desc">最新修改的在前</string>
-    <string name="filebrowser_sorted_by">已按%s排序</string>
-    <string name="filebrowser_sort_name">名称</string>
-    <string name="filebrowser_sort_size">大小</string>
-    <string name="filebrowser_sort_time">时间</string>
-    <string name="filebrowser_parent_directory">返回上级</string>
-    <string name="filebrowser_folder">文件夹</string>
-    <string name="filebrowser_file">文件</string>
-
     <!-- ControlEditorOperations 消息 -->
     <string name="editor_no_joystick">当前布局中没有摇杆</string>
     <string name="editor_joystick_mode_keyboard">键盘按键模式\n使用 WASD 等按键控制移动</string>
@@ -578,9 +553,6 @@
     <string name="runtime_version_old_desc">旧版本 - 兼容性好</string>
     <string name="runtime_version_compat_desc">兼容版本</string>
 
-    <!-- FileBrowserAdapter 消息 -->
-    <string name="filebrowser_file_type">文件</string>
-
     <!-- GogClientFragment 下载状态 -->
 
     <!-- ControlEditDialogMD 消息 -->
@@ -643,11 +615,6 @@
     <string name="control_layout_preset_keyboard">键盘模式布局</string>
     <string name="control_layout_preset_gamepad">手柄模式布局</string>
     <string name="control_layout_default_name">默认布局</string>
-
-    <!-- FileBrowserFragment 消息 -->
-    <string name="filebrowser_select_file_generic">选择文件</string>
-    <string name="filebrowser_select_game_file">选择游戏文件</string>
-    <string name="filebrowser_select_modloader_file">选择 ModLoader 文件</string>
 
     <!-- KeySelectorDialog 消息 -->
     <string name="editor_keyboard">键盘</string>
@@ -903,19 +870,6 @@
     <string name="import_select_button">选择</string>
     <string name="game_name_placeholder">游戏名称</string>
     
-    <!-- File Browser -->
-    <string name="filebrowser_title">文件浏览器</string>
-    <string name="filebrowser_search_hint">搜索文件...</string>
-    <string name="filebrowser_sort">排序</string>
-    <string name="filebrowser_select_file_button">选择文件</string>
-    <string name="filebrowser_storage_permission_required">需要存储权限</string>
-    <string name="filebrowser_storage_permission_desc">请授予存储权限以浏览文件</string>
-    <string name="filebrowser_detail_size">大小</string>
-    <string name="filebrowser_detail_path">路径</string>
-    <string name="filebrowser_detail_modified_time">修改时间</string>
-    <string name="filebrowser_select_prompt">选择一个文件</string>
-    <string name="filebrowser_unknown_time">未知</string>
-    
     <!-- Panel Edit Control -->
     <string name="panel_edit_control_layout">编辑控制布局</string>
     <string name="panel_display_text">显示的文本</string>
@@ -1042,34 +996,7 @@
     <string name="nav_file">文件</string>
     <string name="nav_control">控制</string>
     <string name="nav_add_game">添加游戏</string>
-    <string name="nav_multiplayer">联机</string>
     <string name="nav_settings">设置</string>
-    
-    <!-- Multiplayer -->
-    <string name="multiplayer_title">联机</string>
-    <string name="multiplayer_settings">联机设置</string>
-    <string name="multiplayer_network_name">网络名称</string>
-    <string name="multiplayer_network_name_hint">输入房间名称</string>
-    <string name="multiplayer_network_secret">网络密钥</string>
-    <string name="multiplayer_network_secret_hint">输入房间密码</string>
-    <string name="multiplayer_status_disconnected">未连接</string>
-    <string name="multiplayer_status_connecting">正在连接...</string>
-    <string name="multiplayer_status_connected">已连接</string>
-    <string name="multiplayer_join_network">加入网络</string>
-    <string name="multiplayer_disconnect">断开连接</string>
-    <string name="multiplayer_network_nodes">网络节点</string>
-    <string name="multiplayer_local_node">本机</string>
-    <string name="multiplayer_online">在线</string>
-    <string name="multiplayer_waiting_players">等待其他玩家...</string>
-    <string name="multiplayer_share_hint">分享网络名称和密钥给好友\n让他们加入同一个网络</string>
-    <string name="multiplayer_not_connected">未连接网络</string>
-    <string name="multiplayer_connect_hint">输入网络名称和密钥后点击\"加入网络\"开始联机</string>
-    <string name="multiplayer_powered_by">基于 EasyTier P2P 组网\n支持 NAT 穿透，无需公网 IP</string>
-    <string name="multiplayer_connection_error">连接错误</string>
-    <string name="multiplayer_connect_failed">连接失败: %s</string>
-    <string name="multiplayer_disconnect_failed">断开失败: %s</string>
-    <string name="multiplayer_nodes_count">%d 个节点</string>
-    <string name="multiplayer_unknown_host">未知主机</string>
     
     <!-- Control Layout Menu -->
     <string name="action_edit_layout">编辑布局</string>
@@ -1083,42 +1010,6 @@
     <string name="menu_load_default_layout">加载默认布局</string>
     <string name="menu_clear_all_controls">清空所有控件</string>
     
-    <!-- Game File Browser -->
-    <string name="mod_manager_title">游戏文件浏览器</string>
-    <string name="mod_manager_path">路径</string>
-    <string name="mod_manager_new_folder">新建文件夹</string>
-    <string name="mod_manager_refresh">刷新</string>
-    <string name="mod_manager_copy">复制</string>
-    <string name="mod_manager_move">移动</string>
-    <string name="mod_manager_paste">粘贴</string>
-    <string name="mod_manager_delete">删除</string>
-    <string name="mod_manager_empty">文件夹为空</string>
-    <string name="mod_manager_file_selected">已选择: %s</string>
-    <string name="mod_manager_no_selection">请先选择文件或文件夹</string>
-    <string name="mod_manager_copied">已复制: %s</string>
-    <string name="mod_manager_moved">已移动: %s</string>
-    <string name="mod_manager_copied_success">复制成功: %s</string>
-    <string name="mod_manager_moved_success">移动成功: %s</string>
-    <string name="mod_manager_deleted">已删除: %s</string>
-    <string name="mod_manager_refreshed">已刷新</string>
-    <string name="mod_manager_folder_created">文件夹创建成功</string>
-    <string name="mod_manager_folder_create_failed">文件夹创建失败</string>
-    <string name="mod_manager_delete_title">删除</string>
-    <string name="mod_manager_delete_message">确定要删除 %s 吗？</string>
-    <string name="mod_manager_delete_failed">删除失败</string>
-    <string name="mod_manager_overwrite_title">覆盖文件</string>
-    <string name="mod_manager_overwrite_message">文件 %s 已存在，是否覆盖？</string>
-    <string name="mod_manager_overwrite">覆盖</string>
-    <string name="mod_manager_no_file_to_paste">没有可粘贴的文件</string>
-    <string name="mod_manager_paste_failed">粘贴失败: %s</string>
-    <string name="mod_manager_enter_folder_name">请输入文件夹名称</string>
-    <string name="mod_manager_create">创建</string>
-    <string name="mod_manager_invalid_path">无效的路径</string>
-    <string name="mod_manager_grid_view">网格视图</string>
-    <string name="mod_manager_list_view">列表视图</string>
-    <string name="mod_manager_view_mode_grid">已切换到网格视图</string>
-    <string name="mod_manager_view_mode_list">已切换到列表视图</string>
-    <string name="mod_manager_home">主目录</string>
     <string name="settings_about">关于</string>
     <string name="editor_toggle_touch">开启触摸事件</string>
     <string name="patch_dialog_import_title">⚠️警告</string>
@@ -1284,7 +1175,6 @@
     <string name="control_editor_advanced">高级</string>
     <string name="control_editor_apply">应用</string>
     <string name="control_editor_arrow_keys_compact">方向键 ↑←↓→</string>
-    <string name="control_editor_back_to_game">返回游戏</string>
     <string name="control_editor_back_to_show">按返回键可重新显示</string>
     <string name="control_editor_border_width">边框宽度</string>
     <string name="control_editor_button_label">按钮</string>
@@ -1293,21 +1183,11 @@
     <string name="control_editor_clear_all">清空</string>
     <string name="control_editor_collapse_menu">收起菜单</string>
     <string name="control_editor_component_library">组件库</string>
-    <string name="control_editor_connecting">连接中...</string>
     <string name="control_editor_custom_shape">自定义形状</string>
     <string name="control_editor_custom_shape_hint">使用纹理透明度作为控件形状，透明区域不响应点击</string>
     <string name="control_editor_custom_texture">自定义纹理</string>
     <string name="control_editor_dead_zone">中心死区</string>
     <string name="control_editor_debug_log">调试日志</string>
-    <string name="control_editor_diag_cleanup">清理测试实例</string>
-    <string name="control_editor_diag_config_generate">配置生成</string>
-    <string name="control_editor_diag_config_parse">配置解析测试</string>
-    <string name="control_editor_diag_instance_start">网络实例启动</string>
-    <string name="control_editor_diag_jni_load">JNI 库加载检查</string>
-    <string name="control_editor_diag_network_collect">网络信息收集</string>
-    <string name="control_editor_diagnosing">诊断中...</string>
-    <string name="control_editor_diagnosis">诊断</string>
-    <string name="control_editor_diag_port_check">端口监听检测 (7777)</string>
     <string name="control_editor_direction_keys">方向按键</string>
     <string name="control_editor_divider_color">分隔线颜色</string>
     <string name="control_editor_done">完成</string>
@@ -1337,7 +1217,6 @@
     <string name="control_editor_horizontal">水平</string>
     <string name="control_editor_input_mode">输入模式</string>
     <string name="control_editor_instructions">操作说明</string>
-    <string name="control_editor_join">加入</string>
     <string name="control_editor_joystick_knob_opacity">摇杆球透明度</string>
     <string name="control_editor_joystick_knob_size">摇杆球大小</string>
     <string name="control_editor_joystick_label">摇杆</string>
@@ -1350,40 +1229,7 @@
     <string name="control_editor_mouse_range_hint">控制鼠标可移动的屏幕区域（从中心向各方向扩展的比例）</string>
     <string name="control_editor_mousewheel_label">滚轮</string>
     <string name="control_editor_mousewheel_settings">滚轮设置</string>
-    <string name="control_editor_multiplayer">联机</string>
-    <string name="control_editor_multiplayer_auto_create_hint">自动创建房间并生成邀请码</string>
-    <string name="control_editor_multiplayer_click_host_left">点击左侧「我想当房主」</string>
-    <string name="control_editor_multiplayer_connected">已连接</string>
-    <string name="control_editor_multiplayer_connected_finding_host">已连接 (寻找房主)</string>
-    <string name="control_editor_multiplayer_connected_waiting_join">已连接 (等待加入)</string>
-    <string name="control_editor_multiplayer_connecting_public_server">正在连接公共服务器...</string>
-    <string name="control_editor_multiplayer_connecting_room">正在连接房间...</string>
-    <string name="control_editor_multiplayer_copied">已复制</string>
-    <string name="control_editor_multiplayer_copied_to_clipboard">已复制到剪贴板</string>
-    <string name="control_editor_multiplayer_copy_invite_code">复制邀请码</string>
-    <string name="control_editor_multiplayer_create_and_generate_code">创建房间并生成邀请码</string>
-    <string name="control_editor_multiplayer_creating_room">正在创建房间...</string>
-    <string name="control_editor_multiplayer_creating_short">正在创建...</string>
-    <string name="control_editor_multiplayer_diagnostics">联机诊断</string>
-    <string name="control_editor_multiplayer_disconnect">断开连接</string>
-    <string name="control_editor_multiplayer_enter_invite_code">输入房主提供的邀请码</string>
-    <string name="control_editor_multiplayer_game_connect_address">游戏连接地址</string>
-    <string name="control_editor_multiplayer_game_ports">游戏端口：泰拉瑞亚 7777 / 星露谷 24642</string>
-    <string name="control_editor_multiplayer_game_server_address">游戏服务器地址</string>
-    <string name="control_editor_multiplayer_invalid_invite_code">无效的邀请码</string>
-    <string name="control_editor_multiplayer_invite_code">邀请码</string>
-    <string name="control_editor_multiplayer_i_want_guest">我想当房客</string>
-    <string name="control_editor_multiplayer_i_want_host">我想当房主</string>
-    <string name="control_editor_multiplayer_menu">联机菜单</string>
-    <string name="control_editor_multiplayer_room_created">房间已创建</string>
-    <string name="control_editor_multiplayer_searching_host">正在寻找房主...</string>
-    <string name="control_editor_multiplayer_select_mode">请选择联机方式</string>
-    <string name="control_editor_multiplayer_share_invite_code">分享邀请码给好友</string>
-    <string name="control_editor_multiplayer_share_invite_code_hint">分享邀请码给好友加入房间</string>
-    <string name="control_editor_multiplayer_unavailable">联机功能不可用</string>
-    <string name="control_editor_multiplayer_waiting_players">等待玩家加入...</string>
     <string name="control_editor_not_selected">未选择</string>
-    <string name="control_editor_paste">粘贴</string>
     <string name="control_editor_polygon">多边形</string>
     <string name="control_editor_polygon_auto_connect_last_vertex">自动连接上一个顶点</string>
     <string name="control_editor_polygon_continue_drawing">继续绘制 (至少需要3个顶点)</string>
@@ -1415,7 +1261,6 @@
     <string name="control_editor_show_dividers">显示分隔线</string>
     <string name="control_editor_snap_sensitivity_hint">控件自动对齐灵敏度</string>
     <string name="control_editor_snap_threshold">吸附阈值</string>
-    <string name="control_editor_start_diagnosis">开始诊断</string>
     <string name="control_editor_text_color">文本颜色</string>
     <string name="control_editor_text_label">文本</string>
     <string name="control_editor_text_settings">文本设置</string>
@@ -1439,10 +1284,6 @@
     <string name="asset_check_checking_message">正在检查资产完整性...</string>
     <string name="asset_check_auto_fix_tip">点击「自动修复」可尝试修复上述问题。</string>
     <string name="asset_check_auto_fix">自动修复</string>
-    <string name="multiplayer_disclaimer_title">联机功能声明</string>
-    <string name="multiplayer_disclaimer_intro">联机功能使用 EasyTier (LGPL-3.0) 第三方开源组件，在使用过程中所遇到的问题请通过相关渠道进行反馈。</string>
-    <string name="multiplayer_disclaimer_p2p">联机功能使用 P2P 技术，联机成功后房间内用户之间将直接连接。不会使用第三方服务器对您的流量进行转发。最终联机体验和参与联机者的网络情况有较大关系。</string>
-    <string name="multiplayer_disclaimer_legal">在多人联机全过程中，您必须严格遵守您所在国家与地区的全部法律法规。</string>
     <string name="settings_controls_touch_section">触控</string>
     <string name="settings_controls_multitouch_title">多点触控</string>
     <string name="settings_controls_multitouch_subtitle">允许同时多个触控点</string>
@@ -1465,7 +1306,6 @@
     <string name="main_game_not_found">未找到游戏: %1$s</string>
     <string name="main_control_editor_placeholder">布局编辑器</string>
     <string name="main_import_game">导入游戏</string>
-    <string name="main_file_browser">文件浏览</string>
     <string name="main_update_download_service_unavailable">系统下载服务不可用</string>
     <string name="main_update_download_dir_unavailable">无法访问下载目录</string>
     <string name="main_update_download_detected_existing_apk">检测到已下载完成的更新包</string>
@@ -1637,45 +1477,6 @@
     <string name="install_tmodloader">安装 tModLoader...</string>
     <string name="install_tmodloader_with_detail">安装 tModLoader: %1$s</string>
     <string name="install_tmodloader_copy_files">复制 tModLoader 文件...</string>
-    <string name="easytier_diag_checking">JNI 库加载检查</string>
-    <string name="easytier_diag_jni_loaded">JNI 库已加载</string>
-    <string name="easytier_diag_jni_load_failed">未知错误</string>
-    <string name="easytier_diag_skipped_jni_unavailable">跳过：JNI 库不可用</string>
-    <string name="easytier_diag_skipped">跳过</string>
-    <string name="easytier_diag_generating_configs">配置生成</string>
-    <string name="easytier_diag_detail_config_preview">Host 配置 (%1$d 字符):\n%2$s...\n\nGuest 配置 (%3$d 字符):\n%4$s...</string>
-    <string name="easytier_diag_config_generated">配置生成</string>
-    <string name="easytier_diag_parsing_host_config">配置解析测试</string>
-    <string name="easytier_diag_config_parse_success">配置解析测试</string>
-    <string name="easytier_diag_skipped_config_parse_failed">跳过：配置解析失败</string>
-    <string name="easytier_diag_starting_guest_instance">网络实例启动</string>
-    <string name="easytier_diag_instance_start_success">网络实例启动</string>
-    <string name="easytier_diag_instance_start_failed">网络实例启动</string>
-    <string name="easytier_diag_skipped_instance_not_started">跳过：实例未启动</string>
-    <string name="easytier_diag_waiting_network_init">网络信息收集</string>
-    <string name="easytier_diag_network_collect_empty">网络信息收集</string>
-    <string name="easytier_diag_port_checking">端口监听检测 (7777)</string>
-    <string name="easytier_diag_port_listening">端口监听检测 (7777)</string>
-    <string name="easytier_diag_port_listening_detail">端口 7777 已在监听</string>
-    <string name="easytier_diag_port_not_listening">端口监听检测 (7777)</string>
-    <string name="easytier_diag_port_not_listening_detail">端口 7777 未在监听</string>
-    <string name="easytier_diag_stopping_test_instance">清理测试实例</string>
-    <string name="easytier_diag_cleanup_done">清理测试实例</string>
-    <string name="easytier_jni_not_loaded">EasyTier JNI 库未加载</string>
-    <string name="easytier_jni_not_loaded_with_reason">EasyTier JNI 库未加载: %1$s</string>
-    <string name="easytier_error_config_parse_failed">配置解析失败</string>
-    <string name="easytier_error_instance_start_failed">网络实例启动失败</string>
-    <string name="easytier_vpn_status_initializing">正在初始化 VPN...</string>
-    <string name="easytier_vpn_error_create_interface">无法创建 VPN 接口</string>
-    <string name="easytier_vpn_status_ready">VPN 已就绪</string>
-    <string name="easytier_vpn_status_connecting">正在连接...</string>
-    <string name="easytier_vpn_status_connect_failed">连接失败: %1$s</string>
-    <string name="easytier_vpn_status_tun_set_failed">TUN 设置失败: %1$s</string>
-    <string name="easytier_vpn_status_connected">已连接 - %1$s</string>
-    <string name="easytier_vpn_status_error">错误: %1$s</string>
-    <string name="easytier_vpn_channel_name">EasyTier 联机</string>
-    <string name="easytier_vpn_channel_description">EasyTier VPN 连接状态</string>
-    <string name="easytier_vpn_notification_title">EasyTier 联机</string>
     <string name="runtime_extract_prepare">准备解压运行时库...</string>
     <string name="runtime_extract_entry">解压: %1$s</string>
     <string name="runtime_extract_incomplete_missing">解压不完整，缺少: %1$s</string>
@@ -1687,10 +1488,6 @@
     <string name="control_editor_radial_sector_count">扇区数量: %1$d</string>
     <string name="control_editor_expand_animation_ms">展开动画: %1$dms</string>
     <string name="control_editor_current_layout">当前: %1$s</string>
-    <string name="control_editor_multiplayer_connected_players">联机中 (%1$d人)</string>
-    <string name="control_editor_multiplayer_online_count">在线人数: %1$d</string>
-    <string name="control_editor_multiplayer_host_game_address_hint">房主开服后，其他玩家在游戏中连接 %1$s:端口</string>
-    <string name="control_editor_multiplayer_guest_game_address_hint">在游戏「多人游戏」→「通过IP加入」输入 %1$s:端口</string>
     <string name="control_editor_polygon_vertex_count">%1$d 个顶点</string>
     <string name="control_editor_grid_density">网格密度: %1$d×%1$d</string>
     <string name="control_editor_sector_label_number">扇区 %1$d</string>
@@ -1698,7 +1495,7 @@
     <string name="crash_collapse">收起</string>
     <string name="crash_expand">展开</string>
     <string name="crash_error_info_title">错误信息</string>
-    <string name="crash_stacktrace_title">堆栈跟踪 / Logcat</string>
+    <string name="crash_stacktrace_title">堆栈跟踪 / 应用日志</string>
     <string name="crash_no_stacktrace">无可用的堆栈跟踪信息</string>
     <string name="crash_app_stopped">应用已停止运行</string>
     <string name="crash_game_exited_abnormally">游戏异常退出</string>
@@ -1723,9 +1520,9 @@
     <string name="crash_share_failed">分享日志失败: %1$s</string>
     <string name="crash_error_type_label">错误类型</string>
     <string name="crash_stacktrace_native_section">=== C层错误信息 ===</string>
-    <string name="crash_stacktrace_logcat_section">=== Logcat 日志（最近错误） ===</string>
+    <string name="crash_stacktrace_logs_section">=== 最近的应用日志 ===</string>
     <string name="crash_stacktrace_error_details_section">=== 错误详情 ===</string>
-    <string name="crash_logcat_truncated_prefix">...[日志已截断]...</string>
+    <string name="crash_logs_truncated_prefix">...[日志已截断]...</string>
     <string name="import_storage_init_failed">无法初始化游戏存储</string>
     <string name="control_layout_preview_image">布局预览</string>
     <string name="control_layout_custom_author">自定义布局</string>
@@ -1748,7 +1545,6 @@
     <string name="settings_cache_cleared">缓存已清除</string>
     <string name="settings_clear_cache_failed">清除缓存失败</string>
     <string name="settings_logs_cleared">日志已清除</string>
-    <string name="settings_multiplayer_enabled">联机功能已启用</string>
     <string name="settings_fix_restart_required">请重启应用以完成修复</string>
     <string name="settings_fix_failed">修复失败: %1$s</string>
     <string name="settings_reextract_runtime_title">重新解压运行时库</string>
@@ -1769,16 +1565,6 @@
     <string name="shared_patch_not_supported_for_game">补丁不支持此游戏</string>
     <string name="control_layout_created">新布局已创建</string>
     <string name="settings_open_source_licenses">开源许可</string>
-    <string name="easytier_diag_config_generate_failed">配置生成失败: %1$s</string>
-    <string name="easytier_diag_network_collect_success">收集到 %1$d 个实例，%2$d 个运行中，%3$d 个节点</string>
-    <string name="easytier_diag_cleanup_failed">清理测试实例失败: %1$s</string>
-    <string name="easytier_diag_detail_last_error">getLastError() = %1$s</string>
-    <string name="easytier_diag_detail_parse_result">hostParseResult=%1$d, guestParseResult=%2$d</string>
-    <string name="easytier_diag_detail_error_suffix">, 错误=%1$s</string>
-    <string name="easytier_diag_detail_run_result">runResult=%1$d</string>
-    <string name="easytier_diag_detail_run_failure">runResult=%1$d, error=%2$s</string>
-    <string name="easytier_diag_detail_json_preview">JSON 长度: %1$d\n%2$s</string>
-    <string name="easytier_diag_detail_json_empty">JSON 长度: %1$d, 内容: %2$s</string>
     <string name="crash_error_message_label">错误信息</string>
     <string name="crash_exit_code_label">退出代码</string>
     <string name="crash_native_error_label">C层错误</string>
@@ -1811,11 +1597,7 @@
     <string name="pack_version_short">v%1$s</string>
     <string name="about_build_label">构建</string>
     <string name="documents_provider_root_summary">RaLaunch</string>
-    <string name="easytier_diag_exception">异常：%1$s</string>
-    <string name="easytier_diag_config_parse_failed">配置解析失败</string>
-    <string name="easytier_diag_detail_parse_failure">Host: 结果=%1$d%2$s\nGuest: 结果=%3$d%4$s</string>
     <string name="control_editor_wasd_keys">WASD</string>
-    <string name="control_editor_multiplayer_invite_code_placeholder">U/XXXX-XXXX-XXXX</string>
     <string name="control_editor_snap_threshold_value">10px</string>
     <string name="asset_check_component_dotnet_runtime">.NET 运行时</string>
     <string name="asset_check_status_dotnet_installed_versions">✓ .NET 运行时（%1$s）</string>

@@ -24,8 +24,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.math.roundToInt
-import com.app.ralaunch.core.common.ConsoleManager
-import com.app.ralaunch.core.common.DebugLogOverlay
+import com.app.ralaunch.utils.logging.ConsoleManager
 import com.app.ralaunch.R
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.models.ControlLayout
@@ -36,8 +35,6 @@ import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
 import com.app.ralaunch.ui.controls.views.GridOverlayView
 import com.app.ralaunch.ui.controls.editor.*
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.core.platform.network.easytier.EasyTierConnectionState
-import com.app.ralaunch.core.platform.network.easytier.EasyTierManager
 import kotlinx.coroutines.flow.SharedFlow
 import java.io.File
 
@@ -57,26 +54,7 @@ fun GameControlsOverlay(
     // 菜单状态
     val menuState = rememberFloatingMenuState()
     val context = LocalContext.current
-    
-    // EasyTier 管理器
-    val easyTierManager = remember { EasyTierManager.getInstance() }
-    val connectionState by easyTierManager.connectionState.collectAsState()
-    val virtualIp by easyTierManager.virtualIp.collectAsState()
-    val peers by easyTierManager.peers.collectAsState()
     val scope = rememberCoroutineScope()
-    
-    // 同步联机状态到菜单
-    LaunchedEffect(connectionState, virtualIp, peers) {
-        menuState.multiplayerConnectionState = when (connectionState) {
-            EasyTierConnectionState.DISCONNECTED -> MultiplayerState.DISCONNECTED
-            EasyTierConnectionState.CONNECTING -> MultiplayerState.CONNECTING
-            EasyTierConnectionState.FINDING_HOST -> MultiplayerState.CONNECTING  // 寻找房主也显示为连接中
-            EasyTierConnectionState.CONNECTED -> MultiplayerState.CONNECTED
-            EasyTierConnectionState.ERROR -> MultiplayerState.ERROR
-        }
-        menuState.multiplayerVirtualIp = virtualIp
-        menuState.multiplayerPeerCount = peers.size
-    }
     
     // 调试日志状态
     val debugLogVisible by ConsoleManager.debugLogVisible.collectAsState()
@@ -297,42 +275,6 @@ fun GameControlsOverlay(
             // 调试日志回调
             override fun onToggleDebugLog() {
                 ConsoleManager.toggleDebugLog()
-            }
-            
-            // 联机相关回调
-            override fun onMultiplayerConnect(roomName: String, roomPassword: String, isHost: Boolean) {
-                menuState.multiplayerIsHost = isHost  // 记录是否是房主
-                scope.launch {
-                    easyTierManager.connect(roomName, roomPassword, isHost = isHost)
-                }
-            }
-            
-            override fun onMultiplayerDisconnect() {
-                menuState.multiplayerIsHost = false  // 重置房主标记
-                easyTierManager.disconnect(context)
-            }
-            
-            override fun isMultiplayerAvailable(): Boolean {
-                return easyTierManager.isAvailable()
-            }
-            
-            override fun getMultiplayerUnavailableReason(): String {
-                return easyTierManager.getUnavailableReason()
-            }
-            
-            override fun isMultiplayerFeatureEnabled(): Boolean {
-                return AppConfig.c.multiplayerEnabled
-            }
-            
-            // no_tun 模式下 VPN 权限不再需要，保留接口兼容
-            override fun prepareVpnPermission(onGranted: () -> Unit, onDenied: () -> Unit) {
-                onGranted()
-            }
-            
-            override fun hasVpnPermission(): Boolean = true
-            
-            override fun initVpnService(onReady: () -> Unit, onError: (String) -> Unit) {
-                onReady()
             }
             
             // ========== 布局切换回调 ==========

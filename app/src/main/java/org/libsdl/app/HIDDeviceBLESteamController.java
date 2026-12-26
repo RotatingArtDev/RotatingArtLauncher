@@ -12,7 +12,7 @@ import android.bluetooth.BluetoothGattService;
 import android.hardware.usb.UsbDevice;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
+import timber.log.Timber;
 import android.os.*;
 
 //import com.android.internal.util.HexDump;
@@ -82,9 +82,9 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
             switch (mOp) {
                 case CHR_READ:
                     chr = getCharacteristic(mUuid);
-                    //Log.v(TAG, "Reading characteristic " + chr.getUuid());
+                    //Timber.tag(TAG).v("Reading characteristic " + chr.getUuid());
                     if (!mGatt.readCharacteristic(chr)) {
-                        Log.e(TAG, "Unable to read characteristic " + mUuid.toString());
+                        Timber.tag(TAG).e("Unable to read characteristic " + mUuid.toString());
                         mResult = false;
                         break;
                     }
@@ -92,10 +92,10 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
                     break;
                 case CHR_WRITE:
                     chr = getCharacteristic(mUuid);
-                    //Log.v(TAG, "Writing characteristic " + chr.getUuid() + " value=" + HexDump.toHexString(value));
+                    //Timber.tag(TAG).v("Writing characteristic " + chr.getUuid() + " value=" + HexDump.toHexString(value));
                     chr.setValue(mValue);
                     if (!mGatt.writeCharacteristic(chr)) {
-                        Log.e(TAG, "Unable to write characteristic " + mUuid.toString());
+                        Timber.tag(TAG).e("Unable to write characteristic " + mUuid.toString());
                         mResult = false;
                         break;
                     }
@@ -103,7 +103,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
                     break;
                 case ENABLE_NOTIFICATION:
                     chr = getCharacteristic(mUuid);
-                    //Log.v(TAG, "Writing descriptor of " + chr.getUuid());
+                    //Timber.tag(TAG).v("Writing descriptor of " + chr.getUuid());
                     if (chr != null) {
                         BluetoothGattDescriptor cccd = chr.getDescriptor(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"));
                         if (cccd != null) {
@@ -114,7 +114,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
                             } else if ((properties & BluetoothGattCharacteristic.PROPERTY_INDICATE) == BluetoothGattCharacteristic.PROPERTY_INDICATE) {
                                 value = BluetoothGattDescriptor.ENABLE_INDICATION_VALUE;
                             } else {
-                                Log.e(TAG, "Unable to start notifications on input characteristic");
+                                Timber.tag(TAG).e("Unable to start notifications on input characteristic");
                                 mResult = false;
                                 return;
                             }
@@ -122,7 +122,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
                             mGatt.setCharacteristicNotification(chr, true);
                             cccd.setValue(value);
                             if (!mGatt.writeDescriptor(cccd)) {
-                                Log.e(TAG, "Unable to write descriptor " + mUuid.toString());
+                                Timber.tag(TAG).e("Unable to write descriptor " + mUuid.toString());
                                 mResult = false;
                                 return;
                             }
@@ -242,7 +242,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
                 if (!mIsConnected) {
                     // We are in the Bad Chromebook Place.  We can force a disconnect
                     // to try to recover.
-                    Log.v(TAG, "Chromebook: We are in a very bad state; the controller shows as connected in the underlying Bluetooth layer, but we never received a callback.  Forcing a reconnect.");
+                    Timber.tag(TAG).v("Chromebook: We are in a very bad state; the controller shows as connected in the underlying Bluetooth layer, but we never received a callback.  Forcing a reconnect.");
                     mIsReconnecting = true;
                     mGatt.disconnect();
                     mGatt = connectGatt(false);
@@ -324,7 +324,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
         }
 
         if ((mGatt.getServices().size() == 0) && mIsChromebook && !mIsReconnecting) {
-            Log.e(TAG, "Chromebook: Discovered services were empty; this almost certainly means the BtGatt.ContextMap bug has bitten us.");
+            Timber.tag(TAG).e("Chromebook: Discovered services were empty; this almost certainly means the BtGatt.ContextMap bug has bitten us.");
             mIsConnected = false;
             mIsReconnecting = true;
             mGatt.disconnect();
@@ -374,7 +374,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
             public void run() {
                 synchronized (mOperations) {
                     if (mCurrentOperation == null) {
-                        Log.e(TAG, "Current operation null in executor?");
+                        Timber.tag(TAG).e("Current operation null in executor?");
                         return;
                     }
 
@@ -412,7 +412,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
     //////////////////////////////////////////////////////////////////////////////////////////////////////
 
     public void onConnectionStateChange(BluetoothGatt g, int status, int newState) {
-        //Log.v(TAG, "onConnectionStateChange status=" + status + " newState=" + newState);
+        //Timber.tag(TAG).v("onConnectionStateChange status=" + status + " newState=" + newState);
         mIsReconnecting = false;
         if (newState == 2) {
             mIsConnected = true;
@@ -434,10 +434,10 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
     }
 
     public void onServicesDiscovered(BluetoothGatt gatt, int status) {
-        //Log.v(TAG, "onServicesDiscovered status=" + status);
+        //Timber.tag(TAG).v("onServicesDiscovered status=" + status);
         if (status == 0) {
             if (gatt.getServices().size() == 0) {
-                Log.v(TAG, "onServicesDiscovered returned zero services; something has gone horribly wrong down in Android's Bluetooth stack.");
+                Timber.tag(TAG).v("onServicesDiscovered returned zero services; something has gone horribly wrong down in Android's Bluetooth stack.");
                 mIsReconnecting = true;
                 mIsConnected = false;
                 gatt.disconnect();
@@ -450,7 +450,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
     }
 
     public void onCharacteristicRead(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic, int status) {
-        //Log.v(TAG, "onCharacteristicRead status=" + status + " uuid=" + characteristic.getUuid());
+        //Timber.tag(TAG).v("onCharacteristicRead status=" + status + " uuid=" + characteristic.getUuid());
 
         if (characteristic.getUuid().equals(reportCharacteristic) && !mFrozen) {
             mManager.HIDDeviceFeatureReport(getId(), characteristic.getValue());
@@ -460,7 +460,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
     }
 
     public void onCharacteristicWrite(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic, int status) {
-        //Log.v(TAG, "onCharacteristicWrite status=" + status + " uuid=" + characteristic.getUuid());
+        //Timber.tag(TAG).v("onCharacteristicWrite status=" + status + " uuid=" + characteristic.getUuid());
 
         if (characteristic.getUuid().equals(reportCharacteristic)) {
             // Only register controller with the native side once it has been fully configured
@@ -476,7 +476,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
 
     public void onCharacteristicChanged(BluetoothGatt gatt, BluetoothGattCharacteristic characteristic) {
     // Enable this for verbose logging of controller input reports
-        //Log.v(TAG, "onCharacteristicChanged uuid=" + characteristic.getUuid() + " data=" + HexDump.dumpHexString(characteristic.getValue()));
+        //Timber.tag(TAG).v("onCharacteristicChanged uuid=" + characteristic.getUuid() + " data=" + HexDump.dumpHexString(characteristic.getValue()));
 
         if (characteristic.getUuid().equals(inputCharacteristic) && !mFrozen) {
             mManager.HIDDeviceInputReport(getId(), characteristic.getValue());
@@ -484,12 +484,12 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
     }
 
     public void onDescriptorRead(BluetoothGatt gatt, BluetoothGattDescriptor descriptor, int status) {
-        //Log.v(TAG, "onDescriptorRead status=" + status);
+        //Timber.tag(TAG).v("onDescriptorRead status=" + status);
     }
 
     public void onDescriptorWrite(BluetoothGatt gatt, BluetoothGattDescriptor descriptor, int status) {
         BluetoothGattCharacteristic chr = descriptor.getCharacteristic();
-        //Log.v(TAG, "onDescriptorWrite status=" + status + " uuid=" + chr.getUuid() + " descriptor=" + descriptor.getUuid());
+        //Timber.tag(TAG).v("onDescriptorWrite status=" + status + " uuid=" + chr.getUuid() + " descriptor=" + descriptor.getUuid());
 
         if (chr.getUuid().equals(inputCharacteristic)) {
             boolean hasWrittenInputDescriptor = true;
@@ -505,15 +505,15 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
     }
 
     public void onReliableWriteCompleted(BluetoothGatt gatt, int status) {
-        //Log.v(TAG, "onReliableWriteCompleted status=" + status);
+        //Timber.tag(TAG).v("onReliableWriteCompleted status=" + status);
     }
 
     public void onReadRemoteRssi(BluetoothGatt gatt, int rssi, int status) {
-        //Log.v(TAG, "onReadRemoteRssi status=" + status);
+        //Timber.tag(TAG).v("onReadRemoteRssi status=" + status);
     }
 
     public void onMtuChanged(BluetoothGatt gatt, int mtu, int status) {
-        //Log.v(TAG, "onMtuChanged status=" + status);
+        //Timber.tag(TAG).v("onMtuChanged status=" + status);
     }
 
     //////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -573,7 +573,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
     @Override
     public int sendFeatureReport(byte[] report) {
         if (!isRegistered()) {
-            Log.e(TAG, "Attempted sendFeatureReport before Steam Controller is registered!");
+            Timber.tag(TAG).e("Attempted sendFeatureReport before Steam Controller is registered!");
             if (mIsConnected) {
                 probeService(this);
             }
@@ -582,7 +582,7 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
 
         // We need to skip the first byte, as that doesn't go over the air
         byte[] actual_report = Arrays.copyOfRange(report, 1, report.length - 1);
-        //Log.v(TAG, "sendFeatureReport " + HexDump.dumpHexString(actual_report));
+        //Timber.tag(TAG).v("sendFeatureReport " + HexDump.dumpHexString(actual_report));
         writeCharacteristic(reportCharacteristic, actual_report);
         return report.length;
     }
@@ -590,14 +590,14 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
     @Override
     public int sendOutputReport(byte[] report) {
         if (!isRegistered()) {
-            Log.e(TAG, "Attempted sendOutputReport before Steam Controller is registered!");
+            Timber.tag(TAG).e("Attempted sendOutputReport before Steam Controller is registered!");
             if (mIsConnected) {
                 probeService(this);
             }
             return -1;
         }
 
-        //Log.v(TAG, "sendFeatureReport " + HexDump.dumpHexString(report));
+        //Timber.tag(TAG).v("sendFeatureReport " + HexDump.dumpHexString(report));
         writeCharacteristic(reportCharacteristic, report);
         return report.length;
     }
@@ -605,14 +605,14 @@ class HIDDeviceBLESteamController extends BluetoothGattCallback implements HIDDe
     @Override
     public boolean getFeatureReport(byte[] report) {
         if (!isRegistered()) {
-            Log.e(TAG, "Attempted getFeatureReport before Steam Controller is registered!");
+            Timber.tag(TAG).e("Attempted getFeatureReport before Steam Controller is registered!");
             if (mIsConnected) {
                 probeService(this);
             }
             return false;
         }
 
-        //Log.v(TAG, "getFeatureReport");
+        //Timber.tag(TAG).v("getFeatureReport");
         readCharacteristic(reportCharacteristic);
         return true;
     }

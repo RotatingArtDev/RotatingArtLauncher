@@ -1,7 +1,7 @@
 package com.app.ralaunch.utils.installer.plugins
 
 import android.os.Environment
-import com.app.ralaunch.core.platform.AppConstants
+import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.utils.installer.BaseInstallPlugin

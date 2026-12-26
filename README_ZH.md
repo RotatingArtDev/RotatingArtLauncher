@@ -101,7 +101,6 @@
 
 ### 🌐 更多特性
 - **GOG 安装包支持** — 导入 GOG Linux .sh 安装包
-- **EasyTier 联机** — P2P VPN 多人组网
 - **补丁系统** — 自动游戏兼容性修复
 - **多进程隔离** — 游戏独立进程运行
 - **动态库加载** — 按需解压原生库
@@ -186,7 +185,6 @@ RotatingartLauncher/
 │       │   ├── dotnet/           #   .NET 运行时集成
 │       │   ├── renderer/         #   渲染器配置与加载
 │       │   ├── controls/         #   虚拟控件系统
-│       │   ├── easytier/         #   EasyTier 联机服务
 │       │   ├── patch/            #   补丁管理系统
 │       │   └── ui/               #   Compose UI 界面
 │       ├── cpp/                  #   原生 C/C++ (SDL2, GL4ES ...)
@@ -261,7 +259,6 @@ RotatingartLauncher/
 | [.NET Runtime](https://github.com/dotnet/runtime) | .NET 运行时 |
 | [FNA](https://github.com/FNA-XNA/FNA) | XNA 兼容框架 |
 | [ANGLE](https://chromium.googlesource.com/angle/angle) | OpenGL ES over Vulkan |
-| [EasyTier](https://github.com/EasyTier/EasyTier) | P2P 组网 |
 | [PojavLauncher](https://github.com/PojavLauncherTeam/PojavLauncher) | 启动器灵感来源 |
 
 <div align="center">

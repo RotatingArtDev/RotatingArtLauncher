@@ -1,14 +1,14 @@
 package com.app.ralaunch.utils.env
 
 import android.os.Environment
-import com.app.ralaunch.RaLaunchApp
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.RALApp
+import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.utils.runtime.RuntimeManager
 import timber.log.Timber
 import java.nio.file.Path
 
 internal fun baseEnvironment(fallback: Path): EnvVars = buildMap {
-    val context = RaLaunchApp.getAppContext()
+    val context = RALApp.context()
     val external = Environment.getExternalStorageDirectory()
     val home = try {
         val dir = external.resolve("RALauncher")

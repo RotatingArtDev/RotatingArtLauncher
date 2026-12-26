@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.runtime
 
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.utils.env.AndroidProcess
 import com.app.ralaunch.utils.env.ProcessState
 import com.app.ralaunch.utils.env.baseEnvironment
@@ -53,29 +53,36 @@ class RuntimeLauncherTest {
         return installation
     }
 
+    private fun mockGamePreparation(game: java.nio.file.Path, renderer: String? = null) {
+        mockkStatic(::rendererEnvironment)
+        mockkObject(PatchModuleHandler, GameLauncher, recordPrivateCalls = true)
+        every { PatchModuleHandler.getApplicableAndEnabledPatches("test", game) } returns emptyList()
+        every { rendererEnvironment(any(), renderer) } returns mapOf("DRIVER" to "test-driver")
+        every { GameLauncher["loadGameLibraries"]() } answers { assertRestored() }
+    }
+
     @Test
-    fun gameResolvesOverridesAgainstBaseRendererAndRuntimeBeforeLoadingLibraries() {
+    fun gameResolvesOverridesOnlyAgainstBaseBeforeLoadingLibraries() {
         val game = temp.newFile("game.dll").toPath()
         try {
             val installation = mockLaunch(game)
-            mockkStatic(::rendererEnvironment)
-            mockkObject(PatchModuleHandler, GameLauncher, recordPrivateCalls = true)
-            every { PatchModuleHandler.getApplicableAndEnabledPatches("test", game) } returns emptyList()
-            every { rendererEnvironment(any(), "test-driver") } returns mapOf("DRIVER" to "test-driver")
-            every { GameLauncher["loadGameLibraries"]() } answers { assertRestored() }
+            mockGamePreparation(game, "test-driver")
             every { CoreClrRuntime.execute(installation, any(), game, emptyList()) } answers {
-                assertEquals("/data/default/test-driver", process["MODE"])
+                assertEquals("/data/game", process["MODE"])
+                assertEquals("test-driver", process["DRIVER"])
                 assertEquals(game.parent.toString(), process.directory)
                 LaunchResult(0)
             }
             val request = GameLaunchRequest(
                 game.toString(), "test", renderer = "test-driver",
-                environment = mapOf("MODE" to "{HOME}/{MODE}/{DRIVER}")
+                environment = mapOf("MODE" to "{HOME}/game")
             )
             assertEquals(LaunchResult(0), GameLauncher.launch(request))
             assertRestored()
-            val invalid = request.copy(environment = mapOf("MODE" to "{missing}"))
-            assertEquals(-1, GameLauncher.launch(invalid).exitCode)
+            for (placeholder in listOf("{MODE}", "{DRIVER}", "{missing}")) {
+                val invalid = request.copy(environment = mapOf("MODE" to placeholder))
+                assertEquals(LaunchResult(-1, "Unknown environment placeholder: $placeholder"), GameLauncher.launch(invalid))
+            }
             verify(exactly = 1) { GameLauncher["loadGameLibraries"]() }
             assertRestored()
         } finally {
@@ -134,13 +141,21 @@ class RuntimeLauncherTest {
     @Test
     fun reservedRuntimesNeverFallBackToCoreClr() {
         assertEquals(setOf(RuntimeType.CORECLR), RuntimeManager.supportedTypes)
-        for (type in listOf(RuntimeType.MONO, RuntimeType.BOX64)) {
-            val selection = RuntimeSelection(type)
-            val result = RuntimeLauncher.launch(executable, runtime = selection)
-            val request = GameLaunchRequest(executable.toString(), "test", runtime = selection)
-            assertEquals(result, GameLauncher.launch(request))
-            assertEquals(-1, result.exitCode)
-            assertTrue(result.error.orEmpty().contains(type.displayName))
+        try {
+            mockkStatic(::baseEnvironment)
+            every { baseEnvironment(executable.parent) } returns emptyMap()
+            mockGamePreparation(executable)
+            for (type in listOf(RuntimeType.MONO, RuntimeType.BOX64)) {
+                val selection = RuntimeSelection(type)
+                val result = RuntimeLauncher.launch(executable, runtime = selection)
+                val request = GameLaunchRequest(executable.toString(), "test", runtime = selection)
+                assertEquals(result, GameLauncher.launch(request))
+                assertEquals(-1, result.exitCode)
+                assertTrue(result.error.orEmpty().contains(type.displayName))
+            }
+            verify(exactly = 2) { GameLauncher["loadGameLibraries"]() }
+        } finally {
+            unmockkAll()
         }
     }
 
@@ -155,12 +170,17 @@ class RuntimeLauncherTest {
             assertEquals(-1, missingFile.exitCode)
             assertTrue(missingFile.error.orEmpty().contains("Executable not found"))
             val missingRuntime = RuntimeLauncher.launch(tool)
-            assertEquals(missingRuntime, GameLauncher.launch(GameLaunchRequest(tool.toString(), "test")))
-            verify(exactly = 0) {
-                baseEnvironment(any())
-                CoreClrRuntime.execute(any(), any(), any(), any())
-            }
             assertEquals(LaunchResult(-1, "No installed CoreCLR runtime"), missingRuntime)
+            verify(exactly = 0) { baseEnvironment(any()) }
+
+            every { baseEnvironment(tool.parent) } returns emptyMap()
+            mockGamePreparation(tool)
+            assertEquals(missingRuntime, GameLauncher.launch(GameLaunchRequest(tool.toString(), "test")))
+            verify(exactly = 1) {
+                baseEnvironment(tool.parent)
+                GameLauncher["loadGameLibraries"]()
+            }
+            verify(exactly = 0) { CoreClrRuntime.execute(any(), any(), any(), any()) }
         } finally {
             unmockkAll()
         }

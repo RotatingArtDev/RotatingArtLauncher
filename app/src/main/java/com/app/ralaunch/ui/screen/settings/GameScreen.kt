@@ -29,12 +29,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.core.model.AppSettings
-import com.app.ralaunch.core.model.FpsLimit
-import com.app.ralaunch.core.model.QualityLevel
+import com.app.ralaunch.models.AppSettings
+import com.app.ralaunch.models.FpsLimit
+import com.app.ralaunch.models.QualityLevel
 import com.app.ralaunch.utils.RendererManager
-import com.app.ralaunch.core.ui.dialog.RendererOption
-import com.app.ralaunch.core.ui.dialog.RendererSelectDialog
+import com.app.ralaunch.ui.component.RendererOption
+import com.app.ralaunch.ui.component.RendererSelectDialog
 import com.app.ralaunch.strings.StringsResource.Strings
 import kotlinx.coroutines.flow.map
 import com.app.ralaunch.ui.component.SectionTitle

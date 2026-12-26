@@ -78,7 +78,7 @@ import com.app.ralaunch.strings.StringsResource.Strings
  *******************************************************************************/
 
 /**
- * 游戏导入页面 - 纯 Material Design 3，无 ViewModel / Koin
+ * 游戏导入页面 - 纯 Material Design 3，无 ViewModel
  *
  * 布局沿用旧导入页：左侧引导教程（导入中切换为进度面板）+ 右侧文件选择与导入按钮。
  * 文件选择走 SAF（OpenDocument），检测与安装直接基于 content URI 的文件内容，

@@ -8,7 +8,7 @@ import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothProfile;
 import android.os.Build;
-import android.util.Log;
+import timber.log.Timber;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -568,14 +568,14 @@ public class HIDDeviceManager {
         try {
             return device.open();
         } catch (Exception e) {
-            Log.e(TAG, "Got exception: " + Log.getStackTraceString(e));
+            Timber.tag(TAG).e(e, "Got exception");
         }
         return false;
     }
 
     public int sendOutputReport(int deviceID, byte[] report) {
         try {
-            //Log.v(TAG, "sendOutputReport deviceID=" + deviceID + " length=" + report.length);
+            //Timber.tag(TAG).v("sendOutputReport deviceID=" + deviceID + " length=" + report.length);
             HIDDevice device;
             device = getDevice(deviceID);
             if (device == null) {
@@ -585,14 +585,14 @@ public class HIDDeviceManager {
 
             return device.sendOutputReport(report);
         } catch (Exception e) {
-            Log.e(TAG, "Got exception: " + Log.getStackTraceString(e));
+            Timber.tag(TAG).e(e, "Got exception");
         }
         return -1;
     }
 
     public int sendFeatureReport(int deviceID, byte[] report) {
         try {
-            //Log.v(TAG, "sendFeatureReport deviceID=" + deviceID + " length=" + report.length);
+            //Timber.tag(TAG).v("sendFeatureReport deviceID=" + deviceID + " length=" + report.length);
             HIDDevice device;
             device = getDevice(deviceID);
             if (device == null) {
@@ -602,14 +602,14 @@ public class HIDDeviceManager {
 
             return device.sendFeatureReport(report);
         } catch (Exception e) {
-            Log.e(TAG, "Got exception: " + Log.getStackTraceString(e));
+            Timber.tag(TAG).e(e, "Got exception");
         }
         return -1;
     }
 
     public boolean getFeatureReport(int deviceID, byte[] report) {
         try {
-            //Log.v(TAG, "getFeatureReport deviceID=" + deviceID);
+            //Timber.tag(TAG).v("getFeatureReport deviceID=" + deviceID);
             HIDDevice device;
             device = getDevice(deviceID);
             if (device == null) {
@@ -619,7 +619,7 @@ public class HIDDeviceManager {
 
             return device.getFeatureReport(report);
         } catch (Exception e) {
-            Log.e(TAG, "Got exception: " + Log.getStackTraceString(e));
+            Timber.tag(TAG).e(e, "Got exception");
         }
         return false;
     }
@@ -636,7 +636,7 @@ public class HIDDeviceManager {
 
             device.close();
         } catch (Exception e) {
-            Log.e(TAG, "Got exception: " + Log.getStackTraceString(e));
+            Timber.tag(TAG).e(e, "Got exception");
         }
     }
 

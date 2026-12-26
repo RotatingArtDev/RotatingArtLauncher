@@ -129,7 +129,7 @@ int setThreadAffinityToBigCores() {
 
     for (int cpuId: bigCoreIds) {
         CPU_SET(cpuId, &cpuset);
-        LOGI("Including CPU core %d in affinity set.", cpuId);
+        LOGI("Including CPU core {} in affinity set.", cpuId);
     }
 
     int result = sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);

@@ -5,7 +5,7 @@
 #include <vector>
 
 #ifdef __ANDROID__
-#include <android/log.h>
+#include <spdlog/spdlog.h>
 #include <sys/stat.h>
 #endif
 
@@ -25,8 +25,6 @@
     typedef void* LibraryHandle;
 #endif
 
-#define LOG_TAG "DotNetHost"
-
 namespace dotnethost {
 
 // ========== 路径安全验证 ==========
@@ -37,8 +35,7 @@ bool Hostfxr::validate_library_path(const std::string& path) {
     // 禁止路径遍历
     if (path.find("..") != std::string::npos) {
 #ifdef __ANDROID__
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
-            "Security: path traversal detected in hostfxr path: %s", path.c_str());
+        spdlog::error("DotNetHost: Security: path traversal detected in hostfxr path: {}", path.c_str());
 #endif
         return false;
     }
@@ -47,8 +44,7 @@ bool Hostfxr::validate_library_path(const std::string& path) {
 #ifdef __ANDROID__
     struct stat st;
     if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) {
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
-            "Security: hostfxr path does not exist or is not a regular file: %s", path.c_str());
+        spdlog::error("DotNetHost: Security: hostfxr path does not exist or is not a regular file: {}", path.c_str());
         return false;
     }
 #endif
@@ -66,11 +62,11 @@ Hostfxr::Hostfxr(void* library_handle, const PdCString& hostfxr_path)
       close_fn_(nullptr),
       set_error_writer_fn_(nullptr) {
 #ifdef __ANDROID__
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "Loading hostfxr functions...");
+    spdlog::info("DotNetHost: Loading hostfxr functions...");
 #endif
     load_functions();
 #ifdef __ANDROID__
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG, "hostfxr functions loaded successfully");
+    spdlog::info("DotNetHost: hostfxr functions loaded successfully");
 #endif
 }
 
@@ -98,8 +94,7 @@ std::shared_ptr<Hostfxr> Hostfxr::load_from_path(const PdCString& path) {
     if (!lib) {
 #ifdef __ANDROID__
         const char* dl_error = dlerror();
-        __android_log_print(ANDROID_LOG_ERROR, LOG_TAG,
-            "dlopen failed for %s: %s", path_str.c_str(), dl_error ? dl_error : "unknown");
+        spdlog::error("DotNetHost: dlopen failed for {}: {}", path_str.c_str(), dl_error ? dl_error : "unknown");
 #endif
         throw HostingException(
             HostingError::CoreHostLibLoadFailure,
@@ -138,8 +133,7 @@ void Hostfxr::load_functions() {
     }
 
 #ifdef __ANDROID__
-    __android_log_print(ANDROID_LOG_INFO, LOG_TAG,
-        "Functions loaded: init=%p, run=%p, close=%p, error_writer=%p",
+    spdlog::info("DotNetHost: Functions loaded: init={}, run={}, close={}, error_writer={}",
         (void*)initialize_for_dotnet_command_line_fn_,
         (void*)run_app_fn_,
         (void*)close_fn_,

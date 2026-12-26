@@ -1,7 +1,7 @@
 package com.app.ralaunch.utils
 
 import android.os.Build
-import com.app.ralaunch.RaLaunchApp
+import com.app.ralaunch.RALApp
 import com.app.ralaunch.utils.renderers.NativeRenderer
 import com.app.ralaunch.utils.renderers.Renderer
 import com.app.ralaunch.utils.renderers.Renderers
@@ -16,8 +16,8 @@ internal object RendererManager {
     private var renderers: Map<String, Renderer> = emptyMap()
 
     fun initialize(
-        nativeDir: File? = RaLaunchApp.getAppContext().applicationInfo.nativeLibraryDir?.let(::File),
-        runtimeDir: File = RaLaunchApp.getAppContext().filesDir.resolve("runtime_libs"),
+        nativeDir: File? = RALApp.context().applicationInfo.nativeLibraryDir?.let(::File),
+        runtimeDir: File = RALApp.context().filesDir.resolve("runtime_libs"),
         sdk: Int = Build.VERSION.SDK_INT,
         register: Renderers.() -> Unit = Renderers::builtIns
     ) {

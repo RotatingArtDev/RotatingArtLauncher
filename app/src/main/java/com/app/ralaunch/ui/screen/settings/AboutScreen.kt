@@ -35,8 +35,8 @@ import androidx.core.net.toUri
 import com.app.ralaunch.BuildConfig
 import com.app.ralaunch.MainActivity
 import com.app.ralaunch.R
-import com.app.ralaunch.core.ui.dialog.LicenseInfo
-import com.app.ralaunch.feature.sponsor.ui.SponsorsActivity
+import com.app.ralaunch.models.LicenseInfo
+import com.app.ralaunch.ui.screen.sponsor.SponsorsActivity
 import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.strings.generated.ZhHans

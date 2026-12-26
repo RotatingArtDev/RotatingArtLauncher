@@ -45,7 +45,7 @@ int game_launcher_launch_new_dotnet_process(const char *assembly_path,
                 env->DeleteLocalRef(jArg);
             }
         }
-        LOGI("  Converted %d arguments", argc);
+        LOGI("  Converted {} arguments", argc);
         env->DeleteLocalRef(stringClass);
     }
 
@@ -56,7 +56,7 @@ int game_launcher_launch_new_dotnet_process(const char *assembly_path,
 
     // Get ProcessLauncherService class
     jclass gameLauncherClass = env->FindClass(
-            "com/app/ralaunch/core/platform/android/ProcessLauncherService");
+            "com/app/ralaunch/utils/launch/ProcessLauncherService");
     if (gameLauncherClass == nullptr) {
         LOGE("Failed to find ProcessLauncherService class");
         env->DeleteLocalRef(jAssemblyPath);

@@ -48,7 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.MainActivity
 import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.strings.StringsResource.Strings
@@ -56,7 +56,7 @@ import com.app.ralaunch.ui.component.SectionTitle
 
 import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.ui.component.Switch
-import com.app.ralaunch.utils.AppLogger
+import com.app.ralaunch.utils.logging.AppLogger
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.File
@@ -99,8 +99,6 @@ fun AdvancedScreen() {
     val logLevel by AppConfig.flowOf(AppSettings::logLevel)
         .collectAsStateWithLifecycle("INFO")
     val logFileMaxSizeMb by AppConfig.flowOf(AppSettings::logFileMaxSizeMb)
-        .collectAsStateWithLifecycle(10)
-    val logFileMaxCount by AppConfig.flowOf(AppSettings::logFileMaxCount)
         .collectAsStateWithLifecycle(10)
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -166,7 +164,7 @@ fun AdvancedScreen() {
                             checked = logFileEnabled,
                             onCheckedChange = {
                                 AppConfig.s.logFileEnabled = it
-                                AppLogger.updateLoggingConfig(fileEnabled = it)
+                                AppLogger.updateLoggingConfig()
                             }
                         )
                     }
@@ -178,7 +176,7 @@ fun AdvancedScreen() {
                     description = Strings.settings.advanced.logLevelDesc,
                     trailingContent = {
                         var expanded by remember { mutableStateOf(false) }
-                        val levels = AppLogger.LogLevel.entries.map { it.string() }
+                        val levels = AppLogger.LogLevel.entries.map { it.name }
 
                         Box {
                             OutlinedButton(
@@ -189,7 +187,7 @@ fun AdvancedScreen() {
                                 )
                             ) {
                                 Text(
-                                    text = AppLogger.LogLevel.fromName(logLevel).string(),
+                                    text = AppLogger.LogLevel.fromName(logLevel).name,
                                     style = MaterialTheme.typography.labelMedium
                                 )
                                 Icon(
@@ -211,9 +209,9 @@ fun AdvancedScreen() {
                                             )
                                         },
                                         onClick = {
-                                            val level = AppLogger.LogLevel.entries.toTypedArray()[index]
+                                            val level = AppLogger.LogLevel.entries[index]
                                             AppConfig.s.logLevel = level.name
-                                            AppLogger.updateLoggingConfig(logLevel = level)
+                                            AppLogger.updateLoggingConfig()
                                             expanded = false
                                         }
                                     )
@@ -255,52 +253,10 @@ fun AdvancedScreen() {
                                     },
                                     onValueChangeFinished = {
                                         AppConfig.s.logFileMaxSizeMb = AppConfig.c.logFileMaxSizeMb
+                                        AppLogger.updateLoggingConfig()
                                     },
                                     valueRange = AppLogger.LOG_FILE_MIN_SIZE_MB.toFloat()..AppLogger.LOG_FILE_MAX_SIZE_MB.toFloat(),
                                     steps = AppLogger.LOG_FILE_MAX_SIZE_MB,
-                                    modifier = Modifier.weight(2f)
-                                )
-                            }
-                        }
-                    }
-                )
-
-
-                SettingItem(
-                    icon = Icons.Rounded.Storage,
-                    title = Strings.settings.advanced.logMaxCount,
-                    enabled = logFileEnabled,
-                    description = Strings.settings.advanced.logMaxCountDesc(logFileMaxCount),
-                    trailingContent = {
-                        Text(
-                            text = Strings.settings.advanced.fileCount(logFileMaxCount),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    },
-                    belowContent = {
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Slider(
-                                    enabled = logFileEnabled,
-                                    value = logFileMaxCount.toFloat(),
-                                    onValueChange = { newValue ->
-                                        AppConfig.c.logFileMaxCount = newValue.toInt()
-                                    },
-                                    onValueChangeFinished = {
-                                        AppConfig.s.logFileMaxCount = AppConfig.c.logFileMaxCount
-                                    },
-                                    valueRange = AppLogger.LOG_FILE_MIN_COUNT.toFloat()..AppLogger.LOG_FILE_MAX_COUNT.toFloat(),
-                                    steps = AppLogger.LOG_FILE_MAX_COUNT,
                                     modifier = Modifier.weight(2f)
                                 )
                             }
@@ -407,7 +363,7 @@ fun AdvancedScreen() {
 private fun exportLogsToZip(context: Context): File? {
     val logFiles = AppLogger.getLogFiles()
 
-    if (logFiles.isNullOrEmpty()) {
+    if (logFiles.isEmpty()) {
         Timber.w("No log files found")
         return null
     }

@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.runtime
 
-import com.app.ralaunch.core.model.AppSettings
+import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.utils.env.EnvVars
 import com.app.ralaunch.utils.runtime.RuntimeManager.InstalledRuntime
 import java.nio.file.Path
