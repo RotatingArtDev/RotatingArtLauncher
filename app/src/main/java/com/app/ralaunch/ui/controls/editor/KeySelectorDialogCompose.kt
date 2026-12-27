@@ -2,83 +2,110 @@ package com.app.ralaunch.ui.controls.editor
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.app.ralaunch.models.ControlData.KeyCode
+import com.app.ralaunch.models.ControlData.KeyType
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.models.ControlData
+import com.app.ralaunch.utils.controls.KeyMapper
 
-// ============================================================================
-// 按键绑定选择器对话框
-// 用于为虚拟控件选择绑定的键盘按键或手柄按钮
-// ============================================================================
-
-/**
- * 按键绑定选择器主对话框
- *
- * 提供完整的 QWERTY 键盘布局和 Xbox 手柄布局，用户可在两种输入模式间切换
- *
- * @param initialGamepadMode 初始是否显示手柄模式，默认为键盘模式
- * @param onKeySelected 按键选中回调，返回选中的 [ControlData.KeyCode] 和显示名称
- * @param onDismiss 对话框关闭回调
- */
 @Composable
-fun KeyBindingDialog(
-    initialGamepadMode: Boolean = false,
-    onKeySelected: (ControlData.KeyCode, String) -> Unit,
+internal fun KeyBindingButton(currentKey: KeyCode, onSelected: (KeyCode, String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    FilledTonalButton(
+        onClick = { open = true },
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        Icon(
+            if (currentKey.type == KeyType.GAMEPAD) Icons.Default.SportsEsports else Icons.Default.Keyboard,
+            null, Modifier.size(18.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(KeyMapper.getKeyName(currentKey), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    if (open) {
+        KeyBindingDialog(currentKey, onSelected, onDismiss = { open = false })
+    }
+}
+
+@Composable
+internal fun KeyBindingDialog(
+    currentKey: KeyCode,
+    onKeySelected: (KeyCode, String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var isGamepadMode by remember { mutableStateOf(initialGamepadMode) }
-
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            dismissOnBackPress = true,
-            dismissOnClickOutside = true
-        )
-    ) {
-        Card(
-            modifier = Modifier.wrapContentSize(),
+    var gamepad by rememberSaveable(currentKey) { mutableStateOf(currentKey.type == KeyType.GAMEPAD) }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.displayCutoutPadding().padding(8.dp).widthIn(max = 1100.dp).fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            shadowElevation = 8.dp
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // 输入模式切换器：键盘 / 手柄
-                InputModeSwitcher(
-                    isGamepadMode = isGamepadMode,
-                    onModeChanged = { isGamepadMode = it }
-                )
-
-                // 按键布局面板（可滚动）
-                Box(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    if (isGamepadMode) {
-                        GamepadLayoutPanel(onKeySelected = { code, name ->
-                            onKeySelected(code, name)
-                            onDismiss()
-                        })
-                    } else {
-                        KeyboardLayoutPanel(onKeySelected = { code, name ->
-                            onKeySelected(code, name)
-                            onDismiss()
-                        })
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    SingleChoiceSegmentedButtonRow {
+                        listOf(Strings.keys.keyboard, Strings.keys.selectorGamepadMode).forEachIndexed { i, label ->
+                            SegmentedButton(
+                                modifier = Modifier.widthIn(min = 100.dp),
+                                selected = gamepad == (i == 1),
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = MaterialTheme.colorScheme.primary,
+                                    activeContentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                onClick = { gamepad = i == 1 },
+                                shape = SegmentedButtonDefaults.itemShape(i, 2),
+                                icon = {
+                                    Icon(
+                                        if (i == 0) Icons.Default.Keyboard else Icons.Default.SportsEsports,
+                                        null, Modifier.size(18.dp)
+                                    )
+                                }
+                            ) { Text(label, maxLines = 1) }
+                        }
+                    }
+                    Text(
+                        KeyMapper.getKeyName(currentKey),
+                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp).wrapContentWidth(Alignment.End),
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary
+                    )
+                    IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, Strings.close) }
+                }
+                Spacer(Modifier.height(6.dp))
+                key(gamepad) {
+                    BindingPanel(gamepad, currentKey) { code, label ->
+                        onKeySelected(code, label)
+                        onDismiss()
                     }
                 }
             }
@@ -86,360 +113,111 @@ fun KeyBindingDialog(
     }
 }
 
-/**
- * 输入模式切换器
- *
- * @param isGamepadMode 当前是否为手柄模式
- * @param onModeChanged 模式变更回调
- */
 @Composable
-private fun InputModeSwitcher(
-    isGamepadMode: Boolean,
-    onModeChanged: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 12.dp),
-        horizontalArrangement = Arrangement.Center
-    ) {
-        SingleChoiceSegmentedButtonRow {
-            SegmentedButton(
-                selected = !isGamepadMode,
-                onClick = { onModeChanged(false) },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2)
-            ) {
-                Text(Strings.keys.keyboard)
+private fun BindingPanel(gamepad: Boolean, currentKey: KeyCode, onSelect: (KeyCode, String) -> Unit) {
+    val keys = if (gamepad) gamepadKeys else keyboardKeys
+    val columns = if (gamepad) 13f else 23f
+    val rows = if (gamepad) 5.25f else 7.5f
+    // Keep the physical layout intact in RTL locales and scroll instead of shrinking tiny screens.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            val unit = minOf(maxWidth / columns, maxHeight / rows).let {
+                if (gamepad) it.coerceIn(44.dp, 64.dp) else it.coerceIn(32.dp, 48.dp)
             }
-            SegmentedButton(
-                selected = isGamepadMode,
-                onClick = { onModeChanged(true) },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2)
-            ) {
-                Text(Strings.keys.selectorGamepadMode)
+            Box(Modifier.horizontalScroll(rememberScrollState()).verticalScroll(rememberScrollState())) {
+                Box(Modifier.size(unit * columns, unit * rows)) {
+                    keys.forEach { key ->
+                        val label = when (key.code) {
+                            KeyCode.XBOX_BUTTON_START, KeyCode.XBOX_BUTTON_BACK, KeyCode.XBOX_BUTTON_GUIDE ->
+                                KeyMapper.getKeyName(key.code)
+                            else -> key.label
+                        }
+                        BindingCap(
+                            key.code, label, currentKey, unit, onSelect,
+                            Modifier.offset(unit * key.x, unit * key.y).size(unit * key.width, unit * key.height),
+                            accent = key.y == 0f || key.width > 1f || key.x >= 15.5f && key.x < 19f
+                        )
+                    }
+                    if (!gamepad) {
+                        HorizontalDivider(Modifier.offset(y = unit * 6.36f))
+                        Row(Modifier.offset(y = unit * 6.5f).fillMaxWidth().height(unit)) {
+                            val extras = listOf(
+                                KeyCode.MOUSE_LEFT to Strings.keys.mouseLeftShort,
+                                KeyCode.MOUSE_MIDDLE to Strings.keys.mouseMiddleShort,
+                                KeyCode.MOUSE_RIGHT to Strings.keys.mouseRightShort,
+                                KeyCode.MOUSE_WHEEL_UP to Strings.keys.wheelUpShort,
+                                KeyCode.MOUSE_WHEEL_DOWN to Strings.keys.wheelDownShort,
+                                KeyCode.SPECIAL_KEYBOARD to Strings.keys.keyboard,
+                                KeyCode.SPECIAL_TOUCHPAD_RIGHT_BUTTON to Strings.keys.touchpadButtons
+                            )
+                            extras.forEach { (code, label) ->
+                                val weight = if (code.type == KeyType.SPECIAL) 1.8f else 1f
+                                BindingCap(code, label, currentKey, unit, onSelect, Modifier.weight(weight).fillMaxHeight())
+                            }
+                        }
+                    }
+                }
             }
         }
     }
 }
 
-// ============================================================================
-// 键盘布局面板
-// 标准 QWERTY 全键盘布局 + 鼠标按键
-// ============================================================================
-
-/**
- * 键盘布局面板
- *
- * 完整的 QWERTY 键盘布局，包含：
- * - 功能键区：Esc, F1-F12, PrintScreen, ScrollLock, Pause
- * - 主键盘区：数字行、字母区、修饰键
- * - 导航键区：Insert, Home, PageUp, Delete, End, PageDown, 方向键
- * - 鼠标按键区：左/中/右键、滚轮
- * - 特殊功能区：虚拟键盘、触控板
- *
- * @param onKeySelected 按键选中回调
- */
 @Composable
-private fun KeyboardLayoutPanel(
-    onKeySelected: (ControlData.KeyCode, String) -> Unit
-) {
-    Column(
-        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        // ===== 功能键区 =====
-        KeyboardRow {
-            KeyCap("Esc", 30.dp, ControlData.KeyCode.KEYBOARD_ESCAPE, onKeySelected)
-            Spacer(modifier = Modifier.width(8.dp))
-            KeyCap("F1", 28.dp, ControlData.KeyCode.KEYBOARD_F1, onKeySelected)
-            KeyCap("F2", 28.dp, ControlData.KeyCode.KEYBOARD_F2, onKeySelected)
-            KeyCap("F3", 28.dp, ControlData.KeyCode.KEYBOARD_F3, onKeySelected)
-            KeyCap("F4", 28.dp, ControlData.KeyCode.KEYBOARD_F4, onKeySelected)
-            Spacer(modifier = Modifier.width(6.dp))
-            KeyCap("F5", 28.dp, ControlData.KeyCode.KEYBOARD_F5, onKeySelected)
-            KeyCap("F6", 28.dp, ControlData.KeyCode.KEYBOARD_F6, onKeySelected)
-            KeyCap("F7", 28.dp, ControlData.KeyCode.KEYBOARD_F7, onKeySelected)
-            KeyCap("F8", 28.dp, ControlData.KeyCode.KEYBOARD_F8, onKeySelected)
-            Spacer(modifier = Modifier.width(6.dp))
-            KeyCap("F9", 28.dp, ControlData.KeyCode.KEYBOARD_F9, onKeySelected)
-            KeyCap("F10", 28.dp, ControlData.KeyCode.KEYBOARD_F10, onKeySelected)
-            KeyCap("F11", 28.dp, ControlData.KeyCode.KEYBOARD_F11, onKeySelected)
-            KeyCap("F12", 28.dp, ControlData.KeyCode.KEYBOARD_F12, onKeySelected)
-            Spacer(modifier = Modifier.width(6.dp))
-            KeyCap("Prt", 28.dp, ControlData.KeyCode.KEYBOARD_PRINTSCREEN, onKeySelected)
-            KeyCap("Scr", 28.dp, ControlData.KeyCode.KEYBOARD_SCROLLLOCK, onKeySelected)
-            KeyCap("Pau", 28.dp, ControlData.KeyCode.KEYBOARD_PAUSE, onKeySelected)
-        }
-
-        // ===== 数字键行 =====
-        KeyboardRow {
-            KeyCap("`", 28.dp, ControlData.KeyCode.KEYBOARD_GRAVE, onKeySelected)
-            KeyCap("1", 28.dp, ControlData.KeyCode.KEYBOARD_1, onKeySelected)
-            KeyCap("2", 28.dp, ControlData.KeyCode.KEYBOARD_2, onKeySelected)
-            KeyCap("3", 28.dp, ControlData.KeyCode.KEYBOARD_3, onKeySelected)
-            KeyCap("4", 28.dp, ControlData.KeyCode.KEYBOARD_4, onKeySelected)
-            KeyCap("5", 28.dp, ControlData.KeyCode.KEYBOARD_5, onKeySelected)
-            KeyCap("6", 28.dp, ControlData.KeyCode.KEYBOARD_6, onKeySelected)
-            KeyCap("7", 28.dp, ControlData.KeyCode.KEYBOARD_7, onKeySelected)
-            KeyCap("8", 28.dp, ControlData.KeyCode.KEYBOARD_8, onKeySelected)
-            KeyCap("9", 28.dp, ControlData.KeyCode.KEYBOARD_9, onKeySelected)
-            KeyCap("0", 28.dp, ControlData.KeyCode.KEYBOARD_0, onKeySelected)
-            KeyCap("-", 28.dp, ControlData.KeyCode.KEYBOARD_MINUS, onKeySelected)
-            KeyCap("=", 28.dp, ControlData.KeyCode.KEYBOARD_EQUALS, onKeySelected)
-            KeyCap("⌫", 44.dp, ControlData.KeyCode.KEYBOARD_BACKSPACE, onKeySelected)
-            Spacer(modifier = Modifier.width(6.dp))
-            KeyCap("Ins", 28.dp, ControlData.KeyCode.KEYBOARD_INSERT, onKeySelected)
-            KeyCap("Hm", 28.dp, ControlData.KeyCode.KEYBOARD_HOME, onKeySelected)
-            KeyCap("PU", 28.dp, ControlData.KeyCode.KEYBOARD_PAGEUP, onKeySelected)
-        }
-
-        // ===== QWERTY 第一行 =====
-        KeyboardRow {
-            KeyCap("Tab", 40.dp, ControlData.KeyCode.KEYBOARD_TAB, onKeySelected)
-            KeyCap("Q", 28.dp, ControlData.KeyCode.KEYBOARD_Q, onKeySelected)
-            KeyCap("W", 28.dp, ControlData.KeyCode.KEYBOARD_W, onKeySelected)
-            KeyCap("E", 28.dp, ControlData.KeyCode.KEYBOARD_E, onKeySelected)
-            KeyCap("R", 28.dp, ControlData.KeyCode.KEYBOARD_R, onKeySelected)
-            KeyCap("T", 28.dp, ControlData.KeyCode.KEYBOARD_T, onKeySelected)
-            KeyCap("Y", 28.dp, ControlData.KeyCode.KEYBOARD_Y, onKeySelected)
-            KeyCap("U", 28.dp, ControlData.KeyCode.KEYBOARD_U, onKeySelected)
-            KeyCap("I", 28.dp, ControlData.KeyCode.KEYBOARD_I, onKeySelected)
-            KeyCap("O", 28.dp, ControlData.KeyCode.KEYBOARD_O, onKeySelected)
-            KeyCap("P", 28.dp, ControlData.KeyCode.KEYBOARD_P, onKeySelected)
-            KeyCap("[", 28.dp, ControlData.KeyCode.KEYBOARD_LEFTBRACKET, onKeySelected)
-            KeyCap("]", 28.dp, ControlData.KeyCode.KEYBOARD_RIGHTBRACKET, onKeySelected)
-            KeyCap("\\", 32.dp, ControlData.KeyCode.KEYBOARD_BACKSLASH, onKeySelected)
-            Spacer(modifier = Modifier.width(6.dp))
-            KeyCap("Del", 28.dp, ControlData.KeyCode.KEYBOARD_DELETE, onKeySelected)
-            KeyCap("End", 28.dp, ControlData.KeyCode.KEYBOARD_END, onKeySelected)
-            KeyCap("PD", 28.dp, ControlData.KeyCode.KEYBOARD_PAGEDOWN, onKeySelected)
-        }
-
-        // ===== QWERTY 第二行 (Home Row) =====
-        KeyboardRow {
-            KeyCap("Caps", 48.dp, ControlData.KeyCode.KEYBOARD_CAPSLOCK, onKeySelected)
-            KeyCap("A", 28.dp, ControlData.KeyCode.KEYBOARD_A, onKeySelected)
-            KeyCap("S", 28.dp, ControlData.KeyCode.KEYBOARD_S, onKeySelected)
-            KeyCap("D", 28.dp, ControlData.KeyCode.KEYBOARD_D, onKeySelected)
-            KeyCap("F", 28.dp, ControlData.KeyCode.KEYBOARD_F, onKeySelected)
-            KeyCap("G", 28.dp, ControlData.KeyCode.KEYBOARD_G, onKeySelected)
-            KeyCap("H", 28.dp, ControlData.KeyCode.KEYBOARD_H, onKeySelected)
-            KeyCap("J", 28.dp, ControlData.KeyCode.KEYBOARD_J, onKeySelected)
-            KeyCap("K", 28.dp, ControlData.KeyCode.KEYBOARD_K, onKeySelected)
-            KeyCap("L", 28.dp, ControlData.KeyCode.KEYBOARD_L, onKeySelected)
-            KeyCap(";", 28.dp, ControlData.KeyCode.KEYBOARD_SEMICOLON, onKeySelected)
-            KeyCap("'", 28.dp, ControlData.KeyCode.KEYBOARD_APOSTROPHE, onKeySelected)
-            KeyCap("Enter", 52.dp, ControlData.KeyCode.KEYBOARD_RETURN, onKeySelected)
-        }
-
-        // ===== QWERTY 第三行 =====
-        KeyboardRow {
-            KeyCap("Shift", 60.dp, ControlData.KeyCode.KEYBOARD_LSHIFT, onKeySelected)
-            KeyCap("Z", 28.dp, ControlData.KeyCode.KEYBOARD_Z, onKeySelected)
-            KeyCap("X", 28.dp, ControlData.KeyCode.KEYBOARD_X, onKeySelected)
-            KeyCap("C", 28.dp, ControlData.KeyCode.KEYBOARD_C, onKeySelected)
-            KeyCap("V", 28.dp, ControlData.KeyCode.KEYBOARD_V, onKeySelected)
-            KeyCap("B", 28.dp, ControlData.KeyCode.KEYBOARD_B, onKeySelected)
-            KeyCap("N", 28.dp, ControlData.KeyCode.KEYBOARD_N, onKeySelected)
-            KeyCap("M", 28.dp, ControlData.KeyCode.KEYBOARD_M, onKeySelected)
-            KeyCap(",", 28.dp, ControlData.KeyCode.KEYBOARD_COMMA, onKeySelected)
-            KeyCap(".", 28.dp, ControlData.KeyCode.KEYBOARD_PERIOD, onKeySelected)
-            KeyCap("/", 28.dp, ControlData.KeyCode.KEYBOARD_SLASH, onKeySelected)
-            KeyCap("Shift", 60.dp, ControlData.KeyCode.KEYBOARD_RSHIFT, onKeySelected)
-            Spacer(modifier = Modifier.width(34.dp))
-            KeyCap("↑", 28.dp, ControlData.KeyCode.KEYBOARD_UP, onKeySelected)
-        }
-
-        // ===== 修饰键行 + 空格 =====
-        KeyboardRow {
-            KeyCap("Ctrl", 38.dp, ControlData.KeyCode.KEYBOARD_LCTRL, onKeySelected)
-            KeyCap("Win", 32.dp, ControlData.KeyCode.KEYBOARD_LGUI, onKeySelected)
-            KeyCap("Alt", 32.dp, ControlData.KeyCode.KEYBOARD_LALT, onKeySelected)
-            KeyCap("Space", 168.dp, ControlData.KeyCode.KEYBOARD_SPACE, onKeySelected)
-            KeyCap("Alt", 32.dp, ControlData.KeyCode.KEYBOARD_RALT, onKeySelected)
-            KeyCap("Win", 32.dp, ControlData.KeyCode.KEYBOARD_RGUI, onKeySelected)
-            KeyCap("Fn", 32.dp, ControlData.KeyCode.KEYBOARD_APPLICATION, onKeySelected)
-            KeyCap("Ctrl", 38.dp, ControlData.KeyCode.KEYBOARD_RCTRL, onKeySelected)
-            Spacer(modifier = Modifier.width(6.dp))
-            KeyCap("←", 28.dp, ControlData.KeyCode.KEYBOARD_LEFT, onKeySelected)
-            KeyCap("↓", 28.dp, ControlData.KeyCode.KEYBOARD_DOWN, onKeySelected)
-            KeyCap("→", 28.dp, ControlData.KeyCode.KEYBOARD_RIGHT, onKeySelected)
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // ===== 鼠标按键 & 特殊功能 =====
-        KeyboardRow {
-            KeyCap(Strings.keys.mouseLeftShort, 50.dp, ControlData.KeyCode.MOUSE_LEFT, onKeySelected)
-            KeyCap(Strings.keys.mouseMiddleShort, 50.dp, ControlData.KeyCode.MOUSE_MIDDLE, onKeySelected)
-            KeyCap(Strings.keys.mouseRightShort, 50.dp, ControlData.KeyCode.MOUSE_RIGHT, onKeySelected)
-            KeyCap(Strings.keys.wheelUpShort, 50.dp, ControlData.KeyCode.MOUSE_WHEEL_UP, onKeySelected)
-            KeyCap(Strings.keys.wheelDownShort, 50.dp, ControlData.KeyCode.MOUSE_WHEEL_DOWN, onKeySelected)
-            Spacer(modifier = Modifier.width(4.dp))
-            KeyCap(Strings.keys.keyboard, 80.dp, ControlData.KeyCode.SPECIAL_KEYBOARD, onKeySelected)
-            KeyCap(Strings.keys.touchpadButtons, 80.dp, ControlData.KeyCode.SPECIAL_TOUCHPAD_RIGHT_BUTTON, onKeySelected)
-        }
-    }
-}
-
-// ============================================================================
-// 手柄布局面板
-// Xbox 风格手柄按键布局
-// ============================================================================
-
-/**
- * 手柄布局面板
- *
- * Xbox 风格手柄布局，包含：
- * - 主按钮：A, B, X, Y
- * - 肩键：LB, RB (缓冲键)
- * - 扳机：LT, RT (模拟扳机)
- * - 摇杆按压：L3, R3
- * - 十字键：D-Pad 上下左右
- * - 系统键：Start, Back, Guide
- *
- * @param onKeySelected 按键选中回调
- */
-@Composable
-private fun GamepadLayoutPanel(
-    onKeySelected: (ControlData.KeyCode, String) -> Unit
-) {
-    Column(
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        // ===== 主按钮 ABXY =====
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ControllerButton("Y", ControlData.KeyCode.XBOX_BUTTON_Y, onKeySelected)
-            ControllerButton("X", ControlData.KeyCode.XBOX_BUTTON_X, onKeySelected)
-            ControllerButton("B", ControlData.KeyCode.XBOX_BUTTON_B, onKeySelected)
-            ControllerButton("A", ControlData.KeyCode.XBOX_BUTTON_A, onKeySelected)
-        }
-
-        // ===== 肩键 & 扳机 =====
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ControllerButton("LB", ControlData.KeyCode.XBOX_BUTTON_LB, onKeySelected, width = 50.dp, height = 28.dp)
-            ControllerButton("RB", ControlData.KeyCode.XBOX_BUTTON_RB, onKeySelected, width = 50.dp, height = 28.dp)
-            ControllerButton("LT", ControlData.KeyCode.XBOX_TRIGGER_LEFT, onKeySelected, width = 50.dp, height = 28.dp)
-            ControllerButton("RT", ControlData.KeyCode.XBOX_TRIGGER_RIGHT, onKeySelected, width = 50.dp, height = 28.dp)
-        }
-
-        // ===== 摇杆按压 =====
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ControllerButton("L3", ControlData.KeyCode.XBOX_BUTTON_LEFT_STICK, onKeySelected, width = 48.dp, height = 48.dp)
-            ControllerButton("R3", ControlData.KeyCode.XBOX_BUTTON_RIGHT_STICK, onKeySelected, width = 48.dp, height = 48.dp)
-        }
-
-        // ===== 十字键 D-Pad =====
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ControllerButton("↑", ControlData.KeyCode.XBOX_BUTTON_DPAD_UP, onKeySelected, width = 32.dp, height = 32.dp)
-            ControllerButton("←", ControlData.KeyCode.XBOX_BUTTON_DPAD_LEFT, onKeySelected, width = 32.dp, height = 32.dp)
-            ControllerButton("→", ControlData.KeyCode.XBOX_BUTTON_DPAD_RIGHT, onKeySelected, width = 32.dp, height = 32.dp)
-            ControllerButton("↓", ControlData.KeyCode.XBOX_BUTTON_DPAD_DOWN, onKeySelected, width = 32.dp, height = 32.dp)
-        }
-
-        // ===== 系统按键 =====
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            ControllerButton(Strings.keys.gamepadStart, ControlData.KeyCode.XBOX_BUTTON_START, onKeySelected, width = 60.dp, height = 32.dp)
-            ControllerButton(Strings.keys.gamepadBack, ControlData.KeyCode.XBOX_BUTTON_BACK, onKeySelected, width = 60.dp, height = 32.dp)
-            ControllerButton(Strings.keys.gamepadGuide, ControlData.KeyCode.XBOX_BUTTON_GUIDE, onKeySelected, width = 60.dp, height = 32.dp)
-        }
-    }
-}
-
-// ============================================================================
-// 基础 UI 组件
-// ============================================================================
-
-/**
- * 键盘行容器
- *
- * 统一键盘布局中每一行的高度和对齐方式
- */
-@Composable
-private fun KeyboardRow(
-    content: @Composable RowScope.() -> Unit
-) {
-    Row(
-        modifier = Modifier.height(28.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-        content = content
-    )
-}
-
-/**
- * 键盘按键帽
- *
- * 模拟物理键盘按键的外观，使用浅色背景
- *
- * @param label 按键显示文字
- * @param width 按键宽度
- * @param keyCode 对应的键值
- * @param onKeySelected 按键选中回调
- */
-@Composable
-private fun KeyCap(
+private fun BindingCap(
+    code: KeyCode,
     label: String,
-    width: Dp,
-    keyCode: ControlData.KeyCode,
-    onKeySelected: (ControlData.KeyCode, String) -> Unit
+    currentKey: KeyCode,
+    unit: Dp,
+    onSelect: (KeyCode, String) -> Unit,
+    modifier: Modifier,
+    accent: Boolean = false
 ) {
+    val colors = MaterialTheme.colorScheme
+    val active = code == currentKey
+    val face = when (code) {
+        KeyCode.XBOX_BUTTON_A -> Color(0xFF237846)
+        KeyCode.XBOX_BUTTON_B -> Color(0xFFBA3636)
+        KeyCode.XBOX_BUTTON_X -> Color(0xFF2364B5)
+        KeyCode.XBOX_BUTTON_Y -> Color(0xFFFFC548)
+        else -> null
+    }
+    val round = face != null || code == KeyCode.XBOX_BUTTON_LEFT_STICK || code == KeyCode.XBOX_BUTTON_RIGHT_STICK
+    val shape = if (round) CircleShape else RoundedCornerShape(unit * 0.18f)
+    val background = when {
+        active -> colors.primary
+        face != null -> face
+        accent -> colors.secondaryContainer
+        else -> colors.surfaceContainerLowest
+    }
+    val foreground = when {
+        active -> colors.onPrimary
+        code == KeyCode.XBOX_BUTTON_Y -> Color.Black
+        face != null -> Color.White
+        accent -> colors.onSecondaryContainer
+        else -> colors.onSurface
+    }
+    val fontSize = with(LocalDensity.current) {
+        val scale = when {
+            code.type == KeyType.GAMEPAD -> if (label.length == 1) 0.4f else 0.28f
+            code.type != KeyType.KEYBOARD -> 0.34f
+            label.length >= 4 -> 0.28f
+            label.length == 3 -> 0.32f
+            else -> 0.41f
+        }
+        (unit * scale).toSp()
+    }
     Box(
-        modifier = Modifier
-            .width(width)
-            .height(26.dp)
-            .clip(MaterialTheme.shapes.extraSmall)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable { onKeySelected(keyCode, label) },
+        modifier
+            .semantics {
+                selected = active
+                contentDescription = KeyMapper.getKeyName(code)
+            }
+            .clickable(role = Role.Button) { onSelect(code, label) }
+            .padding(if (code.type == KeyType.GAMEPAD) 3.dp else 2.dp)
+            .clip(shape).background(background),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = label,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1
-        )
-    }
-}
-
-/**
- * 手柄控制器按钮
- *
- * 模拟手柄按钮的外观，使用主色调背景
- *
- * @param label 按钮显示文字
- * @param keyCode 对应的键值
- * @param onKeySelected 按钮选中回调
- * @param width 按钮宽度
- * @param height 按钮高度
- */
-@Composable
-private fun ControllerButton(
-    label: String,
-    keyCode: ControlData.KeyCode,
-    onKeySelected: (ControlData.KeyCode, String) -> Unit,
-    width: Dp = 40.dp,
-    height: Dp = 40.dp
-) {
-    Box(
-        modifier = Modifier
-            .width(width)
-            .height(height)
-            .clip(MaterialTheme.shapes.small)
-            .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable { onKeySelected(keyCode, label) },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onPrimaryContainer
-        )
+        Text(label, fontSize = fontSize, lineHeight = fontSize, letterSpacing = 0.sp,
+            fontWeight = FontWeight.Medium, color = foreground, maxLines = 1)
     }
 }

@@ -102,6 +102,7 @@ data class AppSettings(
     val language: String = "auto",
 
     // 控制设置
+    val controlSnapThresholdPx: Int = 12,
     val controlsOpacity: Float = 0.7f,
     val vibrationEnabled: Boolean = true,
     val virtualControllerVibrationEnabled: Boolean = false,

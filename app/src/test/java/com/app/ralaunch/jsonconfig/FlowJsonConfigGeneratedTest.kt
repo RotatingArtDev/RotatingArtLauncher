@@ -31,6 +31,7 @@ class FlowJsonConfigGeneratedTest {
             File(System.getProperty("java.io.tmpdir"), "unused.json").absolutePath
         )
         assertEquals(AppSettings(), config.value)
+        assertEquals(12, config.c.controlSnapThresholdPx)
         assertEquals(ThemeMode.LIGHT, config.c.themeMode)
         assertTrue(config.c.dynamicColor)
         assertEquals(0xFF6750A4.toInt(), config.c.themeColor)
@@ -59,11 +60,13 @@ class FlowJsonConfigGeneratedTest {
         config.load()
 
         config.s.videoPlaybackSpeed = 0.75f
+        config.s.controlSnapThresholdPx = 0
 
         // 状态更新且自动落盘
         assertEquals(0.75f, config.value.videoPlaybackSpeed, 1e-6f)
         val reloaded = GeneratedAppSettingsJsonConfig(path)
         reloaded.load()
+        assertEquals(0, reloaded.c.controlSnapThresholdPx)
         assertEquals(0.75f, reloaded.c.videoPlaybackSpeed, 1e-6f)
     }
 

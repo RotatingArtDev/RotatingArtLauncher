@@ -8,6 +8,7 @@ import android.view.View
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
+import com.app.ralaunch.utils.controls.sendBinding
 import com.app.ralaunch.utils.controls.textures.TextureLoader
 import java.io.File
 import kotlin.math.max
@@ -186,12 +187,8 @@ class VirtualDPad(
             if (buttonPressed[i] != shouldBePressed) {
                 buttonPressed[i] = shouldBePressed
 
-                if (shouldBePressed) {
-                    sendKeyDown(i)
-                    VibrationManager.vibrateOneShot(30, 20)
-                } else {
-                    sendKeyUp(i)
-                }
+                mInputBridge.sendBinding(getKeycode(i), shouldBePressed)
+                if (shouldBePressed) VibrationManager.vibrateOneShot(30, 20)
             }
         }
     }
@@ -200,7 +197,7 @@ class VirtualDPad(
         for (i in buttonPressed.indices) {
             if (buttonPressed[i]) {
                 buttonPressed[i] = false
-                sendKeyUp(i)
+                mInputBridge.sendBinding(getKeycode(i), false)
             }
         }
         invalidate()
@@ -216,42 +213,6 @@ class VirtualDPad(
             DIR_DOWN -> castedData.downKeycode
             DIR_LEFT -> castedData.leftKeycode
             else -> ControlData.KeyCode.UNKNOWN
-        }
-    }
-
-    private fun sendKeyDown(direction: Int) {
-        val keycode = getKeycode(direction)
-        if (keycode == ControlData.KeyCode.UNKNOWN) return
-
-        when (keycode.type) {
-            ControlData.KeyType.KEYBOARD -> {
-                mInputBridge.sendKey(keycode, true)
-            }
-            ControlData.KeyType.MOUSE -> {
-                mInputBridge.sendMouseButton(keycode, true)
-            }
-            ControlData.KeyType.GAMEPAD -> {
-                mInputBridge.sendXboxButton(keycode, true)
-            }
-            else -> {}
-        }
-    }
-
-    private fun sendKeyUp(direction: Int) {
-        val keycode = getKeycode(direction)
-        if (keycode == ControlData.KeyCode.UNKNOWN) return
-
-        when (keycode.type) {
-            ControlData.KeyType.KEYBOARD -> {
-                mInputBridge.sendKey(keycode, false)
-            }
-            ControlData.KeyType.MOUSE -> {
-                mInputBridge.sendMouseButton(keycode, false)
-            }
-            ControlData.KeyType.GAMEPAD -> {
-                mInputBridge.sendXboxButton(keycode, false)
-            }
-            else -> {}
         }
     }
 

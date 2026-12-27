@@ -5,3 +5,5 @@ set(SDL_OPENGLES        ON CACHE BOOL "" FORCE)
 
 add_compile_definitions(SDL_VIDEO_OPENGL_GL4ES)
 add_subdirectory(${LIBS_DIR}/SDL)
+# SDL_SendKeyboardKey is internal to SDL2; keep the virtual keyboard adapter in that target.
+target_sources(SDL2 PRIVATE ${CMAKE_SOURCE_DIR}/src/sdl/virtual_keyboard.c)

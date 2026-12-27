@@ -1,11 +1,8 @@
 package com.app.ralaunch
 
 import android.app.Application
-import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.os.Build
 import android.system.Os
 import androidx.appcompat.app.AppCompatDelegate
 import com.app.ralaunch.config.AppConfig
@@ -100,8 +97,6 @@ class RALApp : Application() {
 
         // 设置环境变量
         setupEnvironmentVariables()
-
-        applyIconAlias()
     }
 
     private var controlPacksInitialized = false
@@ -125,9 +120,7 @@ class RALApp : Application() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         LocaleManager.applyLanguage(this)
-        applyIconAlias()
     }
-
 
     private fun applyThemeFromSettings() {
         try {
@@ -172,82 +165,4 @@ class RALApp : Application() {
             Timber.e("Failed to set environment variables: ${e.message}")
         }
     }
-
-    /**
-     * 根据系统主题切换应用图标
-     */
-    private fun applyIconAlias() {
-        try {
-            val pm = packageManager
-            val pkg = packageName
-            val isDarkMode = isSystemInDarkMode()
-            val targetAlias = if (isDarkMode) {
-                "$pkg.MainActivityDark"
-            } else {
-                "$pkg.MainActivityLight"
-            }
-
-            // 获取当前状态
-            val lightState = pm.getComponentEnabledSetting(
-                ComponentName(pkg, "$pkg.MainActivityLight")
-            )
-            val darkState = pm.getComponentEnabledSetting(
-                ComponentName(pkg, "$pkg.MainActivityDark")
-            )
-
-            // 检查是否已经是正确状态
-            val lightShouldBeEnabled = targetAlias == "$pkg.MainActivityLight"
-            val darkShouldBeEnabled = targetAlias == "$pkg.MainActivityDark"
-
-            val lightIsCorrect = if (lightShouldBeEnabled) {
-                lightState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                lightState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
-
-            val darkIsCorrect = if (darkShouldBeEnabled) {
-                darkState == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                darkState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-            }
-
-            // 如果状态都正确，直接返回
-            if (lightIsCorrect && darkIsCorrect) {
-                return
-            }
-
-            // 执行切换
-            listOf(".MainActivityLight", ".MainActivityDark").forEach { alias ->
-                val fullAlias = if (alias.startsWith(".")) pkg + alias else alias
-                val shouldEnable = fullAlias == targetAlias
-                val state = if (shouldEnable) {
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                } else {
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                }
-
-                pm.setComponentEnabledSetting(
-                    ComponentName(pkg, fullAlias),
-                    state,
-                    PackageManager.DONT_KILL_APP
-                )
-            }
-        } catch (_: Exception) {
-            // 静默处理异常
-        }
-    }
-
-    /**
-     * 检查系统是否处于暗色模式
-     */
-    private fun isSystemInDarkMode(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val uiMode = resources.configuration.uiMode
-            (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        } else {
-            false
-        }
-    }
-
-    // ==================== 兼容旧代码的访问方法 ====================
 }

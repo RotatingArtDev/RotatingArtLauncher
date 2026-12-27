@@ -13,7 +13,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.utils.controls.KeyMapper
 import com.app.ralaunch.models.ControlData
 
 /**
@@ -27,7 +26,6 @@ fun RadialMenuSectorRow(
     onSelect: (() -> Unit)? = null,
     onSectorChange: (ControlData.RadialMenu.Sector) -> Unit
 ) {
-    var showKeyDialog by remember { mutableStateOf(false) }
     var isEditingLabel by remember { mutableStateOf(false) }
     var editLabel by remember(sector.label) { mutableStateOf(sector.label) }
 
@@ -124,31 +122,12 @@ fun RadialMenuSectorRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(Strings.editor.keyMapping, style = MaterialTheme.typography.bodySmall)
-            OutlinedButton(
-                onClick = { showKeyDialog = true },
-                modifier = Modifier.height(36.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    KeyMapper.getKeyName(sector.keycode),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-
-    if (showKeyDialog) {
-        KeyBindingDialog(
-            initialGamepadMode = sector.keycode.type == ControlData.KeyType.GAMEPAD,
-            onKeySelected = { keyCode, displayName ->
+            KeyBindingButton(sector.keycode) { keyCode, displayName ->
                 onSectorChange(sector.copy(
                     keycode = keyCode,
-                    label = if (sector.label.isEmpty()) displayName else sector.label
+                    label = sector.label.ifEmpty { displayName }
                 ))
-                showKeyDialog = false
-            },
-            onDismiss = { showKeyDialog = false }
-        )
+            }
+        }
     }
 }

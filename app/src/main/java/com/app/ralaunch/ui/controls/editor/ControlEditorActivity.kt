@@ -1,38 +1,29 @@
 package com.app.ralaunch.ui.controls.editor
 
 import android.content.Context
-import android.net.Uri
+import android.widget.Toast
+import com.app.ralaunch.strings.StringsResource.Strings
 import android.os.Build
 import android.os.Bundle
-import timber.log.Timber
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.app.ralaunch.ui.theme.RaLaunchTheme
 import androidx.lifecycle.lifecycleScope
-import com.app.ralaunch.utils.controls.ControlPackManager
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.utils.controls.textures.TextureLoader
 import com.app.ralaunch.utils.DensityAdapter
 import com.app.ralaunch.utils.LocaleManager
 import com.app.ralaunch.models.ThemeMode
-import java.nio.file.Files
-import kotlin.io.path.createDirectories
 
 /**
  * 控件编辑器 Activity
  * 已重构为 Jetpack Compose 架构
  *
- * 数据恢复策略：
- * - 编辑状态由 Activity 持有；方向已锁定，重建极罕见
- * - 在 onStop 时自动保存布局草稿，防止进程被杀死导致数据丢失
- * - 重建时通过 loadLayout 重读磁盘状态
+ * 仅手动保存布局，重建时读取上次保存的版本。
  */
 class ControlEditorActivity : AppCompatActivity() {
 
@@ -44,15 +35,6 @@ class ControlEditorActivity : AppCompatActivity() {
             intent.putExtra(EXTRA_LAYOUT_ID, layoutId)
             context.startActivity(intent)
         }
-    }
-
-    private var editorState: ControlEditorState? = null
-
-    // 图片选择器
-    private val pickImageLauncher = registerForActivityResult(
-        ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let { handleImagePicked(it) }
     }
 
     override fun attachBaseContext(newBase: Context?) {
@@ -93,26 +75,17 @@ class ControlEditorActivity : AppCompatActivity() {
             return
         }
         
-        editorState = ControlEditorState(lifecycleScope).also {
+        val state = ControlEditorState(lifecycleScope) {
+            Toast.makeText(this, Strings.operationFailed, Toast.LENGTH_SHORT).show()
+        }.also {
             it.loadLayout(packId)
         }
 
         setContent {
-            val state = editorState ?: return@setContent
             val layout by state.layoutState.collectAsState()
             val selectedControl by state.selectedControl.collectAsState()
             val isPropertyPanelVisible by state.isPropertyPanelVisible.collectAsState()
             val isPaletteVisible by state.isPaletteVisible.collectAsState()
-            val pickImageRequest by state.pickImageRequest.collectAsState()
-            
-            // 监听图片选择请求
-            LaunchedEffect(pickImageRequest) {
-                if (pickImageRequest) {
-                    state.clearPickImageRequest()
-                    pickImageLauncher.launch("image/*")
-                }
-            }
-
             RaLaunchTheme {
                 ControlEditorScreen(
                     state = state,
@@ -125,77 +98,4 @@ class ControlEditorActivity : AppCompatActivity() {
             }
         }
     }
-
-    /**
-     * 获取当前编辑的控件包ID
-     */
-    private fun getCurrentPackId(): String? = intent.getStringExtra(EXTRA_LAYOUT_ID)
-
-    /**
-     * 处理图片选择结果
-     * 将图片复制到控件包的 assets/textures 目录
-     */
-    private fun handleImagePicked(uri: Uri) {
-        try {
-            val packId = getCurrentPackId() ?: return
-
-            // 获取或创建控件包的 assets/textures 目录
-            val texturesDir = ControlPackManager.createAssetsDirectory(packId)
-                ?.resolve("textures")
-                ?.createDirectories()
-                ?: return
-
-            // 生成唯一文件名
-            val fileName = "texture_${System.currentTimeMillis()}.png"
-            val destFile = texturesDir.resolve(fileName)
-
-            // 复制图片到目标目录
-            contentResolver.openInputStream(uri)?.use { input ->
-                Files.newOutputStream(destFile).use { output ->
-                    input.copyTo(output)
-                }
-            }
-
-            // 清除纹理缓存，确保新纹理立即生效
-            val textureLoader = TextureLoader.getInstance(this)
-            textureLoader.evictFromCache(destFile.toString())
-
-            // 通知状态持有者图片已选择
-            val relativePath = "textures/$fileName"
-            editorState?.onImagePicked(relativePath)
-
-            Timber.d("Image copied to: %s", destFile)
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to copy image")
-        }
-    }
-
-    /**
-     * Activity 进入后台时自动保存布局
-     * 防止进程被系统杀死导致数据丢失
-     */
-    override fun onStop() {
-        super.onStop()
-        // 自动保存草稿（如果有未保存的更改）
-        val state = editorState
-        if (state != null && state.hasUnsavedChanges.value) {
-            Timber.d("onStop: Auto-saving layout draft...")
-            state.saveLayout()
-        }
-    }
-
-    /**
-     * Activity 被销毁时保存布局
-     * 确保配置变化或进程终止时数据不丢失
-     */
-    override fun onDestroy() {
-        // 在非配置变化的销毁情况下保存数据
-        val state = editorState
-        if (state != null && !isChangingConfigurations && state.hasUnsavedChanges.value) {
-            Timber.d("onDestroy: Saving layout before destruction...")
-            state.saveLayout()
-        }
-        super.onDestroy()
-    }
-
 }

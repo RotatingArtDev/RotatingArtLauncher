@@ -19,8 +19,8 @@ import android.view.animation.OvershootInterpolator
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
-import com.app.ralaunch.utils.controls.ControlSpecialActionHandler
 import com.app.ralaunch.utils.controls.KeyMapper
+import com.app.ralaunch.utils.controls.sendBinding
 import com.app.ralaunch.utils.controls.textures.TextureLoader
 import java.io.File
 import kotlin.math.atan2
@@ -592,37 +592,13 @@ class VirtualRadialMenu(
     }
 
     // 触发按键
-    private fun triggerSectorKey(sectorIndex: Int, pressed: Boolean) {
-        if (sectorIndex < 0 || sectorIndex >= castedData.sectors.size) return
+    private fun triggerSectorKey(sectorIndex: Int) {
+        val keycode = castedData.sectors.getOrNull(sectorIndex)?.keycode ?: return
+        if (keycode == ControlData.KeyCode.UNKNOWN) return
 
-        val sector = castedData.sectors[sectorIndex]
-        val keycode = sector.keycode
-
-        if (keycode != ControlData.KeyCode.UNKNOWN) {
-            if (pressed) {
-                VibrationManager.vibrateOneShot(30, 50)
-            }
-
-            if (keycode.type == ControlData.KeyType.SPECIAL) {
-                if (pressed && ControlSpecialActionHandler.handlePress(keycode, mInputBridge)) {
-                    invalidate()
-                }
-                return
-            }
-
-            when (keycode.type) {
-                ControlData.KeyType.KEYBOARD -> {
-                    mInputBridge.sendKey(keycode, pressed)
-                }
-                ControlData.KeyType.MOUSE -> {
-                    mInputBridge.sendMouseButton(keycode, pressed)
-                }
-                ControlData.KeyType.GAMEPAD -> {
-                    mInputBridge.sendXboxButton(keycode, pressed)
-                }
-                else -> {}
-            }
-        }
+        VibrationManager.vibrateOneShot(30, 50)
+        mInputBridge.sendBinding(keycode, true)
+        postDelayed({ mInputBridge.sendBinding(keycode, false) }, 60)
     }
 
     // ControlView 接口实现
@@ -704,12 +680,7 @@ class VirtualRadialMenu(
         
         // 触发选中扇区的按键
         if (mSelectedSector >= 0) {
-            triggerSectorKey(mSelectedSector, true)
-            // 短暂延迟后释放按键（使用安全方式）
-            val sectorToRelease = mSelectedSector
-            postDelayed({
-                triggerSectorKey(sectorToRelease, false)
-            }, 60)
+            triggerSectorKey(mSelectedSector)
             // 选中反馈震动
             VibrationManager.vibrateOneShot(30, 80)
         }

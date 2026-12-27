@@ -1,100 +1,72 @@
 package com.app.ralaunch.ui.controls.editor
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
-import timber.log.Timber
-import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.controls.ControlPackManager
-import com.app.ralaunch.utils.controls.textures.TextureConfig
 import com.app.ralaunch.utils.controls.textures.TextureLoader
-import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
+import java.io.File
+import java.io.IOException
 import java.nio.file.Files
+import java.util.UUID
+import kotlin.math.roundToInt
 
-/**
- * 处理图片选择结果，将图片复制到控件包资源目录并更新纹理配置
- */
-internal fun handleImagePicked(
-    context: Context,
-    uri: Uri,
-    control: ControlData,
-    textureType: String,
-    controlLayoutView: ControlLayoutView,
-    onControlUpdated: (ControlData) -> Unit
-) {
-    try {
-        val layout = controlLayoutView.currentLayout ?: return
-        val packId = layout.id
-        
-        val assetsDir = ControlPackManager.createAssetsDirectory(packId) ?: return
+internal fun packTextures(packId: String, loader: TextureLoader): List<String> {
+    val root = ControlPackManager.assetsDirectory(packId)?.toFile() ?: return emptyList()
+    return root.walkTopDown()
+        .onEnter { !Files.isSymbolicLink(it.toPath()) }
+        .filter { it.isFile && !Files.isSymbolicLink(it.toPath()) && loader.isSupportedFormat(it) }
+        .map { it.relativeTo(root).invariantSeparatorsPath }
+        .sorted()
+        .toList()
+}
 
-        val fileName = "texture_${System.currentTimeMillis()}.png"
-        val targetFile = assetsDir.resolve(fileName)
+/** Keep the source aspect ratio even though the runtime loader scales to exact dimensions. */
+internal fun TextureLoader.preview(file: File, size: Int): Bitmap? {
+    val info = getTextureInfo(file.path) ?: return null
+    val longest = maxOf(info.width, info.height)
+    if (longest <= 0) return loadTexture(file.path, size, size)
+    val scale = size.toFloat() / longest
+    return loadTexture(file.path, (info.width * scale).roundToInt().coerceAtLeast(1),
+        (info.height * scale).roundToInt().coerceAtLeast(1))
+}
 
-        context.contentResolver.openInputStream(uri)?.use { inputStream ->
-            Files.newOutputStream(targetFile).use { outputStream ->
-                inputStream.copyTo(outputStream)
-            }
-        }
-
-        val relativePath = targetFile.fileName.toString()
-
-        val textureLoader = TextureLoader.getInstance(context)
-        textureLoader.evictFromCache(targetFile.toString())
-        
-        val updated = when (control) {
-            is ControlData.Button -> {
-                val btn = control.deepCopy() as ControlData.Button
-                val newConfig = TextureConfig(path = relativePath, enabled = true)
-                btn.texture = when (textureType) {
-                    "normal" -> btn.texture.copy(normal = newConfig)
-                    "pressed" -> btn.texture.copy(pressed = newConfig)
-                    "toggled" -> btn.texture.copy(toggled = newConfig)
-                    else -> btn.texture
-                }
-                btn
-            }
-            is ControlData.Joystick -> {
-                val js = control.deepCopy() as ControlData.Joystick
-                val newConfig = TextureConfig(path = relativePath, enabled = true)
-                js.texture = when (textureType) {
-                    "background" -> js.texture.copy(background = newConfig)
-                    "knob" -> js.texture.copy(knob = newConfig)
-                    "backgroundPressed" -> js.texture.copy(backgroundPressed = newConfig)
-                    "knobPressed" -> js.texture.copy(knobPressed = newConfig)
-                    else -> js.texture
-                }
-                js
-            }
-            is ControlData.TouchPad -> {
-                val tp = control.deepCopy() as ControlData.TouchPad
-                val newConfig = TextureConfig(path = relativePath, enabled = true)
-                tp.texture = tp.texture.copy(background = newConfig)
-                tp
-            }
-            is ControlData.MouseWheel -> {
-                val mw = control.deepCopy() as ControlData.MouseWheel
-                val newConfig = TextureConfig(path = relativePath, enabled = true)
-                mw.texture = mw.texture.copy(background = newConfig)
-                mw
-            }
-            is ControlData.Text -> {
-                val txt = control.deepCopy() as ControlData.Text
-                val newConfig = TextureConfig(path = relativePath, enabled = true)
-                txt.texture = txt.texture.copy(background = newConfig)
-                txt
-            }
-            else -> return
-        }
-        
-        val index = layout.controls.indexOfFirst { it.id == control.id }
-        if (index >= 0) {
-            layout.controls[index] = updated
-            controlLayoutView.setPackAssetsDir(assetsDir.toFile())
-            controlLayoutView.loadLayout(layout)
-            controlLayoutView.invalidate()
-            onControlUpdated(updated)
-        }
-    } catch (e: Exception) {
-        Timber.e(e, "Failed to apply imported texture")
+/** A cancelled picker must not leave a new entry in the pack's texture library. */
+internal fun stageTexture(context: Context, uri: Uri): File {
+    val resolver = context.contentResolver
+    val extension = when (resolver.getType(uri)) {
+        "image/svg+xml" -> "svg"
+        "image/jpeg" -> "jpg"
+        "image/webp" -> "webp"
+        "image/bmp", "image/x-ms-bmp" -> "bmp"
+        else -> "png"
     }
+    val staged = File.createTempFile("texture_", ".$extension", context.cacheDir)
+    try {
+        val stream = resolver.openInputStream(uri) ?: throw IOException("Cannot open texture")
+        stream.use { input -> staged.outputStream().use { input.copyTo(it) } }
+        if (TextureLoader.getInstance(context).preview(staged, 640) == null) {
+            throw IOException("Invalid texture image")
+        }
+        return staged
+    } catch (e: Exception) {
+        staged.delete()
+        throw e
+    }
+}
+
+internal fun importTexture(packId: String, staged: File): String {
+    val root = ControlPackManager.createAssetsDirectory(packId) ?: throw IOException("Missing pack")
+    val folder = root.resolve("textures")
+    if (Files.isSymbolicLink(folder)) throw IOException("Invalid texture directory")
+    Files.createDirectories(folder)
+    val relativePath = "textures/${UUID.randomUUID()}.${staged.extension}"
+    val target = root.resolve(relativePath)
+    try {
+        Files.copy(staged.toPath(), target)
+    } catch (e: IOException) {
+        Files.deleteIfExists(target)
+        throw e
+    }
+    return relativePath
 }

@@ -11,6 +11,7 @@ import android.view.View
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
+import com.app.ralaunch.utils.controls.sendBinding
 import com.app.ralaunch.utils.controls.textures.TextureLoader
 import com.app.ralaunch.utils.controls.textures.TextureRenderer
 import com.app.ralaunch.config.AppConfig
@@ -527,11 +528,7 @@ class VirtualJoystick(
                 // 键盘模式：沿用原有输入路径，只将视觉位置改为离散方向
                 val newDirection = calculateDirection(dx, dy, distance)
                 updateKeyboardStickPosition(newDirection)
-                if (newDirection != mCurrentDirection) {
-                    releaseDirection(mCurrentDirection)
-                    pressDirection(newDirection)
-                    mCurrentDirection = newDirection
-                }
+                updateDirection(newDirection)
             }
         }
 
@@ -550,8 +547,7 @@ class VirtualJoystick(
             }
             ControlData.Joystick.Mode.KEYBOARD -> {
                 // 键盘模式：释放按键和组合键
-                releaseDirection(mCurrentDirection)
-                mCurrentDirection = DIR_NONE
+                updateDirection(DIR_NONE)
             }
             ControlData.Joystick.Mode.GAMEPAD -> {
                 // SDL控制器模式：摇杆回中
@@ -629,72 +625,33 @@ class VirtualJoystick(
         return direction
     }
 
-    /**
-     * 按下方向对应的按键
-     * joystickKeys数组：[上W, 右D, 下S, 左A]（可选，如果为null则不发送键盘按键）
-     */
-    private fun pressDirection(direction: Int) {
-        if (direction == DIR_NONE) return
+    private fun updateDirection(direction: Int) {
+        if (direction == mCurrentDirection) return
 
-        // 发送方向键
-        when (direction) {
-            DIR_UP -> mInputBridge.sendKey(castedData.joystickKeys[0], true)
-            DIR_UP_RIGHT -> {
-                mInputBridge.sendKey(castedData.joystickKeys[0], true) // W (up)
-                mInputBridge.sendKey(castedData.joystickKeys[1], true) // D (right)
-            }
-
-            DIR_RIGHT -> mInputBridge.sendKey(castedData.joystickKeys[1], true)
-            DIR_DOWN_RIGHT -> {
-                mInputBridge.sendKey(castedData.joystickKeys[2], true) // S (down)
-                mInputBridge.sendKey(castedData.joystickKeys[1], true) // D (right)
-            }
-
-            DIR_DOWN -> mInputBridge.sendKey(castedData.joystickKeys[2], true)
-            DIR_DOWN_LEFT -> {
-                mInputBridge.sendKey(castedData.joystickKeys[2], true) // S (down)
-                mInputBridge.sendKey(castedData.joystickKeys[3], true) // A (left)
-            }
-
-            DIR_LEFT -> mInputBridge.sendKey(castedData.joystickKeys[3], true)
-            DIR_UP_LEFT -> {
-                mInputBridge.sendKey(castedData.joystickKeys[0], true) // W (up)
-                mInputBridge.sendKey(castedData.joystickKeys[3], true) // A (left)
-            }
+        // 切换到斜向时保留已按住的方向，避免重复触发滚轮或特殊操作。
+        val previous = directionKeys(mCurrentDirection)
+        val next = directionKeys(direction)
+        for (key in previous) {
+            if (key !in next) mInputBridge.sendBinding(key, false)
         }
+        for (key in next) {
+            if (key !in previous) mInputBridge.sendBinding(key, true)
+        }
+        mCurrentDirection = direction
     }
 
-    /**
-     * 释放方向对应的按键
-     */
-    private fun releaseDirection(direction: Int) {
-        if (direction == DIR_NONE) return
-        
-        // 释放方向键
-        when (direction) {
-            DIR_UP -> mInputBridge.sendKey(castedData.joystickKeys[0], false)
-            DIR_UP_RIGHT -> {
-                mInputBridge.sendKey(castedData.joystickKeys[0], false)
-                mInputBridge.sendKey(castedData.joystickKeys[1], false)
-            }
-
-            DIR_RIGHT -> mInputBridge.sendKey(castedData.joystickKeys[1], false)
-            DIR_DOWN_RIGHT -> {
-                mInputBridge.sendKey(castedData.joystickKeys[2], false)
-                mInputBridge.sendKey(castedData.joystickKeys[1], false)
-            }
-
-            DIR_DOWN -> mInputBridge.sendKey(castedData.joystickKeys[2], false)
-            DIR_DOWN_LEFT -> {
-                mInputBridge.sendKey(castedData.joystickKeys[2], false)
-                mInputBridge.sendKey(castedData.joystickKeys[3], false)
-            }
-
-            DIR_LEFT -> mInputBridge.sendKey(castedData.joystickKeys[3], false)
-            DIR_UP_LEFT -> {
-                mInputBridge.sendKey(castedData.joystickKeys[0], false)
-                mInputBridge.sendKey(castedData.joystickKeys[3], false)
-            }
+    private fun directionKeys(direction: Int): Set<ControlData.KeyCode> {
+        val keys = castedData.joystickKeys
+        return when (direction) {
+            DIR_UP -> setOf(keys[0])
+            DIR_UP_RIGHT -> setOf(keys[0], keys[1])
+            DIR_RIGHT -> setOf(keys[1])
+            DIR_DOWN_RIGHT -> setOf(keys[2], keys[1])
+            DIR_DOWN -> setOf(keys[2])
+            DIR_DOWN_LEFT -> setOf(keys[2], keys[3])
+            DIR_LEFT -> setOf(keys[3])
+            DIR_UP_LEFT -> setOf(keys[0], keys[3])
+            else -> emptySet()
         }
     }
 

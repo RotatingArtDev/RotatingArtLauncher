@@ -57,6 +57,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 
@@ -336,7 +337,7 @@ fun AdvancedScreen() {
     }
 }
 
-private fun logArchiveName() = "logs_${LocalDate.now()}.zip"
+private fun logArchiveName() = "logs-${LocalDate.now()}_${Random.nextInt(100_000, 1_000_000)}.zip"
 
 private fun shareLogs(context: Context, zip: File) {
     val uri = FileProvider.getUriForFile(context, RaLaunchFileProvider.AUTHORITY, zip, logArchiveName())

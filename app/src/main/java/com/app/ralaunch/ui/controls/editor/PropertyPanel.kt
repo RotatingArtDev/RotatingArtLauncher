@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.checkerboardBackground
 import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.ui.component.SettingsEditField
 import com.app.ralaunch.ui.component.SettingsSegment
@@ -44,9 +45,8 @@ internal fun BoxWithConstraintsScope.PropertyPanel(
     onDelete: () -> Unit,
     onUpdate: (ControlData) -> Unit,
     onClose: () -> Unit,
-    onOpenKeySelector: ((ControlData.Button) -> Unit)? = null,
+    packId: String?,
     onOpenJoystickKeyMapping: ((ControlData.Joystick) -> Unit)? = null,
-    onOpenTextureSelector: ((ControlData, String) -> Unit)? = null,
     onOpenPolygonEditor: ((ControlData.Button) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -110,8 +110,8 @@ internal fun BoxWithConstraintsScope.PropertyPanel(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         ControlProperties(
-                            control, onUpdate, onOpenKeySelector, onOpenJoystickKeyMapping,
-                            onOpenTextureSelector, onOpenPolygonEditor
+                            control, onUpdate, onOpenJoystickKeyMapping,
+                            packId, onOpenPolygonEditor
                         )
                     }
                 }
@@ -124,9 +124,8 @@ internal fun BoxWithConstraintsScope.PropertyPanel(
 private fun ControlProperties(
     control: ControlData,
     onUpdate: (ControlData) -> Unit,
-    onOpenKeySelector: ((ControlData.Button) -> Unit)?,
     onOpenJoystickKeyMapping: ((ControlData.Joystick) -> Unit)?,
-    onOpenTextureSelector: ((ControlData, String) -> Unit)?,
+    packId: String?,
     onOpenPolygonEditor: ((ControlData.Button) -> Unit)?
 ) {
     PropertySection(title = Strings.editor.categoryBasic) {
@@ -238,8 +237,7 @@ private fun ControlProperties(
             ButtonPropertySection(
                 control = control,
                 onUpdate = onUpdate,
-                onOpenKeySelector = onOpenKeySelector,
-                onOpenTextureSelector = onOpenTextureSelector,
+                packId = packId,
                 onOpenPolygonEditor = onOpenPolygonEditor
             )
         }
@@ -248,28 +246,28 @@ private fun ControlProperties(
                 control = control,
                 onUpdate = onUpdate,
                 onOpenJoystickKeyMapping = onOpenJoystickKeyMapping,
-                onOpenTextureSelector = onOpenTextureSelector
+                packId = packId
             )
         }
         is ControlData.TouchPad -> {
             TouchPadPropertySection(
                 control = control,
                 onUpdate = onUpdate,
-                onOpenTextureSelector = onOpenTextureSelector
+                packId = packId
             )
         }
         is ControlData.MouseWheel -> {
             MouseWheelPropertySection(
                 control = control,
                 onUpdate = onUpdate,
-                onOpenTextureSelector = onOpenTextureSelector
+                packId = packId
             )
         }
         is ControlData.Text -> {
             TextPropertySection(
                 control = control,
                 onUpdate = onUpdate,
-                onOpenTextureSelector = onOpenTextureSelector
+                packId = packId
             )
         }
         is ControlData.RadialMenu -> {
@@ -635,23 +633,10 @@ fun ColorPickerRow(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            // 底色让半透明颜色也能看清
             Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .background(
-                        androidx.compose.ui.graphics.Brush.linearGradient(
-                            colors = listOf(Color(0xFF404040), Color(0xFF606060))
-                        )
-                    )
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(color)
-                )
-            }
+                Modifier.size(36.dp).clip(MaterialTheme.shapes.small)
+                    .checkerboardBackground(5.dp).background(color)
+            )
         }
     }
 

@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import com.app.ralaunch.utils.controls.ControlPackManager
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.models.ControlData
+import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.models.ControlLayout as PackControlLayout
 import timber.log.Timber
 import java.io.File
@@ -68,7 +69,13 @@ class ControlLayout : FrameLayout {
     // ===== 拖拽吸附辅助线系统 =====
     companion object SnapGuide {
         internal const val GRID_SIZE = 50
-        internal const val SNAP_THRESHOLD = 12
+        internal const val MAX_SNAP_THRESHOLD = GRID_SIZE / 2
+
+        // 常驻网格、拖动网格和吸附共用画布中心作为原点。
+        internal fun gridLines(length: Int) = (length / 2 % GRID_SIZE)..length step GRID_SIZE
+
+        internal fun nearestGridLine(position: Int, center: Int): Int =
+            center + Math.round((position - center).toFloat() / GRID_SIZE) * GRID_SIZE
     }
 
     /** 当前活跃的吸附参考线（屏幕像素坐标） */
@@ -115,23 +122,16 @@ class ControlLayout : FrameLayout {
         val w = width.toFloat()
         val h = height.toFloat()
 
-        // 网格
-        var x = 0f
-        while (x <= w) {
-            canvas.drawLine(x, 0f, x, h, mGridPaint)
-            x += GRID_SIZE
+        val cx = width / 2
+        val cy = height / 2
+        for (x in gridLines(width)) {
+            val paint = if (x == cx) mCenterAxisPaint else mGridPaint
+            canvas.drawLine(x.toFloat(), 0f, x.toFloat(), h, paint)
         }
-        var y = 0f
-        while (y <= h) {
-            canvas.drawLine(0f, y, w, y, mGridPaint)
-            y += GRID_SIZE
+        for (y in gridLines(height)) {
+            val paint = if (y == cy) mCenterAxisPaint else mGridPaint
+            canvas.drawLine(0f, y.toFloat(), w, y.toFloat(), paint)
         }
-
-        // 中心十字
-        val cx = w / 2f
-        val cy = h / 2f
-        canvas.drawLine(cx, 0f, cx, h, mCenterAxisPaint)
-        canvas.drawLine(0f, cy, w, cy, mCenterAxisPaint)
     }
 
     private fun drawSnapGuides(canvas: Canvas) {
@@ -174,6 +174,9 @@ class ControlLayout : FrameLayout {
     private fun computeSnap(
         rawLeft: Int, rawTop: Int, viewWidth: Int, viewHeight: Int
     ): Pair<IntArray, Pair<List<Float>, List<Float>>> {
+        val threshold = AppConfig.c.controlSnapThresholdPx.coerceIn(0, MAX_SNAP_THRESHOLD)
+        if (threshold == 0) return intArrayOf(rawLeft, rawTop) to (emptyList<Float>() to emptyList<Float>())
+
         var snapLeft = rawLeft
         var snapTop = rawTop
         val linesX = mutableListOf<Float>()
@@ -184,16 +187,16 @@ class ControlLayout : FrameLayout {
         val rawBottom = rawTop + viewHeight
         val rawCy = rawTop + viewHeight / 2
 
-        val screenCx = canvasWidth / 2
-        val screenCy = canvasHeight / 2
+        val screenCx = width / 2
+        val screenCy = height / 2
 
         // --- X 轴吸附 ---
-        var bestDx = SNAP_THRESHOLD + 1
+        var bestDx = threshold + 1
         var bestSnapX = rawLeft
         var bestLineX = -1f
 
         // 网格吸附（左边缘）
-        val gridSnapLeft = Math.round(rawLeft.toFloat() / GRID_SIZE) * GRID_SIZE
+        val gridSnapLeft = nearestGridLine(rawLeft, screenCx)
         val dxGrid = abs(rawLeft - gridSnapLeft)
         if (dxGrid < bestDx) { bestDx = dxGrid; bestSnapX = gridSnapLeft; bestLineX = gridSnapLeft.toFloat() }
 
@@ -214,18 +217,18 @@ class ControlLayout : FrameLayout {
             if (dCx < bestDx) { bestDx = dCx; bestSnapX = target - viewWidth / 2; bestLineX = target.toFloat() }
         }
 
-        if (bestDx <= SNAP_THRESHOLD) {
+        if (bestDx <= threshold) {
             snapLeft = bestSnapX
             if (bestLineX >= 0f) linesX.add(bestLineX)
         }
 
         // --- Y 轴吸附 ---
-        var bestDy = SNAP_THRESHOLD + 1
+        var bestDy = threshold + 1
         var bestSnapY = rawTop
         var bestLineY = -1f
 
         // 网格吸附（上边缘）
-        val gridSnapTop = Math.round(rawTop.toFloat() / GRID_SIZE) * GRID_SIZE
+        val gridSnapTop = nearestGridLine(rawTop, screenCy)
         val dyGrid = abs(rawTop - gridSnapTop)
         if (dyGrid < bestDy) { bestDy = dyGrid; bestSnapY = gridSnapTop; bestLineY = gridSnapTop.toFloat() }
 
@@ -243,7 +246,7 @@ class ControlLayout : FrameLayout {
             if (dCy < bestDy) { bestDy = dCy; bestSnapY = target - viewHeight / 2; bestLineY = target.toFloat() }
         }
 
-        if (bestDy <= SNAP_THRESHOLD) {
+        if (bestDy <= threshold) {
             snapTop = bestSnapY
             if (bestLineY >= 0f) linesY.add(bestLineY)
         }
@@ -546,17 +549,6 @@ class ControlLayout : FrameLayout {
         }
     }
     
-    /**
-     * 设置控件包资源目录（用于加载纹理）
-     */
-    fun setPackAssetsDir(dir: File?) {
-        currentAssetsDir = dir
-        // 更新所有现有控件的资源目录
-        mControls.forEach { controlView ->
-            controlView.setPackAssetsDir(dir)
-        }
-    }
-
     /**
      * 创建控制View
      */

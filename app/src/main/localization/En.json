@@ -729,6 +729,8 @@
   "editor.texture": "Texture",
   "editor.textureBackgroundPressed": "Texture Background Pressed",
   "editor.textureKnobPressed": "Texture Knob Pressed",
+  "editor.textureLibrary": "Pack textures",
+  "editor.textureOpacity": "Opacity",
   "editor.textureSet": "Texture Set",
   "editor.textureStates.background": "Background",
   "editor.textureStates.clear": "Clear Texture",

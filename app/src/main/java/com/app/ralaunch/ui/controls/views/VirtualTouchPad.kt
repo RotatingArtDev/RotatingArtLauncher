@@ -16,6 +16,7 @@ import com.app.ralaunch.utils.controls.bridges.SDLInputBridge
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
 import com.app.ralaunch.config.AppConfig
+import java.io.File
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -68,6 +69,10 @@ class VirtualTouchPad(
     private val idleDelayHandler = Handler(context.mainLooper)
     private val clickDelayHandler = Handler(context.mainLooper)
     private var currentState = TouchPadState.IDLE
+
+    private val backgroundTexture = ControlBackgroundTexture(this)
+
+    override fun setPackAssetsDir(dir: File?) = backgroundTexture.setPackAssetsDir(dir)
 
     // 绘制相关
     private lateinit var backgroundPaint: Paint
@@ -269,7 +274,9 @@ class VirtualTouchPad(
 
         // 绘制矩形（圆角矩形）
         val cornerRadius = dpToPx(castedData.cornerRadius)
-        canvas.drawRoundRect(paintRect, cornerRadius, cornerRadius, backgroundPaint)
+        if (!backgroundTexture.draw(canvas, castedData.texture.background, paintRect, castedData.opacity, cornerRadius)) {
+            canvas.drawRoundRect(paintRect, cornerRadius, cornerRadius, backgroundPaint)
+        }
         canvas.drawRoundRect(paintRect, cornerRadius, cornerRadius, strokePaint)
 
         // 恢复旋转

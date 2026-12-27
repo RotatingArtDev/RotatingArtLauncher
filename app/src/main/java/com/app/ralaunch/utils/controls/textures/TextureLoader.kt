@@ -11,6 +11,7 @@ import timber.log.Timber
 import com.caverock.androidsvg.SVG
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.lang.ref.WeakReference
 
 /**
@@ -355,3 +356,15 @@ class TextureLoader private constructor(context: Context) {
     }
 }
 
+internal fun resolveTextureAsset(dir: File, path: String): File? {
+    if (path.isBlank() || File(path).isAbsolute) return null
+    return try {
+        val root = dir.canonicalFile
+        val asset = File(root, path).canonicalFile
+        asset.takeIf { it.startsWith(root) && it.isFile }
+    } catch (_: IOException) {
+        null
+    } catch (_: SecurityException) {
+        null
+    }
+}

@@ -13,6 +13,7 @@ import android.view.View
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.ui.controls.views.ControlView
+import java.io.File
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -40,6 +41,10 @@ class VirtualText(
 
     private val castedData: ControlData.Text
         get() = controlData as ControlData.Text
+
+    private val backgroundTexture = ControlBackgroundTexture(this)
+
+    override fun setPackAssetsDir(dir: File?) = backgroundTexture.setPackAssetsDir(dir)
 
     // 绘制相关
     private lateinit var mBackgroundPaint: Paint
@@ -147,17 +152,20 @@ class VirtualText(
         val displayText = castedData.displayText
 
         // 绘制背景
-        if (displayText.isNotEmpty()) {
-            when (castedData.shape) {
-                ControlData.Text.Shape.CIRCLE -> {
-                    canvas.drawCircle(centerX, centerY, radius, mBackgroundPaint)
-                    canvas.drawCircle(centerX, centerY, radius, mStrokePaint)
-                }
-                ControlData.Text.Shape.RECTANGLE -> {
-                    val cornerRadius = dpToPx(controlData.cornerRadius)
-                    canvas.drawRoundRect(mRectF, cornerRadius, cornerRadius, mBackgroundPaint)
-                    canvas.drawRoundRect(mRectF, cornerRadius, cornerRadius, mStrokePaint)
-                }
+        val cornerRadius = when (castedData.shape) {
+            ControlData.Text.Shape.CIRCLE -> null
+            ControlData.Text.Shape.RECTANGLE -> dpToPx(controlData.cornerRadius)
+        }
+        val textured = backgroundTexture.draw(
+            canvas, castedData.texture.background, mRectF, controlData.opacity, cornerRadius
+        )
+        if (textured || displayText.isNotEmpty()) {
+            if (cornerRadius == null) {
+                if (!textured) canvas.drawCircle(centerX, centerY, radius, mBackgroundPaint)
+                canvas.drawCircle(centerX, centerY, radius, mStrokePaint)
+            } else {
+                if (!textured) canvas.drawRoundRect(mRectF, cornerRadius, cornerRadius, mBackgroundPaint)
+                canvas.drawRoundRect(mRectF, cornerRadius, cornerRadius, mStrokePaint)
             }
         }
 

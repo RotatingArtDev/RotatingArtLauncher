@@ -149,6 +149,7 @@ object KeyMapper {
         keys[ControlData.KeyCode.KEYBOARD_KP_9] = Strings.keys.numpad9
 
         // 小键盘功能键
+        keys[ControlData.KeyCode.KEYBOARD_NUMLOCKCLEAR] = "Num Lock"
         keys[ControlData.KeyCode.KEYBOARD_KP_PLUS] = Strings.keys.numpadPlus
         keys[ControlData.KeyCode.KEYBOARD_KP_MINUS] = Strings.keys.numpadMinus
         keys[ControlData.KeyCode.KEYBOARD_KP_MULTIPLY] = Strings.keys.numpadMultiply

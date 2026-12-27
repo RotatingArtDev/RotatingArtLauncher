@@ -1,9 +1,6 @@
 package com.app.ralaunch.ui.controls.overlay
 
-import android.net.Uri
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -19,8 +16,6 @@ import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.models.ControlLayout
 import com.app.ralaunch.utils.controls.ControlPackManager
-import com.app.ralaunch.utils.controls.textures.TextureConfig
-import com.app.ralaunch.utils.controls.textures.TextureLoader
 import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
 import com.app.ralaunch.ui.controls.editor.*
 import com.app.ralaunch.config.AppConfig
@@ -85,33 +80,8 @@ fun GameControlsOverlay(
     var hasUnsavedChanges by remember { mutableStateOf(false) }
     
     // 对话框状态
-    var showKeySelector by remember { mutableStateOf<ControlData.Button?>(null) }
     var showJoystickKeyMapping by remember { mutableStateOf<ControlData.Joystick?>(null) }
-    var showTextureSelector by remember { mutableStateOf<Pair<ControlData, String>?>(null) }
     var showPolygonEditor by remember { mutableStateOf<ControlData.Button?>(null) }
-    
-    // 图片选择器
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let { selectedUri ->
-            // 处理选择的图片
-            showTextureSelector?.let { (control, textureType) ->
-                handleImagePicked(
-                    context = context,
-                    uri = selectedUri,
-                    control = control,
-                    textureType = textureType,
-                    controlLayoutView = controlLayoutView,
-                    onControlUpdated = { updated ->
-                        selectedControl = updated
-                        hasUnsavedChanges = true
-                    }
-                )
-                showTextureSelector = null
-            }
-        }
-    }
     
     fun finishEditing() {
         showExitDialog = false
@@ -272,9 +242,8 @@ fun GameControlsOverlay(
                     selectedControl = updatedControl
                 },
                 onClose = { selectedControl = null },
-                onOpenKeySelector = { button -> showKeySelector = button },
                 onOpenJoystickKeyMapping = { joystick -> showJoystickKeyMapping = joystick },
-                onOpenTextureSelector = { control, type -> showTextureSelector = control to type },
+                packId = controlLayoutView.currentLayout?.id,
                 onOpenPolygonEditor = { button -> showPolygonEditor = button },
                 onDuplicate = {
                     val layout = controlLayoutView.currentLayout ?: return@PropertyPanel
@@ -323,28 +292,6 @@ fun GameControlsOverlay(
         androidx.compose.ui.window.Dialog(onDismissRequest = {}) { CircularProgressIndicator() }
     }
 
-    // 按键绑定选择器对话框
-    showKeySelector?.let { button ->
-        KeyBindingDialog(
-            initialGamepadMode = button.keycode.type == ControlData.KeyType.GAMEPAD,
-            onKeySelected = { keyCode, _ ->
-                val updated = button.deepCopy() as ControlData.Button
-                updated.keycode = keyCode
-                // 更新到布局 - 使用 id 作为标识
-                val layout = controlLayoutView.currentLayout ?: return@KeyBindingDialog
-                if (updateControlInLayout(layout, updated)) {
-                    controlLayoutView.loadLayout(layout)
-                    hasUnsavedChanges = true
-                }
-                if (selectedControl?.id == button.id) {
-                    selectedControl = updated
-                }
-                showKeySelector = null
-            },
-            onDismiss = { showKeySelector = null }
-        )
-    }
-
     // 摇杆键位映射
     showJoystickKeyMapping?.let { joystick ->
         JoystickKeyMappingDialog(
@@ -364,76 +311,6 @@ fun GameControlsOverlay(
                 showJoystickKeyMapping = null
             },
             onDismiss = { showJoystickKeyMapping = null }
-        )
-    }
-    
-    // 纹理选择对话框
-    showTextureSelector?.let { (control, textureType) ->
-        TextureSelectorDialog(
-            control = control,
-            textureType = textureType,
-            packId = controlLayoutView.currentLayout?.id,
-            onUpdateButtonTexture = { btn, type, path, enabled -> 
-                val updated = btn.deepCopy() as ControlData.Button
-                val newConfig = TextureConfig(path = path, enabled = enabled)
-                updated.texture = when (type) {
-                    "normal" -> updated.texture.copy(normal = newConfig)
-                    "pressed" -> updated.texture.copy(pressed = newConfig)
-                    "toggled" -> updated.texture.copy(toggled = newConfig)
-                    else -> updated.texture
-                }
-                // 清除纹理缓存
-                if (path.isNotEmpty()) {
-                    val assetsDir = ControlPackManager.assetsDirectory(controlLayoutView.currentLayout?.id ?: "")
-                    assetsDir?.let {
-                        val textureLoader = TextureLoader.getInstance(context)
-                        textureLoader.evictFromCache(it.resolve(path).toString())
-                    }
-                }
-                // 更新到布局
-                val layout = controlLayoutView.currentLayout ?: return@TextureSelectorDialog
-                if (updateControlInLayout(layout, updated)) {
-                    controlLayoutView.loadLayout(layout)
-                    controlLayoutView.invalidate()
-                    hasUnsavedChanges = true
-                }
-                if (selectedControl?.id == btn.id) {
-                    selectedControl = updated
-                }
-                showTextureSelector = null
-            },
-            onUpdateJoystickTexture = { js, type, path, enabled -> 
-                val updated = js.deepCopy() as ControlData.Joystick
-                val newConfig = TextureConfig(path = path, enabled = enabled)
-                updated.texture = when (type) {
-                    "background" -> updated.texture.copy(background = newConfig)
-                    "knob" -> updated.texture.copy(knob = newConfig)
-                    "backgroundPressed" -> updated.texture.copy(backgroundPressed = newConfig)
-                    "knobPressed" -> updated.texture.copy(knobPressed = newConfig)
-                    else -> updated.texture
-                }
-                // 清除纹理缓存
-                if (path.isNotEmpty()) {
-                    val assetsDir = ControlPackManager.assetsDirectory(controlLayoutView.currentLayout?.id ?: "")
-                    assetsDir?.let {
-                        val textureLoader = TextureLoader.getInstance(context)
-                        textureLoader.evictFromCache(it.resolve(path).toString())
-                    }
-                }
-                // 更新到布局
-                val layout = controlLayoutView.currentLayout ?: return@TextureSelectorDialog
-                if (updateControlInLayout(layout, updated)) {
-                    controlLayoutView.loadLayout(layout)
-                    controlLayoutView.invalidate()
-                    hasUnsavedChanges = true
-                }
-                if (selectedControl?.id == js.id) {
-                    selectedControl = updated
-                }
-                showTextureSelector = null
-            },
-            onPickImage = { imagePickerLauncher.launch("image/*") },
-            onDismiss = { showTextureSelector = null }
         )
     }
     

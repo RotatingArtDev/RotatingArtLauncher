@@ -16,7 +16,8 @@ import java.util.UUID
  * 管理编辑器状态、选中控件以及数据持久化
  */
 class ControlEditorState(
-    private val scope: CoroutineScope
+    private val scope: CoroutineScope,
+    private val onSaveFailed: () -> Unit
 ) {
 
     // 菜单是否展开 (悬浮球展开状态)
@@ -47,10 +48,6 @@ class ControlEditorState(
     private val _showExitDialog = MutableStateFlow(false)
     val showExitDialog: StateFlow<Boolean> = _showExitDialog.asStateFlow()
 
-    // 按键选择器对话框是否显示 (及目标控件)
-    private val _showKeySelector = MutableStateFlow<ControlData.Button?>(null)
-    val showKeySelector: StateFlow<ControlData.Button?> = _showKeySelector.asStateFlow()
-
     // 摇杆键位映射对话框是否显示 (及目标控件)
     private val _showJoystickKeyMapping = MutableStateFlow<ControlData.Joystick?>(null)
     val showJoystickKeyMapping: StateFlow<ControlData.Joystick?> = _showJoystickKeyMapping.asStateFlow()
@@ -59,25 +56,15 @@ class ControlEditorState(
     private val _showEditorSettings = MutableStateFlow(false)
     val showEditorSettings: StateFlow<Boolean> = _showEditorSettings.asStateFlow()
 
-    // 纹理选择器对话框 (Button, Joystick 等)
-    private val _showTextureSelector = MutableStateFlow<Pair<ControlData, String>?>(null)
-    val showTextureSelector: StateFlow<Pair<ControlData, String>?> = _showTextureSelector.asStateFlow()
-
     // 多边形编辑器对话框
     private val _showPolygonEditor = MutableStateFlow<ControlData.Button?>(null)
     val showPolygonEditor: StateFlow<ControlData.Button?> = _showPolygonEditor.asStateFlow()
-
-    // 图片选择请求事件 (由 Activity 消费)
-    private val _pickImageRequest = MutableStateFlow(false)
-    val pickImageRequest: StateFlow<Boolean> = _pickImageRequest.asStateFlow()
 
     // 网格显示开关（默认关闭）
     private val _isGridVisible = MutableStateFlow(false)
     val isGridVisible: StateFlow<Boolean> = _isGridVisible.asStateFlow()
 
-    // 未保存变更标记
-    private val _hasUnsavedChanges = MutableStateFlow(false)
-    val hasUnsavedChanges: StateFlow<Boolean> = _hasUnsavedChanges.asStateFlow()
+    private var saving = false
 
     // 原始布局快照 (用于检测变更)
     private var originalLayoutSnapshot: String? = null
@@ -93,31 +80,8 @@ class ControlEditorState(
             val layout = ControlPackManager.layout(packId)
             _layoutState.value = layout
             // 保存原始快照用于检测变更
-            originalLayoutSnapshot = layout?.let { serializeLayout(it) }
-            _hasUnsavedChanges.value = false
+            originalLayoutSnapshot = layout?.toJson()
         }
-    }
-
-    /**
-     * 序列化布局为字符串 (用于比较)
-     */
-    private fun serializeLayout(layout: ControlLayout): String {
-        return kotlinx.serialization.json.Json.encodeToString(
-            ControlLayout.serializer(), layout
-        )
-    }
-
-    /**
-     * 检测是否有未保存的变更
-     */
-    private fun checkUnsavedChanges() {
-        val current = _layoutState.value
-        if (current == null) {
-            _hasUnsavedChanges.value = false
-            return
-        }
-        val currentSnapshot = serializeLayout(current)
-        _hasUnsavedChanges.value = currentSnapshot != originalLayoutSnapshot
     }
 
     /**
@@ -136,7 +100,6 @@ class ControlEditorState(
         _layoutState.value = layout.copy(controls = newControls).also { updatedLayout ->
             updatedLayout.id = layout.id
         }
-        checkUnsavedChanges()
     }
 
     /**
@@ -203,7 +166,6 @@ class ControlEditorState(
         newControls.add(newControl)
         updateLayoutWithControls(newControls)
         selectControl(newControl)
-        saveLayout()
     }
 
     /**
@@ -218,7 +180,6 @@ class ControlEditorState(
         
         updateLayoutWithControls(newControls)
         selectControl(null)
-        saveLayout()
     }
 
     /**
@@ -241,20 +202,30 @@ class ControlEditorState(
         newControls.add(duplicated)
         updateLayoutWithControls(newControls)
         selectControl(duplicated)
-        saveLayout()
     }
 
     /**
      * 保存布局
      */
-    fun saveLayout() {
+    fun saveLayout(onSaved: () -> Unit = {}) {
+        if (saving) return
         val packId = currentPackId ?: return
         val layout = _layoutState.value ?: return
+        // 拖动会直接修改控件，后台写入只能使用点击保存时的快照。
+        val snapshot = layout.toJson()
+        saving = true
         scope.launch {
-            ControlPackManager.save(packId, layout)
-            // 更新原始快照
-            originalLayoutSnapshot = serializeLayout(layout)
-            _hasUnsavedChanges.value = false
+            try {
+                val savedLayout = ControlLayout.json.decodeFromString(ControlLayout.serializer(), snapshot)
+                ControlPackManager.save(packId, savedLayout)
+                originalLayoutSnapshot = snapshot
+            } catch (_: java.io.IOException) {
+                onSaveFailed()
+                return@launch
+            } finally {
+                saving = false
+            }
+            onSaved()
         }
     }
 
@@ -264,7 +235,8 @@ class ControlEditorState(
      * 请求退出 (会检查未保存变更)
      */
     fun requestExit(): Boolean {
-        if (_hasUnsavedChanges.value) {
+        if (saving) return false
+        if (_layoutState.value?.toJson() != originalLayoutSnapshot) {
             _showExitDialog.value = true
             return false // 表示需要确认
         }
@@ -275,6 +247,7 @@ class ControlEditorState(
      * 关闭退出确认对话框
      */
     fun dismissExitDialog() {
+        if (saving) return
         _showExitDialog.value = false
     }
 
@@ -282,41 +255,19 @@ class ControlEditorState(
      * 保存并退出
      */
     fun saveAndExit(onExit: () -> Unit) {
-        saveLayout()
-        _showExitDialog.value = false
-        onExit()
+        saveLayout {
+            _showExitDialog.value = false
+            onExit()
+        }
     }
 
     /**
      * 不保存直接退出
      */
     fun exitWithoutSaving(onExit: () -> Unit) {
+        if (saving) return
         _showExitDialog.value = false
         onExit()
-    }
-
-    /**
-     * 显示按键选择器
-     */
-    fun showKeySelector(button: ControlData.Button) {
-        _showKeySelector.value = button
-    }
-
-    /**
-     * 关闭按键选择器
-     */
-    fun dismissKeySelector() {
-        _showKeySelector.value = null
-    }
-
-    /**
-     * 更新按钮的按键映射
-     */
-    fun updateButtonKeycode(button: ControlData.Button, keycode: ControlData.KeyCode) {
-        val updated = button.deepCopy() as ControlData.Button
-        updated.keycode = keycode
-        updateControl(updated)
-        _showKeySelector.value = null
     }
 
     /**
@@ -358,22 +309,6 @@ class ControlEditorState(
     }
 
     /**
-     * 显示纹理选择器
-     * @param control 目标控件
-     * @param textureType 纹理类型 (如 "normal", "pressed", "background", "knob" 等)
-     */
-    fun showTextureSelector(control: ControlData, textureType: String) {
-        _showTextureSelector.value = Pair(control, textureType)
-    }
-
-    /**
-     * 关闭纹理选择器
-     */
-    fun dismissTextureSelector() {
-        _showTextureSelector.value = null
-    }
-
-    /**
      * 显示多边形编辑器
      */
     fun showPolygonEditor(button: ControlData.Button) {
@@ -395,82 +330,6 @@ class ControlEditorState(
         updated.polygonPoints = points
         updateControl(updated)
         _showPolygonEditor.value = null
-    }
-
-    /**
-     * 请求选择图片
-     */
-    fun requestPickImage() {
-        _pickImageRequest.value = true
-    }
-
-    /**
-     * 清除图片选择请求
-     */
-    fun clearPickImageRequest() {
-        _pickImageRequest.value = false
-    }
-
-    /**
-     * 处理图片选择结果
-     */
-    fun onImagePicked(imagePath: String) {
-        val (control, textureType) = _showTextureSelector.value ?: return
-        
-        when (control) {
-            is ControlData.Button -> updateButtonTexture(control, textureType, imagePath, true)
-            is ControlData.Joystick -> updateJoystickTexture(control, textureType, imagePath, true)
-            else -> {}
-        }
-    }
-
-    /**
-     * 更新按钮纹理
-     */
-    fun updateButtonTexture(
-        button: ControlData.Button,
-        textureType: String,
-        path: String,
-        enabled: Boolean
-    ) {
-        val updated = button.deepCopy() as ControlData.Button
-        val newConfig = com.app.ralaunch.utils.controls.textures.TextureConfig(
-            path = path,
-            enabled = enabled
-        )
-        updated.texture = when (textureType) {
-            "normal" -> updated.texture.copy(normal = newConfig)
-            "pressed" -> updated.texture.copy(pressed = newConfig)
-            "toggled" -> updated.texture.copy(toggled = newConfig)
-            else -> updated.texture
-        }
-        updateControl(updated)
-        _showTextureSelector.value = null
-    }
-
-    /**
-     * 更新摇杆纹理
-     */
-    fun updateJoystickTexture(
-        joystick: ControlData.Joystick,
-        textureType: String,
-        path: String,
-        enabled: Boolean
-    ) {
-        val updated = joystick.deepCopy() as ControlData.Joystick
-        val newConfig = com.app.ralaunch.utils.controls.textures.TextureConfig(
-            path = path,
-            enabled = enabled
-        )
-        updated.texture = when (textureType) {
-            "background" -> updated.texture.copy(background = newConfig)
-            "knob" -> updated.texture.copy(knob = newConfig)
-            "backgroundPressed" -> updated.texture.copy(backgroundPressed = newConfig)
-            "knobPressed" -> updated.texture.copy(knobPressed = newConfig)
-            else -> updated.texture
-        }
-        updateControl(updated)
-        _showTextureSelector.value = null
     }
 }
 

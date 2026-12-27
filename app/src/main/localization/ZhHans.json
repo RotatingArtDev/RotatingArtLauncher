@@ -729,6 +729,8 @@
   "editor.texture": "纹理",
   "editor.textureBackgroundPressed": "按下背景",
   "editor.textureKnobPressed": "按下摇杆球",
+  "editor.textureLibrary": "控件包纹理",
+  "editor.textureOpacity": "不透明度",
   "editor.textureSet": "已设置纹理",
   "editor.textureStates.background": "背景",
   "editor.textureStates.clear": "清除纹理",

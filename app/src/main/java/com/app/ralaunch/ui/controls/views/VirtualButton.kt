@@ -13,9 +13,9 @@ import android.text.TextPaint
 import android.view.View
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
-import com.app.ralaunch.utils.controls.ControlSpecialActionHandler
 import com.app.ralaunch.utils.controls.ControlsSharedState
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
+import com.app.ralaunch.utils.controls.sendBinding
 import com.app.ralaunch.utils.controls.textures.TextureLoader
 import com.app.ralaunch.utils.controls.textures.TextureRenderer
 import java.io.File
@@ -542,7 +542,8 @@ class VirtualButton(
     private fun handlePress() {
         mIsPressed = true
 
-        if (ControlSpecialActionHandler.handlePress(castedData.keycode, mInputBridge)) {
+        if (castedData.keycode.type == ControlData.KeyType.SPECIAL) {
+            mInputBridge.sendBinding(castedData.keycode, true)
             invalidate()
             return
         }
@@ -550,10 +551,10 @@ class VirtualButton(
         if (castedData.isToggle) {
             // 切换按钮：切换状态
             mIsToggled = !mIsToggled
-            sendInput(mIsToggled)
+            mInputBridge.sendBinding(castedData.keycode, mIsToggled)
         } else {
             // 普通按钮：按下
-            sendInput(true)
+            mInputBridge.sendBinding(castedData.keycode, true)
         }
 
         invalidate()
@@ -564,47 +565,11 @@ class VirtualButton(
 
         if (!castedData.isToggle) {
             // 普通按钮：释放
-            sendInput(false)
+            mInputBridge.sendBinding(castedData.keycode, false)
         }
 
         // 切换按钮不在释放时发送事件
         invalidate()
-    }
-
-    private fun sendInput(isDown: Boolean) {
-
-        when {
-            castedData.keycode.type == ControlData.KeyType.KEYBOARD -> {
-                // 键盘按键
-                mInputBridge.sendKey(castedData.keycode, isDown)
-            }
-            castedData.keycode.code >= ControlData.KeyCode.XBOX_TRIGGER_RIGHT.code && castedData.keycode.code <= ControlData.KeyCode.XBOX_TRIGGER_LEFT.code -> {
-                // Xbox控制器触发器 (范围: -220 到 -221)
-                val triggerValue = if (isDown) 1.0f else -1.0f
-                mInputBridge.sendXboxTrigger(castedData.keycode, triggerValue)
-            }
-            castedData.keycode.code >= ControlData.KeyCode.XBOX_BUTTON_DPAD_RIGHT.code && castedData.keycode.code <= ControlData.KeyCode.XBOX_BUTTON_A.code -> {
-                // Xbox控制器按钮 (范围: -200 到 -214)
-                mInputBridge.sendXboxButton(castedData.keycode, isDown)
-            }
-            castedData.keycode == ControlData.KeyCode.MOUSE_WHEEL_UP || castedData.keycode == ControlData.KeyCode.MOUSE_WHEEL_DOWN -> {
-                // 鼠标滚轮 (MOUSE_WHEEL_UP=-4, MOUSE_WHEEL_DOWN=-5)
-                // 只在按下时发送滚轮事件，释放时不发送
-                if (isDown) {
-                    val scrollY = if (castedData.keycode == ControlData.KeyCode.MOUSE_WHEEL_UP) 1.0f else -1.0f
-                    mInputBridge.sendMouseWheel(scrollY)
-                }
-            }
-            castedData.keycode.code >= ControlData.KeyCode.MOUSE_MIDDLE.code && castedData.keycode.code <= ControlData.KeyCode.MOUSE_LEFT.code -> {
-                // 鼠标按键 (范围: -1 到 -3)
-                // 计算按钮中心点的屏幕坐标
-                val location = IntArray(2)
-                getLocationOnScreen(location)
-
-                mInputBridge.sendMouseButton(castedData.keycode, isDown)
-            }
-            // SPECIAL_KEYBOARD (-100) 不在这里处理，在handlePress中特殊处理
-        }
     }
 
     /**
@@ -613,7 +578,7 @@ class VirtualButton(
     fun resetToggle() {
         if (mIsToggled) {
             mIsToggled = false
-            sendInput(false)
+            mInputBridge.sendBinding(castedData.keycode, false)
             invalidate()
         }
     }

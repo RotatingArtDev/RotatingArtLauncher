@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.utils.controls.KeyMapper
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.ui.component.SettingsEditField
 
@@ -23,8 +22,7 @@ import com.app.ralaunch.ui.component.SettingsEditField
 fun ButtonPropertySection(
     control: ControlData.Button,
     onUpdate: (ControlData) -> Unit,
-    onOpenKeySelector: ((ControlData.Button) -> Unit)?,
-    onOpenTextureSelector: ((ControlData, String) -> Unit)?,
+    packId: String?,
     onOpenPolygonEditor: ((ControlData.Button) -> Unit)?
 ) {
     PropertySection(title = Strings.editor.buttonSettings) {
@@ -36,10 +34,10 @@ fun ButtonPropertySection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(Strings.editor.keyMapping, style = MaterialTheme.typography.bodyMedium)
-                FilledTonalButton(
-                    onClick = { onOpenKeySelector?.invoke(control) }
-                ) {
-                    Text(KeyMapper.getKeyName(control.keycode))
+                KeyBindingButton(control.keycode) { code, _ ->
+                    val updated = control.deepCopy() as ControlData.Button
+                    updated.keycode = code
+                    onUpdate(updated)
                 }
             }
         }
@@ -139,27 +137,27 @@ fun ButtonPropertySection(
     // 按钮纹理设置
     PropertySection(title = Strings.editor.texture) {
         item {
-            TextureSettingItem(
-                label = Strings.editor.textureStates.normal,
-                hasTexture = control.texture.normal.enabled,
-                onClick = { onOpenTextureSelector?.invoke(control, "normal") }
-            )
+            TextureSettingItem(Strings.editor.textureStates.normal, packId, control.texture.normal) { texture ->
+                val updated = control.deepCopy() as ControlData.Button
+                updated.texture = updated.texture.copy(normal = texture)
+                onUpdate(updated)
+            }
         }
         item {
-            TextureSettingItem(
-                label = Strings.editor.textureStates.pressed,
-                hasTexture = control.texture.pressed.enabled,
-                onClick = { onOpenTextureSelector?.invoke(control, "pressed") }
-            )
+            TextureSettingItem(Strings.editor.textureStates.pressed, packId, control.texture.pressed) { texture ->
+                val updated = control.deepCopy() as ControlData.Button
+                updated.texture = updated.texture.copy(pressed = texture)
+                onUpdate(updated)
+            }
         }
 
         if (control.isToggle) {
             item {
-                TextureSettingItem(
-                    label = Strings.editor.textureStates.toggled,
-                    hasTexture = control.texture.toggled.enabled,
-                    onClick = { onOpenTextureSelector?.invoke(control, "toggled") }
-                )
+                TextureSettingItem(Strings.editor.textureStates.toggled, packId, control.texture.toggled) { texture ->
+                    val updated = control.deepCopy() as ControlData.Button
+                    updated.texture = updated.texture.copy(toggled = texture)
+                    onUpdate(updated)
+                }
             }
         }
 
@@ -188,7 +186,7 @@ fun JoystickPropertySection(
     control: ControlData.Joystick,
     onUpdate: (ControlData) -> Unit,
     onOpenJoystickKeyMapping: ((ControlData.Joystick) -> Unit)?,
-    onOpenTextureSelector: ((ControlData, String) -> Unit)?
+    packId: String?
 ) {
     PropertySection(title = Strings.editor.joystickSettings) {
         paddedItem {
@@ -279,18 +277,18 @@ fun JoystickPropertySection(
     // 摇杆纹理设置
     PropertySection(title = Strings.editor.texture) {
         item {
-            TextureSettingItem(
-                label = Strings.editor.textureStates.background,
-                hasTexture = control.texture.background.enabled,
-                onClick = { onOpenTextureSelector?.invoke(control, "background") }
-            )
+            TextureSettingItem(Strings.editor.textureStates.background, packId, control.texture.background) { texture ->
+                val updated = control.deepCopy() as ControlData.Joystick
+                updated.texture = updated.texture.copy(background = texture)
+                onUpdate(updated)
+            }
         }
         item {
-            TextureSettingItem(
-                label = Strings.editor.textureStates.knob,
-                hasTexture = control.texture.knob.enabled,
-                onClick = { onOpenTextureSelector?.invoke(control, "knob") }
-            )
+            TextureSettingItem(Strings.editor.textureStates.knob, packId, control.texture.knob) { texture ->
+                val updated = control.deepCopy() as ControlData.Joystick
+                updated.texture = updated.texture.copy(knob = texture)
+                onUpdate(updated)
+            }
         }
     }
 }
@@ -302,7 +300,7 @@ fun JoystickPropertySection(
 fun TouchPadPropertySection(
     control: ControlData.TouchPad,
     onUpdate: (ControlData) -> Unit,
-    onOpenTextureSelector: ((ControlData, String) -> Unit)?
+    packId: String?
 ) {
     PropertySection(title = Strings.editor.touchpadSettings) {
         item {
@@ -322,11 +320,11 @@ fun TouchPadPropertySection(
 
     PropertySection(title = Strings.editor.texture) {
         item {
-            TextureSettingItem(
-                label = Strings.editor.textureStates.background,
-                hasTexture = control.texture.background.enabled,
-                onClick = { onOpenTextureSelector?.invoke(control, "background") }
-            )
+            TextureSettingItem(Strings.editor.textureStates.background, packId, control.texture.background) { texture ->
+                val updated = control.deepCopy() as ControlData.TouchPad
+                updated.texture = updated.texture.copy(background = texture)
+                onUpdate(updated)
+            }
         }
     }
 }
@@ -338,7 +336,7 @@ fun TouchPadPropertySection(
 fun MouseWheelPropertySection(
     control: ControlData.MouseWheel,
     onUpdate: (ControlData) -> Unit,
-    onOpenTextureSelector: ((ControlData, String) -> Unit)?
+    packId: String?
 ) {
     PropertySection(title = Strings.editor.mousewheelSettings) {
         paddedItem {
@@ -402,11 +400,11 @@ fun MouseWheelPropertySection(
 
     PropertySection(title = Strings.editor.texture) {
         item {
-            TextureSettingItem(
-                label = Strings.editor.textureStates.background,
-                hasTexture = control.texture.background.enabled,
-                onClick = { onOpenTextureSelector?.invoke(control, "background") }
-            )
+            TextureSettingItem(Strings.editor.textureStates.background, packId, control.texture.background) { texture ->
+                val updated = control.deepCopy() as ControlData.MouseWheel
+                updated.texture = updated.texture.copy(background = texture)
+                onUpdate(updated)
+            }
         }
     }
 }
@@ -418,7 +416,7 @@ fun MouseWheelPropertySection(
 fun TextPropertySection(
     control: ControlData.Text,
     onUpdate: (ControlData) -> Unit,
-    onOpenTextureSelector: ((ControlData, String) -> Unit)?
+    packId: String?
 ) {
     PropertySection(title = Strings.editor.textSettings) {
         item {
@@ -460,11 +458,11 @@ fun TextPropertySection(
 
     PropertySection(title = Strings.editor.texture) {
         item {
-            TextureSettingItem(
-                label = Strings.editor.textureStates.background,
-                hasTexture = control.texture.background.enabled,
-                onClick = { onOpenTextureSelector?.invoke(control, "background") }
-            )
+            TextureSettingItem(Strings.editor.textureStates.background, packId, control.texture.background) { texture ->
+                val updated = control.deepCopy() as ControlData.Text
+                updated.texture = updated.texture.copy(background = texture)
+                onUpdate(updated)
+            }
         }
     }
 }

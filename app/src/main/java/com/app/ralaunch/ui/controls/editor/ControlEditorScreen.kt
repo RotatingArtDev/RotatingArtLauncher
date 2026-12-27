@@ -31,10 +31,8 @@ fun ControlEditorScreen(
     val isGhostMode by state.isGhostMode.collectAsState()
     val isMenuExpanded by state.isMenuExpanded.collectAsState()
     val showExitDialog by state.showExitDialog.collectAsState()
-    val showKeySelector by state.showKeySelector.collectAsState()
     val showJoystickKeyMapping by state.showJoystickKeyMapping.collectAsState()
     val showEditorSettings by state.showEditorSettings.collectAsState()
-    val showTextureSelector by state.showTextureSelector.collectAsState()
     val showPolygonEditor by state.showPolygonEditor.collectAsState()
     val isGridVisible by state.isGridVisible.collectAsState()
     
@@ -66,9 +64,7 @@ fun ControlEditorScreen(
                         state.selectControl(data)
                     }
                     setOnControlChangedListener(object : ControlLayoutView.OnControlChangedListener {
-                        override fun onControlChanged() {
-                            state.saveLayout()
-                        }
+                        override fun onControlChanged() = Unit
                         override fun onControlDragging(isDragging: Boolean) {
                             dragging = isDragging
                         }
@@ -133,9 +129,8 @@ fun ControlEditorScreen(
                 onClose = { state.selectControl(null) },
                 onDuplicate = state::duplicateSelectedControl,
                 onDelete = state::deleteSelectedControl,
-                onOpenKeySelector = state::showKeySelector,
                 onOpenJoystickKeyMapping = state::showJoystickKeyMapping,
-                onOpenTextureSelector = state::showTextureSelector,
+                packId = layout?.id,
                 onOpenPolygonEditor = state::showPolygonEditor
             )
         }
@@ -148,14 +143,6 @@ fun ControlEditorScreen(
             onSaveAndExit = { state.saveAndExit(onExit) },
             onExitWithoutSaving = { state.exitWithoutSaving(onExit) },
             onDismiss = { state.dismissExitDialog() }
-        )
-    }
-
-    showKeySelector?.let { button ->
-        KeyBindingDialog(
-            initialGamepadMode = button.keycode.type == ControlData.KeyType.GAMEPAD,
-            onKeySelected = { keyCode, _ -> state.updateButtonKeycode(button, keyCode) },
-            onDismiss = { state.dismissKeySelector() }
         )
     }
 
@@ -175,22 +162,6 @@ fun ControlEditorScreen(
         )
     }
 
-    showTextureSelector?.let { (control, textureType) ->
-        TextureSelectorDialog(
-            control = control,
-            textureType = textureType,
-            packId = layout?.id,
-            onUpdateButtonTexture = { btn, type, path, enabled -> 
-                state.updateButtonTexture(btn, type, path, enabled) 
-            },
-            onUpdateJoystickTexture = { js, type, path, enabled -> 
-                state.updateJoystickTexture(js, type, path, enabled) 
-            },
-            onPickImage = { state.requestPickImage() },
-            onDismiss = { state.dismissTextureSelector() }
-        )
-    }
-    
     showPolygonEditor?.let { button ->
         PolygonEditorDialog(
             currentPoints = button.polygonPoints,
@@ -208,13 +179,21 @@ internal fun EditorGrid() {
     Canvas(Modifier.fillMaxSize()) {
         val grid = Color(0x33FFFFFF)
         val axis = Color(0x55FFFFFF)
-        for (x in 0..size.width.toInt() step ControlLayoutView.GRID_SIZE) {
-            drawLine(grid, Offset(x.toFloat(), 0f), Offset(x.toFloat(), size.height))
+        val width = size.width.toInt()
+        val height = size.height.toInt()
+        for (x in ControlLayoutView.gridLines(width)) {
+            val isCenter = x == width / 2
+            drawLine(
+                if (isCenter) axis else grid, Offset(x.toFloat(), 0f), Offset(x.toFloat(), size.height),
+                if (isCenter) 2f else 0f
+            )
         }
-        for (y in 0..size.height.toInt() step ControlLayoutView.GRID_SIZE) {
-            drawLine(grid, Offset(0f, y.toFloat()), Offset(size.width, y.toFloat()))
+        for (y in ControlLayoutView.gridLines(height)) {
+            val isCenter = y == height / 2
+            drawLine(
+                if (isCenter) axis else grid, Offset(0f, y.toFloat()), Offset(size.width, y.toFloat()),
+                if (isCenter) 2f else 0f
+            )
         }
-        drawLine(axis, Offset(center.x, 0f), Offset(center.x, size.height), 2f)
-        drawLine(axis, Offset(0f, center.y), Offset(size.width, center.y), 2f)
     }
 }
