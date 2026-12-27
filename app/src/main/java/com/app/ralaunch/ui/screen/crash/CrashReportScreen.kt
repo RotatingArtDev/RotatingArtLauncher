@@ -14,7 +14,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -25,6 +24,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
@@ -46,12 +45,6 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 
-// 主题色彩现在使用 MaterialTheme.colorScheme
-
-/**
- * 崩溃报告页面 - Compose 版本
- * 横屏专业设计，分区展示错误信息
- */
 @Composable
 fun CrashReportScreen(
     errorDetails: String?,
@@ -61,7 +54,7 @@ fun CrashReportScreen(
     onRestart: () -> Unit
 ) {
     val context = LocalContext.current
-    var stackTraceExpanded by remember { mutableStateOf(true) }
+    var stackTraceExpanded by rememberSaveable { mutableStateOf(true) }
     val rotationAngle by animateFloatAsState(
         targetValue = if (stackTraceExpanded) 180f else 0f,
         label = "rotation"
@@ -70,155 +63,85 @@ fun CrashReportScreen(
     // 解析错误详情
     val parsedInfo = remember(errorDetails) { parseErrorDetails(errorDetails) }
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainer)
+            .safeDrawingPadding()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ErrorHeaderCard(parsedInfo)
+        ActionButtons(
+            onShare = { shareLog(context, errorDetails, stackTrace) },
+            onReturnToApp = onReturnToApp,
+            onRestart = onRestart,
+            onClose = onClose
+        )
+        DeviceInfoCard(parsedInfo)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = MaterialTheme.shapes.medium
         ) {
-            // 左侧 - 错误概览
-            Column(
-                modifier = Modifier
-                    .weight(0.35f)
-                    .fillMaxHeight()
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                val leftPaneScrollState = rememberScrollState()
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .verticalScroll(leftPaneScrollState)
-                ) {
-                    // 错误标题卡片
-                    ErrorHeaderCard(parsedInfo)
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // 设备信息卡片
-                    DeviceInfoCard(parsedInfo)
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // 操作按钮
-                ActionButtons(
-                    onShare = { shareLog(context, errorDetails, stackTrace) },
-                    onReturnToApp = onReturnToApp,
-                    onRestart = onRestart,
-                    onClose = onClose
+                Text(
+                    text = Strings.crash.detailsLogTitle,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
                 )
+                IconButton(onClick = { stackTraceExpanded = !stackTraceExpanded }) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowDown,
+                        contentDescription = if (stackTraceExpanded) Strings.crash.collapse else Strings.crash.expand,
+                        modifier = Modifier.rotate(rotationAngle)
+                    )
+                }
             }
-
-            // 右侧 - 详细日志
-            Column(
-                modifier = Modifier
-                    .weight(0.65f)
-                    .fillMaxHeight()
+            AnimatedVisibility(
+                visible = stackTraceExpanded,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
             ) {
-                // 堆栈跟踪卡片
-                Card(
-                    modifier = Modifier.fillMaxSize(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-                    shape = RoundedCornerShape(12.dp)
+                Column(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(16.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxSize()) {
-                        // 标题栏
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surfaceBright)
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = Strings.crash.detailsLogTitle,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                    // 错误信息部分
+                    if (!parsedInfo.errorType.isNullOrEmpty() || !parsedInfo.errorMessage.isNullOrEmpty()) {
+                        val errorTypeLabel = Strings.crash.errorTypeLabel
+                        val errorMessageLabel = Strings.crash.errorMessageLabel
+                        val exitCodeLabel = Strings.crash.exitCodeLabel
+                        LogSection(
+                            title = Strings.crash.errorInfoTitle,
+                            content = buildString {
+                                parsedInfo.errorType?.let { append("$errorTypeLabel: $it\n") }
+                                parsedInfo.errorMessage?.let { append("$errorMessageLabel: $it\n") }
+                                parsedInfo.exitCode?.let { append("$exitCodeLabel: $it") }
+                            },
+                            color = MaterialTheme.colorScheme.error
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
 
-                            Spacer(modifier = Modifier.weight(1f))
-
-                            // 展开/收起按钮
-                            IconButton(
-                                onClick = { stackTraceExpanded = !stackTraceExpanded },
-                                modifier = Modifier.size(32.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.KeyboardArrowDown,
-                                    contentDescription = if (stackTraceExpanded) {
-                                        Strings.crash.collapse
-                                    } else {
-                                        Strings.crash.expand
-                                    },
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.rotate(rotationAngle)
-                                )
-                            }
-                        }
-
-                        // 日志内容
-                        AnimatedVisibility(
-                            visible = stackTraceExpanded,
-                            enter = expandVertically() + fadeIn(),
-                            exit = shrinkVertically() + fadeOut()
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(1.dp)
-                            ) {
-                                val scrollState = rememberScrollState()
-                                val horizontalScrollState = rememberScrollState()
-
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .verticalScroll(scrollState)
-                                        .horizontalScroll(horizontalScrollState)
-                                        .padding(12.dp)
-                                ) {
-                                    // 错误信息部分
-                                    if (!parsedInfo.errorType.isNullOrEmpty() || !parsedInfo.errorMessage.isNullOrEmpty()) {
-                                        val errorTypeLabel = Strings.crash.errorTypeLabel
-                                        val errorMessageLabel = Strings.crash.errorMessageLabel
-                                        val exitCodeLabel = Strings.crash.exitCodeLabel
-                                        LogSection(
-                                            title = Strings.crash.errorInfoTitle,
-                                            content = buildString {
-                                                parsedInfo.errorType?.let { append("$errorTypeLabel: $it\n") }
-                                                parsedInfo.errorMessage?.let { append("$errorMessageLabel: $it\n") }
-                                                parsedInfo.exitCode?.let { append("$exitCodeLabel: $it") }
-                                            },
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                    }
-
-                                    // 堆栈跟踪
-                                    if (!stackTrace.isNullOrEmpty()) {
-                                        LogSection(
-                                            title = Strings.crash.stacktraceTitle,
-                                            content = stackTrace,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    } else {
-                                        Text(
-                                            text = Strings.crash.noStacktrace,
-                                            color = MaterialTheme.colorScheme.outline,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 13.sp
-                                        )
-                                    }
-                                }
-                            }
-                        }
+                    // 堆栈跟踪
+                    if (!stackTrace.isNullOrEmpty()) {
+                        LogSection(
+                            title = Strings.crash.stacktraceTitle,
+                            content = stackTrace,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    } else {
+                        Text(
+                            text = Strings.crash.noStacktrace,
+                            color = MaterialTheme.colorScheme.outline,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp
+                        )
                     }
                 }
             }
@@ -229,8 +152,8 @@ fun CrashReportScreen(
 @Composable
 private fun ErrorHeaderCard(info: ParsedErrorInfo) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-        shape = RoundedCornerShape(12.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = MaterialTheme.shapes.medium
     ) {
         Column(
             modifier = Modifier
@@ -283,8 +206,8 @@ private fun ErrorHeaderCard(info: ParsedErrorInfo) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(8.dp))
+                        .clip(MaterialTheme.shapes.small)
+                        .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
                         .padding(12.dp)
                 ) {
                     Text(
@@ -326,8 +249,8 @@ private fun ErrorHeaderCard(info: ParsedErrorInfo) {
 @Composable
 private fun DeviceInfoCard(info: ParsedErrorInfo) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
-        shape = RoundedCornerShape(12.dp)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = MaterialTheme.shapes.medium
     ) {
         Column(
             modifier = Modifier
@@ -354,10 +277,7 @@ private fun DeviceInfoCard(info: ParsedErrorInfo) {
 
 @Composable
 private fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
@@ -367,10 +287,7 @@ private fun InfoRow(label: String, value: String) {
             text = value,
             style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 160.dp)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -389,7 +306,7 @@ private fun LogSection(
             Box(
                 modifier = Modifier
                     .size(4.dp, 16.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(MaterialTheme.shapes.extraSmall)
                     .background(color)
             )
             Text(
@@ -431,7 +348,7 @@ private fun ActionButtons(
             Button(
                 onClick = onShare,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(8.dp),
+                shape = MaterialTheme.shapes.small,
                 contentPadding = PaddingValues(vertical = 12.dp)
             ) {
                 Icon(
@@ -440,15 +357,15 @@ private fun ActionButtons(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(Strings.crash.shareLog, fontSize = 14.sp, maxLines = 1)
+                Text(Strings.crash.shareLog, fontSize = 14.sp)
             }
 
             // 返回应用
             OutlinedButton(
                 onClick = onReturnToApp,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+                shape = MaterialTheme.shapes.small,
+                contentPadding = PaddingValues(8.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -456,7 +373,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(Strings.crash.returnApp, fontSize = 14.sp, maxLines = 1)
+                Text(Strings.crash.returnApp, fontSize = 14.sp)
             }
         }
 
@@ -468,8 +385,8 @@ private fun ActionButtons(
             OutlinedButton(
                 onClick = onRestart,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+                shape = MaterialTheme.shapes.small,
+                contentPadding = PaddingValues(8.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,
@@ -477,15 +394,15 @@ private fun ActionButtons(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(Strings.crash.restartApp, fontSize = 14.sp, maxLines = 1)
+                Text(Strings.crash.restartApp, fontSize = 14.sp)
             }
 
             // 关闭应用
             OutlinedButton(
                 onClick = onClose,
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(8.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)
+                shape = MaterialTheme.shapes.small,
+                contentPadding = PaddingValues(8.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
@@ -493,7 +410,7 @@ private fun ActionButtons(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
-                Text(Strings.crash.closeApp, fontSize = 14.sp, maxLines = 1)
+                Text(Strings.crash.closeApp, fontSize = 14.sp)
             }
         }
     }

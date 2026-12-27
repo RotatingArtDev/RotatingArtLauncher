@@ -12,7 +12,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -30,8 +29,8 @@ import coil.compose.AsyncImage
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.Pane
 import com.app.ralaunch.ui.component.PaneBottomPadding
-import com.app.ralaunch.ui.component.PaneContentPadding
 import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.ui.component.SettingsSegment
 import com.app.ralaunch.ui.component.SettingsSectionLabel
@@ -61,16 +60,11 @@ internal fun GameEditScreen(gameId: String, onBack: () -> Unit) {
 
     BackHandler(enabled = saving) {}
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.imePadding().padding(PaneContentPadding)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                IconButton(onClick = onBack, enabled = !saving) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, Strings.back)
-                }
-                Text(Strings.main.editGameInfo, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        Pane(
+            title = Strings.main.editGameInfo,
+            onBack = onBack,
+            backEnabled = !saving,
+            actions = {
                 Button(
                     enabled = game != null && valid && !saving,
                     onClick = {
@@ -94,9 +88,10 @@ internal fun GameEditScreen(gameId: String, onBack: () -> Unit) {
                     }
                 ) { Text(Strings.save) }
             }
+        ) {
             if (game == null) {
                 Text(Strings.main.gameNotFound(gameId), color = MaterialTheme.colorScheme.error)
-                return@Column
+                return@Pane
             }
             if (saving) LinearProgressIndicator(Modifier.fillMaxWidth())
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -263,13 +258,6 @@ private fun EnvironmentSettings(draft: GameEditDraft, enabled: Boolean, update: 
                                 replace(field.copy(name = it))
                             }
                         }
-                        if (!field.unset) {
-                            Box(Modifier.weight(1f)) {
-                                SettingsEditField(Strings.game.variableValue, field.value, enabled, multiline = true) {
-                                    replace(field.copy(value = it))
-                                }
-                            }
-                        }
                         IconButton(
                             enabled = enabled,
                             colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.error),
@@ -277,6 +265,11 @@ private fun EnvironmentSettings(draft: GameEditDraft, enabled: Boolean, update: 
                                 update(draft.copy(environment = fields.filterIndexed { i, _ -> i != index }))
                             }
                         ) { Icon(Icons.Filled.Delete, Strings.delete) }
+                    }
+                    if (!field.unset) {
+                        SettingsEditField(Strings.game.variableValue, field.value, enabled, multiline = true) {
+                            replace(field.copy(value = it))
+                        }
                     }
                     Row(
                         Modifier.fillMaxWidth()

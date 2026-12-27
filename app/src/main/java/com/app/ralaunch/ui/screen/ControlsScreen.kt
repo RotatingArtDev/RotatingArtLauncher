@@ -4,14 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -25,21 +18,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.SearchablePane
 import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.ui.controls.editor.ControlEditorActivity
 import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.ui.controls.layouts.ControlLayoutState
 import com.app.ralaunch.ui.controls.layouts.CreateLayoutDialog
-import com.app.ralaunch.ui.controls.layouts.LayoutPreview
 import com.app.ralaunch.ui.controls.layouts.LocalLayoutPreviewDialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -55,9 +45,7 @@ import kotlinx.coroutines.launch
  * 从 ControlLayoutComposeFragment 提取，去除 Fragment 依赖
  */
 @Composable
-fun ControlsScreen(
-    onBack: () -> Unit = {}
-) {
+fun ControlsScreen() {
     val context = LocalContext.current
     val state = remember { ControlLayoutState() }
     val uiState by state.uiState.collectAsStateWithLifecycle()
@@ -96,13 +84,11 @@ fun ControlsScreen(
         layouts = uiState.layouts,
         selectedPackId = uiState.selectedPackId,
         quickSwitchIds = uiState.quickSwitchIds,
-        selectedLayout = uiState.selectedLayout,
         showCreateDialog = uiState.showCreateDialog,
         showDeleteDialog = uiState.deleteDialogPack,
         showRenameDialog = uiState.renameDialogPack,
         showMoreMenu = uiState.moreMenuPack,
-        onBack = onBack,
-        onLayoutSelect = state::selectLayout,
+        onLayoutSelect = state::showPreview,
         onCreateClick = state::showCreateDialog,
         onCreateConfirm = { name ->
             scope.launch {
@@ -117,15 +103,7 @@ fun ControlsScreen(
         },
         onCreateDismiss = state::dismissCreateDialog,
         onLayoutClick = { pack -> ControlEditorActivity.start(context, pack.id) },
-        onSetDefault = {
-            scope.launch {
-                state.setDefaultLayout(it)
-                Toast.makeText(context, Strings.layouts.setAsDefault, Toast.LENGTH_SHORT).show()
-            }
-        },
-        onToggleQuickSwitch = { packId, enabled ->
-            scope.launch { state.toggleQuickSwitch(packId, enabled) }
-        },
+        onSetDefault = { pack -> scope.launch { state.setDefaultLayout(pack) } },
         onShowMoreMenu = state::showMoreMenu,
         onDismissMoreMenu = state::dismissMoreMenu,
         onRenameClick = state::showRenameDialog,
@@ -152,15 +130,22 @@ fun ControlsScreen(
             exportLauncher.launch("${pack.name}.zip")
             state.dismissMoreMenu()
         },
-        onImportClick = { importLauncher.launch(arrayOf("application/zip")) },
-        onPreviewClick = state::showPreview
+        onImportClick = { importLauncher.launch(arrayOf("application/zip")) }
     )
     
     // 本地布局预览对话框
     uiState.previewPack?.let { pack ->
         LocalLayoutPreviewDialog(
             pack = pack,
-            previewImages = state.getPreviewImages(pack),
+            previewImages = remember(pack) { state.getPreviewImages(pack) },
+            options = {
+                LayoutOptions(
+                    isDefault = pack.id == uiState.selectedPackId,
+                    isQuickSwitch = pack.id in uiState.quickSwitchIds,
+                    onSetDefault = { scope.launch { state.setDefaultLayout(pack) } },
+                    onToggleQuickSwitch = { enabled -> scope.launch { state.toggleQuickSwitch(pack.id, enabled) } }
+                )
+            },
             onDismiss = state::dismissPreview,
             onEditClick = { 
                 state.dismissPreview()
@@ -177,19 +162,16 @@ private fun ControlLayoutScreen(
     layouts: List<ControlPackInfo>,
     selectedPackId: String?,
     quickSwitchIds: List<String>,
-    selectedLayout: ControlPackInfo?,
     showCreateDialog: Boolean,
     showDeleteDialog: ControlPackInfo?,
     showRenameDialog: ControlPackInfo?,
     showMoreMenu: ControlPackInfo?,
-    onBack: () -> Unit,
     onLayoutSelect: (ControlPackInfo) -> Unit,
     onCreateClick: () -> Unit,
     onCreateConfirm: (String) -> Unit,
     onCreateDismiss: () -> Unit,
     onLayoutClick: (ControlPackInfo) -> Unit,
     onSetDefault: (ControlPackInfo) -> Unit,
-    onToggleQuickSwitch: (String, Boolean) -> Unit,
     onShowMoreMenu: (ControlPackInfo) -> Unit,
     onDismissMoreMenu: () -> Unit,
     onRenameClick: (ControlPackInfo) -> Unit,
@@ -200,24 +182,22 @@ private fun ControlLayoutScreen(
     onDeleteDismiss: () -> Unit,
     onExportClick: (ControlPackInfo) -> Unit,
     onImportClick: () -> Unit,
-    onPreviewClick: (ControlPackInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        // 双栏布局
-        Row(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // 左侧：布局列表
+        SearchablePane(
+            title = Strings.nav.controls,
+            hint = Strings.nav.searchLayouts,
+            items = layouts,
+            matches = { pack, term -> pack.name.contains(term, ignoreCase = true) }
+        ) { results ->
             LayoutListPanel(
-                layouts = layouts,
+                layouts = results,
                 selectedPackId = selectedPackId,
                 quickSwitchIds = quickSwitchIds,
-                selectedLayout = selectedLayout,
                 showMoreMenu = showMoreMenu,
                 onLayoutSelect = onLayoutSelect,
                 onLayoutClick = onLayoutClick,
@@ -229,26 +209,7 @@ private fun ControlLayoutScreen(
                 onExportClick = onExportClick,
                 onCreateClick = onCreateClick,
                 onImportClick = onImportClick,
-                modifier = Modifier
-                    .fillMaxWidth(if (layouts.isEmpty()) 1f else 0.38f)
-                    .fillMaxHeight()
-            )
-
-            if (layouts.isEmpty()) return@Row
-
-            LayoutDetailPanel(
-                layout = selectedLayout,
-                selectedPackId = selectedPackId,
-                quickSwitchIds = quickSwitchIds,
-                onEditClick = { selectedLayout?.let { onLayoutClick(it) } },
-                onSetDefault = { selectedLayout?.let { onSetDefault(it) } },
-                onToggleQuickSwitch = { enabled ->
-                    selectedLayout?.let { onToggleQuickSwitch(it.id, enabled) }
-                },
-                onPreviewClick = { selectedLayout?.let { onPreviewClick(it) } },
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.fillMaxSize()
             )
         }
     }
@@ -287,7 +248,7 @@ private fun ControlLayoutScreen(
 }
 
 /**
- * 左侧布局列表面板
+ * 布局列表
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -295,7 +256,6 @@ private fun LayoutListPanel(
     layouts: List<ControlPackInfo>,
     selectedPackId: String?,
     quickSwitchIds: List<String>,
-    selectedLayout: ControlPackInfo?,
     showMoreMenu: ControlPackInfo?,
     onLayoutSelect: (ControlPackInfo) -> Unit,
     onLayoutClick: (ControlPackInfo) -> Unit,
@@ -347,10 +307,9 @@ private fun LayoutListPanel(
         } else {
             // 为标准 FAB 和菜单自带的底部边距留出滚动空间。
             val fabClearance = 56.dp + 16.dp
-            val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             LazyColumn(
-                modifier = Modifier.selectableGroup(),
-                contentPadding = PaddingValues(top = 12.dp, bottom = fabClearance + navBarBottom + 12.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = fabClearance + 12.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 itemsIndexed(layouts, key = { _, pack -> pack.id }) { index, pack ->
@@ -359,7 +318,7 @@ private fun LayoutListPanel(
                         pack = pack,
                         isDefault = pack.id == selectedPackId,
                         isQuickSwitch = pack.id in quickSwitchIds,
-                        isSelected = pack.id == selectedLayout?.id,
+                        isSelected = pack.id == selectedPackId,
                         showMoreMenu = showMoreMenu?.id == pack.id,
                         onClick = { onLayoutSelect(pack) },
                         onEditClick = { onLayoutClick(pack) },
@@ -399,7 +358,6 @@ private fun LayoutFabMenu(
         }
         FloatingActionButtonMenu(
             expanded = expanded,
-            modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)),
             button = {
                 ToggleFloatingActionButton(
                     checked = expanded,
@@ -561,80 +519,6 @@ private fun LayoutListItem(
     }
 }
 
-/**
- * 右侧布局详情面板
- */
-@Composable
-private fun LayoutDetailPanel(
-    layout: ControlPackInfo?,
-    selectedPackId: String?,
-    quickSwitchIds: List<String>,
-    onEditClick: () -> Unit,
-    onSetDefault: () -> Unit,
-    onToggleQuickSwitch: (Boolean) -> Unit,
-    onPreviewClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    AnimatedContent(
-        targetState = layout,
-        modifier = modifier,
-        contentKey = { it?.id },
-        transitionSpec = {
-            fadeIn(animationSpec = tween(durationMillis = 200))
-                .togetherWith(fadeOut(animationSpec = tween(durationMillis = 160)))
-        },
-        label = "control_layout_detail_transition"
-    ) { currentLayout ->
-        if (currentLayout == null) {
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
-            ) {
-                LayoutEmblem()
-                Text(
-                    text = Strings.layouts.selectOne,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        } else {
-            Surface(
-                modifier = Modifier.fillMaxSize(),
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.surfaceBright
-            ) {
-                val density = LocalDensity.current
-                var halfActionHeight by remember { mutableStateOf(LayoutActionMinHeight / 2) }
-                Box(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
-                    // 视口到按钮中线，末项滚到尽头时仍能完全露出。
-                    Column(
-                        Modifier.fillMaxSize()
-                            .padding(bottom = 14.dp + halfActionHeight)
-                            .verticalScroll(rememberScrollState())
-                            .padding(top = 14.dp, bottom = halfActionHeight + 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        LayoutSummary(currentLayout, onPreviewClick)
-                        LayoutOptions(
-                            isDefault = currentLayout.id == selectedPackId,
-                            isQuickSwitch = currentLayout.id in quickSwitchIds,
-                            onSetDefault = onSetDefault,
-                            onToggleQuickSwitch = onToggleQuickSwitch
-                        )
-                    }
-                    LayoutActions(
-                        onPreviewClick, onEditClick,
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp)
-                            .onSizeChanged { halfActionHeight = with(density) { it.height.toDp() / 2 } }
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
 private fun LayoutEmblem(size: Dp = 56.dp, highlighted: Boolean = true) {
     val colors = MaterialTheme.colorScheme
@@ -647,37 +531,6 @@ private fun LayoutEmblem(size: Dp = 56.dp, highlighted: Boolean = true) {
         Box(contentAlignment = Alignment.Center) {
             Icon(Icons.Default.TouchApp, contentDescription = null, modifier = Modifier.size(size / 2))
         }
-    }
-}
-
-@Composable
-private fun LayoutSummary(layout: ControlPackInfo, onPreviewClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        LayoutPreview(
-            layout,
-            Modifier.fillMaxWidth(0.52f).aspectRatio(2f).clickable(onClick = onPreviewClick)
-        )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                layout.name,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                layout.author.ifBlank { Strings.controlPack.customLayout },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text("v${layout.version}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-        }
-    }
-    if (layout.description.isNotBlank()) {
-        Text(layout.description, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -721,52 +574,5 @@ private fun LayoutOptions(
             supportingContent = { Text(Strings.layouts.quickSwitchSubtitle) },
             trailingContent = { Switch(checked = isQuickSwitch, onCheckedChange = null) }
         ) { Text(Strings.layouts.quickSwitchTitle) }
-    }
-}
-
-private val LayoutActionMinHeight = 52.dp
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun LayoutActions(
-    onPreviewClick: () -> Unit,
-    onEditClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val showIcons = maxWidth >= 264.dp * LocalDensity.current.fontScale
-        val padding = PaddingValues(horizontal = 8.dp, vertical = 12.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-            FilledTonalButton(
-                onClick = onPreviewClick,
-                modifier = Modifier.weight(1f).heightIn(min = LayoutActionMinHeight),
-                shapes = ButtonDefaults.shapes(
-                    shape = ButtonGroupDefaults.connectedLeadingButtonShape,
-                    pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape
-                ),
-                contentPadding = padding
-            ) {
-                if (showIcons) {
-                    Icon(Icons.Default.Visibility, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                }
-                Text(Strings.layouts.preview, textAlign = TextAlign.Center)
-            }
-            Button(
-                onClick = onEditClick,
-                modifier = Modifier.weight(1f).heightIn(min = LayoutActionMinHeight),
-                shapes = ButtonDefaults.shapes(
-                    shape = ButtonGroupDefaults.connectedTrailingButtonShape,
-                    pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
-                ),
-                contentPadding = padding
-            ) {
-                if (showIcons) {
-                    Icon(Icons.Default.Edit, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                }
-                Text(Strings.layouts.edit, textAlign = TextAlign.Center)
-            }
-        }
     }
 }

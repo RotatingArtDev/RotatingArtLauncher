@@ -3,7 +3,6 @@ package com.app.ralaunch.ui.controls.editor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -41,7 +40,7 @@ fun RadialMenuSectorRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .background(bgColor)
             .clickable(enabled = onSelect != null) { onSelect?.invoke() }
             .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -59,7 +58,7 @@ fun RadialMenuSectorRow(
             )
             if (isSelected) {
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
+                    shape = MaterialTheme.shapes.extraSmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.height(18.dp)
                 ) {

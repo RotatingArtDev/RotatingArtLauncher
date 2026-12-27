@@ -184,8 +184,8 @@ class ControlLayout : FrameLayout {
         val rawBottom = rawTop + viewHeight
         val rawCy = rawTop + viewHeight / 2
 
-        val screenCx = resources.displayMetrics.widthPixels / 2
-        val screenCy = resources.displayMetrics.heightPixels / 2
+        val screenCx = canvasWidth / 2
+        val screenCy = canvasHeight / 2
 
         // --- X 轴吸附 ---
         var bestDx = SNAP_THRESHOLD + 1
@@ -249,6 +249,15 @@ class ControlLayout : FrameLayout {
         }
 
         return intArrayOf(snapLeft, snapTop) to (linesX to linesY)
+    }
+
+    // 竖屏布局管理页预览横屏画布，游戏和编辑器仍使用当前显示尺寸。
+    private var previewSize: android.util.Size? = null
+    private val canvasWidth get() = previewSize?.width ?: resources.displayMetrics.widthPixels
+    private val canvasHeight get() = previewSize?.height ?: resources.displayMetrics.heightPixels
+
+    internal constructor(context: Context, width: Int, height: Int) : this(context) {
+        previewSize = android.util.Size(width, height)
     }
 
     constructor(context: Context) : super(context) {
@@ -805,10 +814,10 @@ class ControlLayout : FrameLayout {
         fun onControlInUse(inUse: Boolean) {}
     }
 
-    private fun xToPx(value: Float) = (value * resources.displayMetrics.widthPixels).toInt()
-    private fun yToPx(value: Float) = (value * resources.displayMetrics.heightPixels).toInt()
-    private fun widthToPx(value: Float) = (value * resources.displayMetrics.heightPixels).toInt()
-    private fun heightToPx(value: Float) = (value * resources.displayMetrics.heightPixels).toInt()
-    private fun xFromPx(px: Int) = px.toFloat() / resources.displayMetrics.widthPixels
-    private fun yFromPx(px: Int) = px.toFloat() / resources.displayMetrics.heightPixels
+    private fun xToPx(value: Float) = (value * canvasWidth).toInt()
+    private fun yToPx(value: Float) = (value * canvasHeight).toInt()
+    private fun widthToPx(value: Float) = (value * canvasHeight).toInt()
+    private fun heightToPx(value: Float) = (value * canvasHeight).toInt()
+    private fun xFromPx(px: Int) = px.toFloat() / canvasWidth
+    private fun yFromPx(px: Int) = px.toFloat() / canvasHeight
 }

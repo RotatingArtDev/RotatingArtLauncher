@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -169,7 +168,7 @@ fun JoystickKeyMappingDialog(
                 .fillMaxWidth(0.86f)
                 .widthIn(max = 960.dp)
                 .heightIn(max = maxDialogHeight),
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             tonalElevation = 8.dp
         ) {
@@ -436,7 +435,7 @@ fun TextureSelectorDialog(
                 .fillMaxWidth(0.86f)
                 .widthIn(max = 960.dp)
                 .heightIn(max = maxDialogHeight),
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerHighest,
             tonalElevation = 8.dp
         ) {
@@ -480,7 +479,7 @@ fun TextureSelectorDialog(
                     ) {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceBright
                         ) {
                             Column(
@@ -508,7 +507,7 @@ fun TextureSelectorDialog(
 
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = MaterialTheme.shapes.medium,
                             color = MaterialTheme.colorScheme.surfaceBright
                         ) {
                             Column(
@@ -524,7 +523,7 @@ fun TextureSelectorDialog(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .aspectRatio(1.15f)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(MaterialTheme.shapes.medium)
                                         .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                     contentAlignment = Alignment.Center
                                 ) {

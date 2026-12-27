@@ -8,31 +8,24 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Devices
-import androidx.compose.material.icons.rounded.Gamepad
 import androidx.compose.material.icons.rounded.Router
 import androidx.compose.material.icons.rounded.SurroundSound
-import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.ui.component.SectionTitle
+import com.app.ralaunch.ui.component.SettingsSectionLabel
 
 import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.ui.component.Switch
@@ -72,12 +65,9 @@ fun ControlsScreen() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(top = 8.dp, bottom = 20.dp),
+            .padding(bottom = 20.dp),
     ) {
-        SectionTitle(
-            title = Strings.settings.controls.touch,
-            icon = Icons.Rounded.TouchApp
-        )
+        SettingsSectionLabel(Strings.settings.controls.touch)
 
         SettingsGroup {
             SettingItem(
@@ -91,12 +81,9 @@ fun ControlsScreen() {
                 })
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        SectionTitle(
-            title = Strings.settings.controls.vibration,
-            icon = Icons.Rounded.SurroundSound
-        )
+        SettingsSectionLabel(Strings.settings.controls.vibration)
 
         SettingsGroup {
             SettingItem(
@@ -115,58 +102,49 @@ fun ControlsScreen() {
                 title = Strings.settings.controls.vibrationIntensity,
                 description = Strings.settings.controls.vibrationIntensityDesc,
                 enabled = vibration,
-                trailingContent = {
-                    Text(
-                        text = "${(vibrationLevel * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
-                    )
-                })
+                value = "${(vibrationLevel * 100).toInt()}%",
+                belowContent = {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = Strings.settings.controls.weak,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = Strings.settings.controls.strong,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
 
-            // 滑块在下方
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = Strings.settings.controls.weak,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = Strings.settings.controls.strong,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        Slider(
+                            enabled = vibration,
+                            value = vibrationLevel,
+                            onValueChange = { AppConfig.c.virtualControllerVibrationIntensity = it },
+                            onValueChangeFinished = {
+                                AppConfig.s.virtualControllerVibrationIntensity =
+                                    AppConfig.c.virtualControllerVibrationIntensity
+                            },
+                            valueRange = 0f..1f,
+                            steps = 9,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
-
-                Slider(
-                    enabled = vibration,
-                    value = vibrationLevel,
-                    onValueChange = { AppConfig.c.virtualControllerVibrationIntensity = it },
-                    onValueChangeFinished = {
-                        AppConfig.s.virtualControllerVibrationIntensity =
-                            AppConfig.c.virtualControllerVibrationIntensity
-                    },
-                    valueRange = 0f..1f,
-                    steps = 9,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        SectionTitle(
-            title = Strings.settings.controls.controller,
-            icon = Icons.Rounded.Gamepad
-        )
+        SettingsSectionLabel(Strings.settings.controls.controller)
 
         SettingsGroup {
             SettingItem(

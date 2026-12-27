@@ -1,51 +1,32 @@
 package com.app.ralaunch.ui.screen
 
-import android.annotation.SuppressLint
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Gamepad
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Gamepad
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Tune
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalFocusManager
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.app.ralaunch.strings.StringsResource.Strings
 
@@ -72,152 +53,126 @@ import com.app.ralaunch.strings.StringsResource.Strings
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *******************************************************************************/
 
-/**
- * 导航目的地数据类 - 支持选中/未选中双图标
- */
-private data class RailDestination(
-    val route: MainRoute.TopLevel,
+enum class MainTab { Games, ImportGame, Controls, Plugins, Settings }
+
+internal fun tabAnimationStart(current: Int, target: Int): Int =
+    current.coerceIn(target - 1, target + 1)
+
+private data class TabDestination(
     val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 )
 
-/**
- * 主屏幕
- */
-@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
-fun MainScreen(
-    modifier: Modifier = Modifier,
-    startDestination: MainRoute.TopLevel = MainRoute.Games
-) {
+fun MainScreen(modifier: Modifier = Modifier, startTab: MainTab = MainTab.Games) {
     val navController = rememberNavController()
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
+    NavHost(
+        navController = navController,
+        startDestination = MainRoute.Home,
+        modifier = modifier.fillMaxSize(),
+        enterTransition = { slideIntoContainer(SlideDirection.Start, tween(PageSlideMillis)) },
+        exitTransition = { slideOutOfContainer(SlideDirection.Start, tween(PageSlideMillis)) },
+        popEnterTransition = { slideIntoContainer(SlideDirection.End, tween(PageSlideMillis)) },
+        popExitTransition = { slideOutOfContainer(SlideDirection.End, tween(PageSlideMillis)) }
+    ) { mainGraph(navController, startTab) }
+}
 
-    // 固定导航栏宽度
-    val railWidth = 120.dp
-    val iconSize = 28.dp
+// Focusing a search field may scroll its contents, but should never select another tab.
+private object KeepPageOnFocus : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f
+}
 
-    // 导航目的地列表 - 每个都有选中和未选中两种图标
-    val destinations = listOf(
-        RailDestination(
-            route = MainRoute.Games,
-            label = Strings.nav.games,
-            selectedIcon = Icons.Filled.Gamepad,
-            unselectedIcon = Icons.Outlined.Gamepad
-        ),
-        RailDestination(
-            route = MainRoute.ImportGame,
-            label = Strings.nav.importGame,
-            selectedIcon = Icons.Filled.Download,
-            unselectedIcon = Icons.Outlined.Download
-        ),
-        RailDestination(
-            route = MainRoute.Controls,
-            label = Strings.nav.controls,
-            selectedIcon = Icons.Filled.Tune,
-            unselectedIcon = Icons.Outlined.Tune
-        ),
-        RailDestination(
-            route = MainRoute.Plugins,
-            label = Strings.nav.plugins,
-            selectedIcon = Icons.Filled.Extension,
-            unselectedIcon = Icons.Outlined.Extension
-        ),
-        RailDestination(
-            route = MainRoute.Announcements,
-            label = Strings.nav.announcements,
-            selectedIcon = Icons.Filled.Campaign,
-            unselectedIcon = Icons.Outlined.Campaign
-        ),
-        RailDestination(
-            route = MainRoute.Settings,
-            label = Strings.nav.settings,
-            selectedIcon = Icons.Filled.Settings,
-            unselectedIcon = Icons.Outlined.Settings
-        )
-    )
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun MainPager(
+    startTab: MainTab,
+    onEditGame: (String) -> Unit,
+    onAnnouncements: () -> Unit,
+    onOpenSettings: (SettingsPage) -> Unit
+) {
+    val tabs = MainTab.entries
+    val pager = rememberPagerState(initialPage = startTab.ordinal) { tabs.size }
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val motion = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    fun select(tab: MainTab) {
+        scope.launch {
+            val target = tab.ordinal
+            pager.scroll(MutatePriority.PreventUserInput) {
+                with(pager) {
+                    updateTargetPage(target)
+                    // Skip intermediate pages, preserving partial scrolls on adjacent moves.
+                    val start = tabAnimationStart(currentPage, target)
+                    if (start != currentPage) updateCurrentPage(start)
+                }
+                val distance = pager.getOffsetDistanceInPages(target) * pager.layoutInfo.pageSize
+                var moved = 0f
+                animate(0f, distance, animationSpec = motion) { value, _ -> moved += scrollBy(value - moved) }
+                with(pager) { updateCurrentPage(target) }
+            }
+        }
+    }
+    BackHandler(enabled = pager.currentPage != startTab.ordinal) { select(startTab) }
+    LaunchedEffect(pager.currentPage) { focus.clearFocus() }
 
-    Row(modifier = modifier.fillMaxSize()) {
-        // 导航栏 - 与页面背景色一致
-        NavigationRail(
-            modifier = Modifier
-                .fillMaxHeight()
-                .width(railWidth),
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
-        ) {
-            BoxWithConstraints(modifier = Modifier.fillMaxHeight()) {
-                // 高度足够容纳所有条目时撑满侧栏分散排列；不足时滚动
-                val viewportHeight = maxHeight
-                Column(
-                    modifier = Modifier
-                        .verticalScroll(rememberScrollState())
-                        .heightIn(min = viewportHeight),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    // 上下留白用 Spacer 而非 padding 计入内容，避免内容恰好放下时多出 ≤16dp 的空滚动
-                    Spacer(modifier = Modifier.height(8.dp))
-                    destinations.forEach { destination ->
-                        val isSelected = currentDestination?.isSelected(destination.route) == true
-
-                        NavigationRailItem(
-                            selected = isSelected,
-                            onClick = { navController.navigateToTopLevel(destination.route) },
-                            icon = {
-                                Icon(
-                                    imageVector = if (isSelected) {
-                                        destination.selectedIcon
-                                    } else {
-                                        destination.unselectedIcon
-                                    },
-                                    contentDescription = null,
-                                    modifier = Modifier.size(iconSize)
-                                )
-                            },
-                            label = {
-                                Text(
-                                    destination.label,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    maxLines = 1,
-                                    textAlign = TextAlign.Center
-                                )
-                            },
-                            alwaysShowLabel = true,
-                            modifier = Modifier
-                                .width(railWidth - 16.dp)
-                                .padding(vertical = 4.dp)
-                        )
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                windowInsets = WindowInsets(0),
+                tonalElevation = 0.dp
+            ) {
+                tabs.forEach { route ->
+                    val tab = when (route) {
+                        MainTab.Games -> TabDestination(Strings.nav.gamesTab, Icons.Filled.Gamepad, Icons.Outlined.Gamepad)
+                        MainTab.ImportGame -> TabDestination(Strings.nav.importTab, Icons.Filled.Download, Icons.Outlined.Download)
+                        MainTab.Controls -> TabDestination(Strings.nav.controlsTab, Icons.Filled.Tune, Icons.Outlined.Tune)
+                        MainTab.Plugins -> TabDestination(Strings.nav.pluginsTab, Icons.Filled.Extension, Icons.Outlined.Extension)
+                        MainTab.Settings -> TabDestination(Strings.nav.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
+                    val selected = pager.targetPage == route.ordinal
+                    NavigationBarItem(
+                        selected = selected,
+                        onClick = { if (!selected) select(route) },
+                        icon = {
+                            Icon(if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = if (selected) null else tab.label)
+                        },
+                        label = { Text(tab.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        alwaysShowLabel = false,
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    )
                 }
             }
         }
-
-        // 页面交叉淡入淡出时，避免透出与应用主题不同的系统窗口背景。
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .background(MaterialTheme.colorScheme.surfaceContainer)
-        ) {
-            NavHost(
-                navController = navController,
-                startDestination = startDestination,
-                modifier = Modifier.fillMaxSize()
-            ) {
-                mainGraph(navController)
+    ) { padding ->
+        val pageScrollSpec = LocalBringIntoViewSpec.current
+        CompositionLocalProvider(LocalBringIntoViewSpec provides KeepPageOnFocus) {
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+            ) { page ->
+                CompositionLocalProvider(LocalBringIntoViewSpec provides pageScrollSpec) {
+                    when (tabs[page]) {
+                        MainTab.Games -> GameListScreen(onEditGame, onAnnouncements, onImport = { select(MainTab.ImportGame) })
+                        MainTab.ImportGame -> GameInstallScreen()
+                        MainTab.Controls -> ControlsScreen()
+                        MainTab.Plugins -> PluginsScreen()
+                        MainTab.Settings -> SettingsScreen(onOpen = onOpenSettings)
+                    }
+                }
             }
         }
     }
 }
 
-// roughly the width and height of pixel 10XL
-@Preview(
-    device = "spec:width=891dp,height=411dp,dpi=420,orientation=landscape"
-)
+@Preview(widthDp = 400, heightDp = 860)
 @Composable
 fun PreviewMainScreen() {
     MainScreen()

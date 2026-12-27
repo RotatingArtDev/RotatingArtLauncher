@@ -21,34 +21,35 @@ class MainNavigationTest {
     private val controller = NavHostController(RuntimeEnvironment.getApplication()).apply {
         setViewModelStore(ViewModelStore())
         navigatorProvider.addNavigator(ComposeNavigator())
-        graph = createGraph(startDestination = MainRoute.Games) { mainGraph(this@apply) }
+        graph = createGraph(startDestination = MainRoute.Home) { mainGraph(this@apply) }
     }
 
     @Test
-    fun editGamePreservesIdAndSelectsGamesUntilBack() {
+    fun tabAnimationOnlyCoversTheLastPage() {
+        assertEquals(1, tabAnimationStart(5, 0))
+        assertEquals(4, tabAnimationStart(0, 5))
+        assertEquals(2, tabAnimationStart(3, 1))
+        assertEquals(1, tabAnimationStart(1, 2))
+        assertEquals(2, tabAnimationStart(2, 2))
+    }
+
+    @Test
+    fun editGamePreservesIdAndReturnsToPager() {
         val route = MainRoute.EditGame("游戏/a b?x=1&y=2#%25")
         controller.navigate(route)
         val entry = requireNotNull(controller.currentBackStackEntry)
         assertEquals(route, entry.toRoute<MainRoute.EditGame>())
-        assertTrue(entry.destination.isSelected(MainRoute.Games))
-        assertFalse(entry.destination.isSelected(MainRoute.ImportGame))
         assertTrue(controller.popBackStack())
-        assertEquals(MainRoute.Games, controller.currentBackStackEntry?.toRoute<MainRoute.Games>())
+        assertEquals(MainRoute.Home, controller.currentBackStackEntry?.toRoute<MainRoute.Home>())
+        assertFalse(controller.popBackStack())
     }
 
     @Test
-    fun switchingTabsDiscardsEditorAndDoesNotDuplicateGames() {
-        controller.navigate(MainRoute.EditGame("game"))
-        for (route in listOf(
-            MainRoute.ImportGame, MainRoute.Controls, MainRoute.Plugins,
-            MainRoute.Announcements, MainRoute.Settings, MainRoute.Games
-        )) {
-            controller.navigateToTopLevel(route)
-            val destination = requireNotNull(controller.currentDestination)
-            assertTrue("Expected $route, got $destination", destination.isSelected(route))
-        }
-        controller.navigateToTopLevel(MainRoute.Games)
-        assertEquals(MainRoute.Games, controller.currentBackStackEntry?.toRoute<MainRoute.Games>())
+    fun announcementsReturnToSinglePagerEntry() {
+        controller.navigate(MainRoute.Announcements)
+        assertEquals(MainRoute.Announcements, controller.currentBackStackEntry?.toRoute<MainRoute.Announcements>())
+        assertTrue(controller.popBackStack())
+        assertEquals(MainRoute.Home, controller.currentBackStackEntry?.toRoute<MainRoute.Home>())
         assertFalse(controller.popBackStack())
     }
 }

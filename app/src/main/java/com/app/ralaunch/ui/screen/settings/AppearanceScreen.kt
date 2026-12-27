@@ -1,20 +1,14 @@
 package com.app.ralaunch.ui.screen.settings
 
 import android.os.Build
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,7 +30,7 @@ import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.models.ThemeMode
 import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.ui.component.SectionTitle
+import com.app.ralaunch.ui.component.SettingsSectionLabel
 
 import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.ui.component.Switch
@@ -73,7 +67,7 @@ fun AppearanceScreen() {
     var showColorPicker by remember { mutableStateOf(false) }
     val settings by AppConfig.state.collectAsStateWithLifecycle()
     val themeColor = settings.themeColor
-    val dynamicColor = settings.dynamicColor
+    val dynamicColor = settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val themeMode = settings.themeMode
     val language = settings.language
 
@@ -91,58 +85,20 @@ fun AppearanceScreen() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(top = 8.dp, bottom = 20.dp),
+            .padding(bottom = 20.dp),
     ) {
-        SectionTitle(
-            title = Strings.settings.appearance.theme,
-            icon = Icons.Rounded.BrightnessMedium
-        )
+        SettingsSectionLabel(Strings.settings.appearance.theme)
 
         SettingsGroup {
-            SettingItem(
+            ChoiceItem(
                 icon = Icons.Rounded.DarkMode,
                 title = Strings.settings.appearance.themeMode,
                 description = Strings.settings.appearance.themeModeDesc,
-                trailingContent = {
-                    var expanded by remember { mutableStateOf(false) }
-                    val themes = ThemeMode.entries.map { it.string() }
-
-                    Box {
-                        OutlinedButton(
-                            onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = themeMode.string(),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            themes.forEachIndexed { index, theme ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = theme,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                    },
-                                    onClick = {
-                                        AppConfig.s.themeMode = ThemeMode.entries[index]
-                                        expanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                })
+                value = themeMode.string(),
+                options = ThemeMode.entries,
+                label = { it.string() },
+                onSelect = { AppConfig.s.themeMode = it }
+            )
 
             SettingItem(
                 icon = Icons.Rounded.ColorLens,
@@ -151,6 +107,7 @@ fun AppearanceScreen() {
                 trailingContent = {
                     Switch(
                         checked = dynamicColor,
+                        enabled = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
                         onCheckedChange = { AppConfig.s.dynamicColor = it },
                     )
                 },
@@ -161,75 +118,28 @@ fun AppearanceScreen() {
                 icon = Icons.Rounded.ColorLens,
                 title = Strings.settings.appearance.themeColor,
                 description = Strings.settings.appearance.themeColorDesc,
-                enabled = !dynamicColor, trailingContent = {
-                    Surface(
-                        shape = CircleShape,
-                        color = if (!dynamicColor) {
-                            Color(themeColor)
-                        } else {
-                            Color(themeColor).copy(alpha = 0.3f)
-                        },
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clickable(enabled = !dynamicColor) {
-                                if (!dynamicColor) showColorPicker = true
-                            }
-                    ) {}
-                })
+                enabled = !dynamicColor,
+                onClick = { showColorPicker = true },
+                trailingContent = {
+                    Surface(Modifier.size(32.dp), shape = CircleShape, color = Color(themeColor)) {}
+                }
+            )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        SectionTitle(
-            title = Strings.settings.appearance.language,
-            icon = Icons.Rounded.Translate
-        )
+        SettingsSectionLabel(Strings.settings.appearance.language)
 
         SettingsGroup {
-            SettingItem(
+            ChoiceItem(
                 icon = Icons.Rounded.Language,
                 title = Strings.settings.appearance.language,
-                description = Strings.settings.appearance.languageDesc, trailingContent = {
-                    var expanded by remember { mutableStateOf(false) }
-                    val languages =
-                        StringsResource.Language.entries.toTypedArray().map { it.string() }
-
-                    Box {
-                        OutlinedButton(
-                            onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = StringsResource.Language.fromCode(language).string(),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            languages.forEachIndexed { index, lang ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = lang,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                    },
-                                    onClick = {
-                                        StringsResource.setLanguage(StringsResource.Language.entries[index])
-                                        expanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                })
+                description = Strings.settings.appearance.languageDesc,
+                value = StringsResource.Language.fromCode(language).string(),
+                options = StringsResource.Language.entries,
+                label = { it.string() },
+                onSelect = { StringsResource.setLanguage(it) }
+            )
         }
     }
 }
@@ -256,7 +166,7 @@ private fun ColorPickerDialog(
     ) {
         Surface(
             modifier = Modifier.padding(16.dp).widthIn(max = 568.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 0.dp
         ) {
@@ -302,7 +212,7 @@ private fun ColorPickerDialog(
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = MaterialTheme.shapes.small,
                             color = currentColor,
                             modifier = Modifier.size(40.dp)
                         ) {}
@@ -323,13 +233,13 @@ private fun ColorPickerDialog(
                         }
                     }
 
-                    Row(
+                    FlowRow(
                         modifier = Modifier.align(Alignment.End),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         TextButton(
                             onClick = onDismiss,
-                            shape = RoundedCornerShape(8.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Text(
                                 Strings.cancel,
@@ -342,7 +252,7 @@ private fun ColorPickerDialog(
                                 onColorSelected(currentColor)
                                 onDismiss()
                             },
-                            shape = RoundedCornerShape(8.dp)
+                            shape = MaterialTheme.shapes.small
                         ) {
                             Text(
                                 Strings.apply,

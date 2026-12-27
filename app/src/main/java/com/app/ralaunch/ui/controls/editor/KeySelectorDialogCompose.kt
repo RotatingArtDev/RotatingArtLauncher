@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -54,7 +53,7 @@ fun KeyBindingDialog(
     ) {
         Card(
             modifier = Modifier.wrapContentSize(),
-            shape = RoundedCornerShape(28.dp),
+            shape = MaterialTheme.shapes.extraLarge,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceBright),
             elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
         ) {
@@ -391,7 +390,7 @@ private fun KeyCap(
         modifier = Modifier
             .width(width)
             .height(26.dp)
-            .clip(RoundedCornerShape(4.dp))
+            .clip(MaterialTheme.shapes.extraSmall)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .clickable { onKeySelected(keyCode, label) },
         contentAlignment = Alignment.Center
@@ -430,7 +429,7 @@ private fun ControllerButton(
         modifier = Modifier
             .width(width)
             .height(height)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(MaterialTheme.shapes.small)
             .background(MaterialTheme.colorScheme.primaryContainer)
             .clickable { onKeySelected(keyCode, label) },
         contentAlignment = Alignment.Center

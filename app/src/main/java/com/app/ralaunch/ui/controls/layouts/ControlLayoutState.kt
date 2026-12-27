@@ -14,15 +14,12 @@ data class ControlLayoutUiState(
     val layouts: List<ControlPackInfo> = emptyList(),
     val selectedPackId: String? = null,
     val quickSwitchIds: List<String> = emptyList(),
-    val selectedLayoutId: String? = null,
     val showCreateDialog: Boolean = false,
     val showDeleteDialogId: String? = null,
     val showRenameDialogId: String? = null,
     val showMoreMenuId: String? = null,
     val previewPackId: String? = null
 ) {
-    val selectedLayout: ControlPackInfo?
-        get() = layouts.find { it.id == selectedLayoutId }
 
     val deleteDialogPack: ControlPackInfo?
         get() = layouts.find { it.id == showDeleteDialogId }
@@ -50,25 +47,15 @@ class ControlLayoutState {
         val layouts = ControlPackManager.currentPacks
         val selectedPackId = ControlPackManager.selectedPackId
         val quickSwitchIds = ControlPackManager.quickSwitchIds
-        val selectedLayoutId = _uiState.value.selectedLayoutId
-            ?.takeIf { id -> layouts.any { it.id == id } }
-            ?: selectedPackId
-            ?: layouts.firstOrNull()?.id
-
         _uiState.value = _uiState.value.copy(
             layouts = layouts,
             selectedPackId = selectedPackId,
             quickSwitchIds = quickSwitchIds,
-            selectedLayoutId = selectedLayoutId,
             showDeleteDialogId = _uiState.value.showDeleteDialogId?.takeIf { id -> layouts.any { it.id == id } },
             showRenameDialogId = _uiState.value.showRenameDialogId?.takeIf { id -> layouts.any { it.id == id } },
             showMoreMenuId = _uiState.value.showMoreMenuId?.takeIf { id -> layouts.any { it.id == id } },
             previewPackId = _uiState.value.previewPackId?.takeIf { id -> layouts.any { it.id == id } }
         )
-    }
-
-    fun selectLayout(pack: ControlPackInfo) {
-        _uiState.update { it.copy(selectedLayoutId = pack.id) }
     }
 
     fun showCreateDialog() {
@@ -126,7 +113,7 @@ class ControlLayoutState {
             if (ControlPackManager.selectedPackId == null) {
                 ControlPackManager.select(newPack.id)
             }
-            _uiState.update { it.copy(showCreateDialog = false, selectedLayoutId = newPack.id) }
+            _uiState.update { it.copy(showCreateDialog = false) }
             loadLayouts()
             newPack
         }

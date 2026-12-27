@@ -8,15 +8,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Copyright
 import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.*
@@ -24,8 +21,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,7 +38,7 @@ import com.app.ralaunch.ui.screen.sponsor.SponsorsActivity
 import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.strings.generated.ZhHans
-import com.app.ralaunch.ui.component.SectionTitle
+import com.app.ralaunch.ui.component.SettingsSectionLabel
 
 import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.utils.LauncherUpdateChecker
@@ -135,80 +133,33 @@ fun AboutScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = 8.dp, bottom = 20.dp),
+                .padding(bottom = 20.dp),
         ) {
-            SectionTitle(
-                title = Strings.settings.about.appInfo,
-                icon = Icons.Rounded.Info
-            )
+            SettingsSectionLabel(Strings.settings.about.appInfo)
 
             SettingsGroup {
-                Item {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.size(36.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_init_logo),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = Strings.appName,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-
-                            Text(
-                                text = "v${BuildConfig.VERSION_NAME}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
+                SettingItem(
+                    icon = ImageVector.vectorResource(R.drawable.ic_init_logo),
+                    title = Strings.appName,
+                    description = "v${BuildConfig.VERSION_NAME}"
+                )
 
                 SettingItem(
                     icon = Icons.Rounded.Update,
                     title = Strings.settings.about.checkUpdate,
-                    description = Strings.settings.about.checkUpdateDesc, trailingContent = {},
+                    description = Strings.settings.about.checkUpdateDesc,
                     onClick = { checkForUpdate() })
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            SectionTitle(
-                title = Strings.settings.about.community,
-                icon = Icons.Rounded.Group
-            )
+            SettingsSectionLabel(Strings.settings.about.community)
 
             SettingsGroup {
                 SettingItem(
                     icon = Icons.Rounded.Group,
                     title = Strings.settings.about.discord,
                     description = Strings.settings.about.discordDesc,
-                    trailingContent = {},
                     onClick = {
                         openUrl("https://discord.gg/cVkrRdffGp")
                     })
@@ -217,7 +168,6 @@ fun AboutScreen() {
                     icon = Icons.Rounded.Group,
                     title = Strings.settings.about.qqGroup,
                     description = Strings.settings.about.qqGroupDesc,
-                    trailingContent = {},
                     onClick = {
                         openUrl("https://qm.qq.com/q/BWiPSj6wWQ")
                     })
@@ -225,32 +175,27 @@ fun AboutScreen() {
                 SettingItem(
                     icon = Icons.Rounded.Code,
                     title = Strings.settings.about.github,
-                    description = Strings.settings.about.githubDesc, trailingContent = {},
+                    description = Strings.settings.about.githubDesc,
                     onClick = {
                         openUrl("https://github.com/FireworkSky/RotatingartLauncher")
                     })
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            SectionTitle(
-                title = Strings.settings.about.support,
-                icon = Icons.Rounded.Verified
-            )
+            SettingsSectionLabel(Strings.settings.about.support)
 
             SettingsGroup {
                 SettingItem(
                     icon = Icons.Rounded.Verified,
                     title = Strings.settings.about.sponsorWall,
                     description = Strings.settings.about.sponsorWallDesc,
-                    trailingContent = {},
                     onClick = { openSponsorsPage(context) })
 
                 SettingItem(
                     icon = Icons.Rounded.Verified,
                     title = Strings.settings.about.afdian,
                     description = Strings.settings.about.supportDesc,
-                    trailingContent = {},
                     onClick = {
                         openUrl("https://afdian.com/a/RotatingartLauncher")
                     })
@@ -258,24 +203,21 @@ fun AboutScreen() {
                 SettingItem(
                     icon = Icons.Rounded.Verified,
                     title = Strings.settings.about.patreon,
-                    description = Strings.settings.about.supportDesc, trailingContent = {},
+                    description = Strings.settings.about.supportDesc,
                     onClick = {
                         openUrl("https://www.patreon.com/c/RotatingArtLauncher")
                     })
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            SectionTitle(
-                title = Strings.settings.about.openSource,
-                icon = Icons.Rounded.Copyright
-            )
+            SettingsSectionLabel(Strings.settings.about.openSource)
 
             SettingsGroup {
                 SettingItem(
                     icon = Icons.Rounded.Copyright,
                     title = Strings.settings.about.openSourceLicenses,
-                    description = Strings.settings.about.openSourceLicensesDesc, trailingContent = {},
+                    description = Strings.settings.about.openSourceLicensesDesc,
                     onClick = { showLicenseDialog = true })
             }
         }
@@ -328,14 +270,13 @@ private fun UpdateDialog(
                     .fillMaxWidth()
                     .padding(20.dp)
             ) {
-                // 标题
-                UpdateDialogHeader(updateInfo)
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // 更新内容
-                UpdateDialogContent(updateInfo)
-
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
+                ) {
+                    UpdateDialogHeader(updateInfo)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    UpdateDialogContent(updateInfo)
+                }
                 Spacer(modifier = Modifier.height(16.dp))
 
                 // 按钮
@@ -350,10 +291,10 @@ private fun UpdateDialog(
 
 @Composable
 private fun UpdateDialogHeader(updateInfo: LauncherUpdateInfo) {
-    Row(
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        itemVerticalAlignment = Alignment.CenterVertically
     ) {
         Column {
             Text(
@@ -413,7 +354,7 @@ private fun UpdateVersionInfo(updateInfo: LauncherUpdateInfo) {
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -429,7 +370,7 @@ private fun UpdateVersionInfo(updateInfo: LauncherUpdateInfo) {
             )
         }
 
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -447,7 +388,7 @@ private fun UpdateVersionInfo(updateInfo: LauncherUpdateInfo) {
         }
 
         if (updateInfo.publishedAt.isNotBlank()) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -483,13 +424,8 @@ private fun UpdateChangelog(updateInfo: LauncherUpdateInfo) {
                 .filter { it.isNotBlank() }
 
             if (changelogItems.isNotEmpty()) {
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 200.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    items(changelogItems) { item ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    changelogItems.forEach { item ->
                         UpdateChangelogItem(item)
                     }
                 }
@@ -582,7 +518,7 @@ private fun LicenseDialog(
                 items(defaultLicenses()) { license ->
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
+                        shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.surfaceBright
                     ) {
                         Column(

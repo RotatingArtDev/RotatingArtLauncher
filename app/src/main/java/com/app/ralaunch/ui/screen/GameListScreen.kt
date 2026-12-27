@@ -1,16 +1,11 @@
 package com.app.ralaunch.ui.screen
 
 import android.widget.Toast
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -19,31 +14,26 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.outlined.SportsEsports
-import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.SearchablePane
 import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.utils.GameManager
 import kotlinx.coroutines.launch
@@ -73,53 +63,33 @@ import java.io.File
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *******************************************************************************/
 
-/**
- * 游戏列表页面 - 纯 Material Design 3，无 ViewModel
- *
- * 直接从 [GameManager] 收藏游戏状态，双栏布局：左侧游戏网格 + 右侧详情面板。
- * 启动/删除直接调用 [GameManager]，反馈用 Toast。
- */
 @Composable
-fun GameListScreen(onEditGame: (String) -> Unit, modifier: Modifier = Modifier) {
+fun GameListScreen(
+    onEditGame: (String) -> Unit,
+    onAnnouncements: () -> Unit,
+    onImport: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
-    val gamesFlow = remember { GameManager.games }
-    val games by gamesFlow.collectAsStateWithLifecycle(GameManager.currentGames)
-
-    var selectedGameId by rememberSaveable { mutableStateOf<String?>(null) }
+    val games by GameManager.games.collectAsStateWithLifecycle(GameManager.currentGames)
     var pendingDeletion by remember { mutableStateOf<GameItem?>(null) }
-
-    val selectedGame = games.firstOrNull { it.id == selectedGameId } ?: games.firstOrNull()
 
     GameListContent(
         games = games,
-        selectedGame = selectedGame,
-        onGameClick = { selectedGameId = it.id },
-        onLaunchClick = {
-            val game = selectedGame
-            if (game == null) {
-                Toast.makeText(
-                    context,
-                    Strings.main.selectGameFirst,
-                    Toast.LENGTH_SHORT
-                ).show()
-            } else {
-                scope.launch {
-                    runCatching { GameManager.launch(game.id).start() }
-                        .onFailure {
-                            Timber.e(it, "Launch failed: ${game.displayedName}")
-                            Toast.makeText(
-                                context,
-                                Strings.game.launchFailed,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                }
+        onAnnouncements = onAnnouncements,
+        onImport = onImport,
+        onLaunchClick = { game ->
+            scope.launch {
+                runCatching { GameManager.launch(game.id).start() }
+                    .onFailure {
+                        Timber.e(it, "Launch failed: ${game.displayedName}")
+                        Toast.makeText(context, Strings.game.launchFailed, Toast.LENGTH_SHORT).show()
+                    }
             }
         },
-        onEditClick = { selectedGame?.let { onEditGame(it.id) } },
-        onDeleteClick = { selectedGame?.let { pendingDeletion = it } },
+        onEditClick = { onEditGame(it.id) },
+        onDeleteClick = { pendingDeletion = it },
         modifier = modifier
     )
 
@@ -163,139 +133,65 @@ fun GameListScreen(onEditGame: (String) -> Unit, modifier: Modifier = Modifier) 
     }
 }
 
-/**
- * 游戏列表内容：左侧游戏网格 + 右侧详情面板
- */
 @Composable
-fun GameListContent(
+private fun GameListContent(
     games: List<GameItem>,
-    selectedGame: GameItem?,
-    onGameClick: (GameItem) -> Unit,
-    onLaunchClick: () -> Unit,
-    onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit,
+    onAnnouncements: () -> Unit,
+    onImport: () -> Unit,
+    onLaunchClick: (GameItem) -> Unit,
+    onEditClick: (GameItem) -> Unit,
+    onDeleteClick: (GameItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.surfaceContainer
-    ) {
+    SearchablePane(
+        title = Strings.nav.games,
+        hint = Strings.nav.searchGames,
+        items = games,
+        matches = { game, term ->
+            game.displayedName.contains(term, ignoreCase = true) || game.displayedDescription.contains(term, ignoreCase = true)
+        },
+        modifier = modifier,
+        actions = {
+            IconButton(onClick = onAnnouncements) {
+                Icon(Icons.Outlined.Campaign, Strings.nav.announcements)
+            }
+        }
+    ) { results ->
         if (games.isEmpty()) {
-            EmptyGameListContent(Modifier.fillMaxSize())
-            return@Surface
-        }
-
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 128.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.weight(0.6f).fillMaxHeight()
+            EmptyGameListContent(onImport, Modifier.fillMaxSize().verticalScroll(rememberScrollState()))
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 12.dp)
             ) {
-                items(games, key = { it.id }) { game ->
-                    GameCard(
-                        game = game,
-                        isSelected = game.id == selectedGame?.id,
-                        onClick = { onGameClick(game) }
-                    )
+                items(results, key = { it.id }) { game ->
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceBright
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+                                    GameIcon(game.iconPathFull, Modifier.size(68.dp).padding(6.dp))
+                                }
+                                Text(game.displayedName, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.SemiBold)
+                            }
+                            if (game.displayedDescription.isNotBlank()) {
+                                Text(game.displayedDescription, style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            GameActions(
+                                onLaunchClick = { onLaunchClick(game) },
+                                onEditClick = { onEditClick(game) },
+                                onDeleteClick = { onDeleteClick(game) }
+                            )
+                        }
+                    }
                 }
             }
-            Surface(
-                modifier = Modifier.weight(0.4f).fillMaxHeight(),
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceBright
-            ) {
-                GameDetailPanel(selectedGame, onLaunchClick, onEditClick, onDeleteClick)
-            }
         }
-    }
-}
-
-private const val SelectionFadeMillis = 240
-
-@Composable
-private fun GameCard(game: GameItem, isSelected: Boolean, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val background by animateColorAsState(
-        targetValue = if (isSelected) colors.primaryContainer else colors.surfaceBright,
-        animationSpec = tween(SelectionFadeMillis),
-        label = "Game selection highlight"
-    )
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth().semantics { selected = isSelected },
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = background,
-            contentColor = if (isSelected) colors.onPrimaryContainer else colors.onSurface
-        )
-    ) {
-        GameIcon(game.iconPathFull, Modifier.fillMaxWidth().aspectRatio(1f).padding(14.dp))
-        Text(
-            text = game.displayedName,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 14.dp)
-        )
-    }
-}
-
-@Composable
-private fun GameDetailPanel(
-    game: GameItem?,
-    onLaunchClick: () -> Unit,
-    onEditClick: () -> Unit,
-    onDeleteClick: () -> Unit
-) {
-    if (game == null) {
-        EmptySelectionContent(Modifier.fillMaxSize())
-        return
-    }
-
-    val scrollState = key(game.id) { rememberScrollState() }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(scrollState)
-                .wrapContentHeight(Alignment.CenterVertically)
-                .animateContentSize(animationSpec = tween(SelectionFadeMillis)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
-                Crossfade(
-                    targetState = game.iconPathFull,
-                    animationSpec = tween(SelectionFadeMillis),
-                    label = "Selected game icon"
-                ) { iconPath ->
-                    GameIcon(iconPath, Modifier.size(104.dp).padding(10.dp))
-                }
-            }
-            Text(
-                text = game.displayedName,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
-            )
-            if (game.displayedDescription.isNotBlank()) {
-                Text(
-                    text = game.displayedDescription,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        key(game.id) { GameActions(onLaunchClick, onEditClick, onDeleteClick) }
     }
 }
 
@@ -313,7 +209,7 @@ private fun GameActions(
     ) {
         Button(
             onClick = onLaunchClick,
-            modifier = Modifier.weight(1f).height(56.dp),
+            modifier = Modifier.weight(1f).height(48.dp),
             shapes = ButtonDefaults.shapes(
                 shape = ButtonGroupDefaults.connectedLeadingButtonShape,
                 pressedShape = ButtonGroupDefaults.connectedLeadingButtonPressShape
@@ -327,7 +223,7 @@ private fun GameActions(
         Box {
             FilledTonalButton(
                 onClick = { expanded = true },
-                modifier = Modifier.size(56.dp),
+                modifier = Modifier.size(48.dp),
                 shapes = ButtonDefaults.shapes(
                     shape = ButtonGroupDefaults.connectedTrailingButtonShape,
                     pressedShape = ButtonGroupDefaults.connectedTrailingButtonPressShape
@@ -403,7 +299,7 @@ internal fun GameIcon(
  * 空游戏列表提示
  */
 @Composable
-private fun EmptyGameListContent(modifier: Modifier = Modifier) {
+private fun EmptyGameListContent(onImport: () -> Unit, modifier: Modifier) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -421,44 +317,12 @@ private fun EmptyGameListContent(modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onImport) { Text(Strings.nav.importGame) }
     }
 }
 
-/**
- * 未选择游戏提示
- */
-@Composable
-private fun EmptySelectionContent(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = Icons.Outlined.TouchApp,
-            contentDescription = null,
-            modifier = Modifier.size(56.dp),
-            tint = MaterialTheme.colorScheme.outline
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = Strings.main.noGameSelected,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = Strings.main.selectGame,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-// roughly the width and height of pixel 10XL
-@Preview(
-    device = "spec:width=891dp,height=411dp,dpi=420,orientation=landscape"
-)
+@Preview(widthDp = 400, heightDp = 860)
 @Composable
 fun PreviewGameListContent() {
     val sampleGames = listOf(
@@ -484,8 +348,8 @@ fun PreviewGameListContent() {
     )
     GameListContent(
         games = sampleGames,
-        selectedGame = sampleGames.first(),
-        onGameClick = {},
+        onAnnouncements = {},
+        onImport = {},
         onLaunchClick = {},
         onEditClick = {},
         onDeleteClick = {}

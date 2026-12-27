@@ -3,12 +3,11 @@ package com.app.ralaunch.ui.screen.crash
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import com.app.ralaunch.ui.theme.RaLaunchTheme
-import com.app.ralaunch.utils.DensityAdapter
 import com.app.ralaunch.utils.logging.CrashHandler
 
 /**
@@ -72,10 +71,8 @@ class CrashReportActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        DensityAdapter.adapt(this, true)
-
         super.onCreate(savedInstanceState)
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        enableEdgeToEdge()
 
         intent.getStringExtra(EXTRA_SESSION)?.let { CrashHandler.acknowledge(this, it) }
         val stackTrace = intent.getStringExtra(EXTRA_STACK_TRACE)

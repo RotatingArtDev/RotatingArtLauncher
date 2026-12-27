@@ -1,47 +1,36 @@
 package com.app.ralaunch.ui.screen
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import kotlinx.serialization.Serializable
 
-sealed interface MainRoute {
-    sealed interface TopLevel : MainRoute
-
-    @Serializable data object Games : TopLevel
-    @Serializable data object ImportGame : TopLevel
-    @Serializable data object Controls : TopLevel
-    @Serializable data object Plugins : TopLevel
-    @Serializable data object Announcements : TopLevel
-    @Serializable data object Settings : TopLevel
-
+internal sealed interface MainRoute {
+    @Serializable data object Home : MainRoute
+    @Serializable data object Announcements : MainRoute
+    @Serializable data class Settings(val page: SettingsPage) : MainRoute
     @Serializable data class EditGame(val gameId: String) : MainRoute
 }
 
-internal fun NavDestination.isSelected(route: MainRoute.TopLevel): Boolean =
-    hierarchy.any { it.hasRoute(route::class) } ||
-        (route == MainRoute.Games && hasRoute<MainRoute.EditGame>())
-
-internal fun NavController.navigateToTopLevel(route: MainRoute.TopLevel) {
-    val editingGame = currentDestination?.hasRoute<MainRoute.EditGame>() == true
-    navigate(route) {
-        popUpTo(graph.startDestinationId) {
-            // 切换栏目后不再恢复编辑页。
-            saveState = !editingGame
-        }
-        launchSingleTop = true
-        // 起始页仍在栈底，恢复它关联的快照会重新打开之前弹出的栏目。
-        restoreState = graph.findNode(graph.startDestinationId)?.hasRoute(route::class) != true
+internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: MainTab = MainTab.Games) {
+    composable<MainRoute.Home> {
+        MainPager(
+            startTab = startTab,
+            onEditGame = { id -> navController.navigate(MainRoute.EditGame(id)) },
+            onAnnouncements = { navController.navigate(MainRoute.Announcements) },
+            onOpenSettings = { page -> navController.navigate(MainRoute.Settings(page)) { launchSingleTop = true } }
+        )
     }
-}
-
-internal fun NavGraphBuilder.mainGraph(navController: NavController) {
-    composable<MainRoute.Games> {
-        GameListScreen(onEditGame = { id -> navController.navigate(MainRoute.EditGame(id)) })
+    composable<MainRoute.Settings> { entry ->
+        SettingsDetailScreen(entry.toRoute<MainRoute.Settings>().page) {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
     }
     composable<MainRoute.EditGame> { entry ->
         GameEditScreen(
@@ -51,9 +40,24 @@ internal fun NavGraphBuilder.mainGraph(navController: NavController) {
             }
         )
     }
-    composable<MainRoute.ImportGame> { GameInstallScreen() }
-    composable<MainRoute.Controls> { ControlsScreen(onBack = { navController.popBackStack() }) }
-    composable<MainRoute.Plugins> { PluginsScreen() }
-    composable<MainRoute.Announcements> { AnnouncementScreen() }
-    composable<MainRoute.Settings> { SettingsScreen() }
+    composable<MainRoute.Announcements> { entry ->
+        AnnouncementScreen(onBack = {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        })
+    }
+}
+
+internal const val PageSlideMillis = 300
+
+@Composable
+internal fun DetailTransition(selectedId: String?, content: @Composable (String?) -> Unit) {
+    AnimatedContent(
+        targetState = selectedId,
+        transitionSpec = {
+            val direction = if (targetState == null) SlideDirection.End else SlideDirection.Start
+            slideIntoContainer(direction, tween(PageSlideMillis)) togetherWith
+                slideOutOfContainer(direction, tween(PageSlideMillis))
+        },
+        label = "Detail navigation"
+    ) { id -> content(id) }
 }

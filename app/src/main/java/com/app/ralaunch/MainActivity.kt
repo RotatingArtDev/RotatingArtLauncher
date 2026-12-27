@@ -11,8 +11,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
 import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.utils.logging.CrashHandler
 import com.app.ralaunch.ui.screen.InitializationScreen
@@ -58,9 +70,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        context = this;
-        setupFullscreen()
+        context = this
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         CrashHandler.observeCrashes(this)
 
         prefs = getSharedPreferences(AppConstants.PREFS_NAME, 0)
@@ -71,14 +83,29 @@ class MainActivity : ComponentActivity() {
             var shouldShowMainScreen by remember { mutableStateOf(prefs.getBoolean(AppConstants.InitKeys.COMPONENTS_EXTRACTED, false)) }
 
             RaLaunchTheme {
-                if (hasStoragePermission && shouldShowMainScreen) {
-                    MainScreen()
-                } else {
-                    InitializationScreen(
-                        appContext = applicationContext,
-                        prefs = prefs,
-                        onNavigateToMain = { shouldShowMainScreen = true }
-                    )
+                val background = MaterialTheme.colorScheme.surfaceContainer
+                SideEffect {
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = background.luminance() > 0.5f
+                        isAppearanceLightNavigationBars = isAppearanceLightStatusBars
+                    }
+                }
+                Surface(Modifier.fillMaxSize(), color = background) {
+                    val showMain = hasStoragePermission && shouldShowMainScreen
+                    // The main pager handles IME insets inside each page, not around the navigation bar.
+                    val insets = if (showMain) WindowInsets.systemBars.union(WindowInsets.displayCutout)
+                        else WindowInsets.safeDrawing
+                    Box(Modifier.windowInsetsPadding(insets)) {
+                        if (showMain) {
+                            MainScreen()
+                        } else {
+                            InitializationScreen(
+                                appContext = applicationContext,
+                                prefs = prefs,
+                                onNavigateToMain = { shouldShowMainScreen = true }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -92,32 +119,5 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         updateStoragePermission()
-        hideSystemUI()
-    }
-
-    /**
-     * 设置全屏模式
-     */
-    private fun setupFullscreen() {
-        requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-    }
-
-    /**
-     * 隐藏系统UI（状态栏与导航栏，沉浸式粘性全屏）
-     *
-     * 使用 WindowInsetsControllerCompat 替代已废弃的 systemUiVisibility 标志位，
-     * 在 Android 15 强制 edge-to-edge 后仍可正常隐藏系统栏
-     */
-    private fun hideSystemUI() {
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowInsetsControllerCompat(window, window.decorView).apply {
-            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
-        }
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemUI()
     }
 }

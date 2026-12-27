@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.toOffset
@@ -72,12 +73,22 @@ internal fun SponsorWall(
         }
     }
     val scope = rememberCoroutineScope()
-    var transform by remember { mutableStateOf(WallTransform()) }
+    var homeZoom by remember(wall) { mutableFloatStateOf(1f) }
+    var transform by remember(wall) { mutableStateOf(WallTransform()) }
     var motion by remember { mutableStateOf<Job?>(null) }
     val select by rememberUpdatedState(onSponsorClick)
     val celebrate by rememberUpdatedState(onHighTierClick)
     Canvas(
         Modifier.fillMaxSize()
+            .onSizeChanged { size ->
+                motion?.cancel()
+                // 以画布中心为原点，初始视野和双击复位都适配可用区域。
+                val halfWidth = wall.nodes.maxOfOrNull { abs(it.x) + it.baseSize } ?: 1f
+                val halfHeight = wall.nodes.maxOfOrNull { abs(it.y) + it.baseSize } ?: 1f
+                homeZoom = min(size.width / (2 * halfWidth), size.height / (2 * halfHeight))
+                    .coerceIn(0.3f, 1f)
+                transform = WallTransform(zoom = homeZoom)
+            }
             .pointerInput(wall) {
                 detectTapGestures(
                     onDoubleTap = {
@@ -85,16 +96,23 @@ internal fun SponsorWall(
                         val start = transform
                         motion = scope.launch {
                             animate(1f, 0f, animationSpec = tween(500)) { fraction, _ ->
-                                transform = WallTransform(start.pan * fraction, 1f + (start.zoom - 1f) * fraction)
+                                transform = WallTransform(
+                                    start.pan * fraction,
+                                    homeZoom + (start.zoom - homeZoom) * fraction
+                                )
                             }
                         }
                     },
                     onTap = { tap ->
                         val center = size.center.toOffset()
                         val point = transform.toWorld(tap - center)
-                        val node = wall.nodes.firstOrNull {
-                            (it.position - point).getDistance() < it.baseSize / 2f + 15f
+                        val node = wall.nodes.minByOrNull {
+                            (it.position - point).getDistance() - it.baseSize / 2f
                         } ?: return@detectTapGestures
+                        val margin = viewConfiguration.touchSlop / transform.zoom
+                        if ((node.position - point).getDistance() > node.baseSize / 2f + margin) {
+                            return@detectTapGestures
+                        }
                         node.clickedAt = seconds
                         select(node.sponsor)
                         val tier = node.tier

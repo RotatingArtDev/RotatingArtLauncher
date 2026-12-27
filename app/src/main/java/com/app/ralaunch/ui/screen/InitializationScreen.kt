@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,8 +23,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -44,19 +45,21 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.app.ralaunch.BuildConfig
 import com.app.ralaunch.MainActivity
 import com.app.ralaunch.R
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.Pane
 import com.app.ralaunch.utils.AssetsManager
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -91,13 +94,14 @@ fun InitializationScreen(
     onNavigateToMain: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
 
     // ====== 从 AssetsManager 获取状态 ======
     val installState by AssetsManager.state.collectAsState()
     val hasPermissions by remember { derivedStateOf { MainActivity.hasStoragePermission } }
 
     // ====== 页面状态 ======
-    var currentPage by remember { mutableStateOf(InitPage.LEGAL) }
+    var currentPage by rememberSaveable { mutableStateOf(InitPage.LEGAL) }
 
     // ====== 初始化 ======
     LaunchedEffect(Unit) {
@@ -155,9 +159,7 @@ fun InitializationScreen(
                         onAccept = {
                             currentPage = InitPage.SETUP
                         },
-                        onDecline = {
-                            // 退出
-                        },
+                        onDecline = { activity?.finish() },
                         onOpenOfficialDownload = {
                             try {
                                 context.startActivity(
@@ -205,96 +207,62 @@ private fun LegalPage(
     onDecline: () -> Unit,
     onOpenOfficialDownload: () -> Unit
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Spacer(Modifier.height(16.dp))
+        Icon(
+            painter = painterResource(R.drawable.ic_init_logo),
+            contentDescription = Strings.initialization.logo,
+            modifier = Modifier.size(76.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = Strings.appName,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = Strings.initialization.appVersion(BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(24.dp))
         Card(
-            modifier = Modifier
-                .weight(0.38f)
-                .fillMaxHeight(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceBright
-            )
+            modifier = Modifier.fillMaxWidth(),
+            shape = MaterialTheme.shapes.largeIncreased,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_init_logo),
-                    contentDescription = Strings.initialization.logo,
-                    modifier = Modifier.size(76.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = Strings.appName,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = Strings.initialization.appVersion(BuildConfig.VERSION_NAME),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        Card(
-            modifier = Modifier
-                .weight(0.62f)
-                .fillMaxHeight(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceBright
-            )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp)
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
                     text = Strings.initialization.agreementTitle,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold
                 )
-                Spacer(modifier = Modifier.height(12.dp))
                 Text(
                     text = Strings.initialization.agreementBody(Strings.appName, Strings.initialization.accept),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
+                    style = MaterialTheme.typography.bodyMedium
                 )
-                Spacer(modifier = Modifier.height(8.dp))
                 TextButton(onClick = onOpenOfficialDownload) {
                     Text(Strings.initialization.visitRepository)
                 }
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    OutlinedButton(onClick = onDecline) {
-                        Text(Strings.initialization.exit)
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Button(onClick = onAccept) {
-                        Text(Strings.initialization.accept)
-                    }
-                }
             }
+        }
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onAccept, modifier = Modifier.fillMaxWidth()) {
+            Text(Strings.initialization.accept)
+        }
+        OutlinedButton(onClick = onDecline, modifier = Modifier.fillMaxWidth()) {
+            Text(Strings.initialization.exit)
         }
     }
 }
@@ -312,95 +280,66 @@ private fun SetupPage(
     onCancelInstallation: () -> Unit,
     onReset: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // 左侧控制区
-        Card(
-            modifier = Modifier
-                .weight(0.42f)
-                .fillMaxHeight(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceBright
-            )
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+    Pane(Strings.initialization.installTitle) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = MaterialTheme.shapes.largeIncreased,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
-                Text(
-                    text = Strings.initialization.installTitle,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    if (!hasPermissions && !installState.isComplete && !installState.isExtracting) {
+                        PermissionHint()
+                    } else {
+                        Text(
+                            text = when {
+                                installState.isComplete -> Strings.installer.complete
+                                installState.isExtracting -> Strings.settings.launcher.installing
+                                else -> Strings.initialization.installHint
+                            },
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = "${installState.overallProgress}%",
+                            style = MaterialTheme.typography.headlineLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        LinearProgressIndicator(
+                            progress = { installState.overallProgress / 100f },
+                            modifier = Modifier.fillMaxWidth().height(8.dp)
+                        )
+                        Text(
+                            text = installState.statusMessage.ifBlank { Strings.initialization.ready },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
-                StatusHeader(
-                    isComplete = installState.isComplete,
-                    isExtracting = installState.isExtracting,
-                    hasPermissions = hasPermissions
-                )
+                    // 错误信息
+                    installState.errorMessage?.takeIf { it.isNotBlank() }?.let { error ->
+                        ErrorCard(error = error)
+                    }
 
-                LinearProgressIndicator(
-                    progress = { installState.overallProgress / 100f },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(8.dp)
-                )
-
-                Text(
-                    text = "${installState.overallProgress}%",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Text(
-                    text = installState.statusMessage.ifBlank { Strings.initialization.ready },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                // 错误信息
-                installState.errorMessage?.takeIf { it.isNotBlank() }?.let { error ->
-                    ErrorCard(error = error)
+                    // 按钮组
+                    ActionButtons(
+                        hasPermissions = hasPermissions,
+                        isExtracting = installState.isExtracting,
+                        isComplete = installState.isComplete,
+                        onRequestPermissions = onRequestPermissions,
+                        onStartInstallation = onStartInstallation,
+                        onCancelInstallation = onCancelInstallation,
+                        onReset = onReset
+                    )
                 }
-
-                // 权限提示
-                if (!hasPermissions && !installState.isComplete) {
-                    PermissionHint()
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                // 按钮组
-                ActionButtons(
-                    hasPermissions = hasPermissions,
-                    isExtracting = installState.isExtracting,
-                    isComplete = installState.isComplete,
-                    onRequestPermissions = onRequestPermissions,
-                    onStartInstallation = onStartInstallation,
-                    onCancelInstallation = onCancelInstallation,
-                    onReset = onReset
-                )
             }
-        }
 
-        // 右侧组件列表 - 关键修复：传入 weight modifier
-        ComponentListCard(
-            components = installState.components,
-            isComplete = installState.isComplete,
-            modifier = Modifier
-                .weight(0.58f)
-                .fillMaxHeight()
-        )
+            Spacer(Modifier.height(16.dp))
+            ComponentListCard(installState.components, installState.isComplete)
+        }
     }
 }
 
@@ -409,41 +348,17 @@ private fun SetupPage(
 // ============================================================
 
 @Composable
-private fun StatusHeader(
-    isComplete: Boolean,
-    isExtracting: Boolean,
-    hasPermissions: Boolean
-) {
-    Text(
-        text = when {
-            isComplete -> Strings.installer.complete
-            isExtracting -> Strings.settings.launcher.installing
-            !hasPermissions -> Strings.initialization.storageRequired
-            else -> Strings.initialization.installHint
-        },
-        style = MaterialTheme.typography.bodyMedium,
-        color = when {
-            isComplete -> MaterialTheme.colorScheme.primary
-            !hasPermissions -> MaterialTheme.colorScheme.error
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        }
-    )
-}
-
-@Composable
 private fun ErrorCard(error: String) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.errorContainer,
         contentColor = MaterialTheme.colorScheme.onErrorContainer
     ) {
         Text(
             text = error,
             modifier = Modifier.padding(12.dp),
-            style = MaterialTheme.typography.bodySmall,
-            maxLines = 4,
-            overflow = TextOverflow.Ellipsis
+            style = MaterialTheme.typography.bodySmall
         )
     }
 }
@@ -452,7 +367,7 @@ private fun ErrorCard(error: String) {
 private fun PermissionHint() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
     ) {
@@ -484,7 +399,7 @@ private fun ActionButtons(
     onReset: () -> Unit
 ) {
     when {
-        !hasPermissions && !isComplete -> {
+        !hasPermissions && !isComplete && !isExtracting -> {
             Button(
                 onClick = onRequestPermissions,
                 modifier = Modifier.fillMaxWidth()
@@ -550,22 +465,15 @@ private fun ActionButtons(
 @Composable
 private fun ComponentListCard(
     components: List<AssetsManager.ComponentState>,
-    isComplete: Boolean,
-    modifier: Modifier = Modifier
+    isComplete: Boolean
 ) {
     Card(
-        modifier = modifier
-            .fillMaxHeight()
-            .fillMaxWidth(),  // 添加 fillMaxWidth 确保宽度填满
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceBright
-        )
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.largeIncreased,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -575,6 +483,7 @@ private fun ComponentListCard(
             ) {
                 Text(
                     text = Strings.initialization.components,
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -586,24 +495,16 @@ private fun ComponentListCard(
                 )
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (components.isEmpty()) {
-                    Text(
-                        text = Strings.initialization.empty,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                } else {
-                    components.forEach { component ->
-                        ComponentItem(component = component)
-                    }
+            if (components.isEmpty()) {
+                Text(
+                    text = Strings.initialization.empty,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                components.forEach { component ->
+                    HorizontalDivider()
+                    ComponentItem(component)
                 }
             }
         }
@@ -611,76 +512,62 @@ private fun ComponentListCard(
 }
 
 @Composable
-private fun ComponentItem(
-    component: AssetsManager.ComponentState,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceBright
-        )
+private fun ComponentItem(component: AssetsManager.ComponentState) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = component.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium
-                )
-                when {
-                    component.isInstalled -> Icon(
-                        painter = painterResource(android.R.drawable.stat_notify_more),
-                        contentDescription = Strings.initialization.componentInstalled,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    component.progress > 0 -> Text(
-                        "${component.progress}%",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
             Text(
-                text = component.description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = component.name,
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium
             )
-
-            if (component.status.isNotBlank()) {
-                Text(
-                    text = component.status,
+            when {
+                component.isInstalled -> Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = Strings.initialization.componentInstalled,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                component.progress > 0 -> Text(
+                    "${component.progress}%",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
+        }
 
-            LinearProgressIndicator(
-                progress = {
-                    if (component.isInstalled) 1f else component.progress / 100f
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                color = if (component.isInstalled)
-                    MaterialTheme.colorScheme.primary
-                else
-                    MaterialTheme.colorScheme.secondary
+        Text(
+            text = component.description,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        if (component.status.isNotBlank()) {
+            Text(
+                text = component.status,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+
+        LinearProgressIndicator(
+            progress = {
+                if (component.isInstalled) 1f else component.progress / 100f
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(4.dp),
+            color = if (component.isInstalled)
+                MaterialTheme.colorScheme.primary
+            else
+                MaterialTheme.colorScheme.secondary
+        )
     }
 }

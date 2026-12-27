@@ -4,6 +4,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -15,16 +17,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -43,7 +43,7 @@ import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,29 +58,29 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.R
 import com.app.ralaunch.utils.installer.InstallProgress
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.Pane
 import com.app.ralaunch.ui.component.PaneBottomPadding
-import com.app.ralaunch.ui.component.PaneContentPadding
-import com.app.ralaunch.ui.component.PaneHeader
+import kotlinx.coroutines.delay
 
 /*******************************************************************************
  * RotatingArtLauncher - GameInstallScreen
@@ -108,7 +108,6 @@ import com.app.ralaunch.ui.component.PaneHeader
 /**
  * 游戏导入页面 - 纯 Material Design 3，无 ViewModel
  *
- * 左侧引导教程（导入中切换为进度面板）+ 右侧文件选择与导入按钮。
  * 文件选择走 SAF（OpenDocument），检测与安装直接基于 content URI 的文件内容，
  * 不复制缓存、不依赖文件名。
  * 状态与导入任务挂在 [GameInstallController] 单例上，页面切换/旋转不中断导入。
@@ -129,116 +128,116 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
         uri?.let { GameInstallController.pick(context, it, ImportSlot.MOD_LOADER) }
     }
 
-    val state by GameInstallController.state.collectAsStateWithLifecycle()
-
-    // 页面背景与 GameListScreen 等一致：不透明 Surface，无毛玻璃/模糊
+    val screenState by GameInstallController.state.collectAsStateWithLifecycle()
+    val guideState = rememberSaveableStateHolder()
+    val pickGame = { gamePicker.launch(ImportSlot.GAME.mimeTypes) }
+    val pickModLoader = { modLoaderPicker.launch(ImportSlot.MOD_LOADER.mimeTypes) }
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(PaneContentPadding),
-            horizontalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            // ===== 左侧：引导 / 导入进度 =====
-            val guideState = rememberSaveableStateHolder()
+        Pane(Strings.importScreen.title) {
             AnimatedContent(
-                targetState = state.installation,
-                contentKey = { it != null },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "Import panel"
-            ) { installation ->
-                if (installation == null) {
-                    guideState.SaveableStateProvider("guide") {
-                        ImportGuidePanel(Modifier.fillMaxSize())
-                    }
-                } else {
-                    ImportProgressPanel(installation, Modifier.fillMaxSize().padding(PaneBottomPadding))
-                }
-            }
-
-            // ===== 右侧：文件选择 + 导入按钮 =====
-            Column(
-                modifier = Modifier
-                    .weight(1.1f)
-                    .fillMaxHeight()
-                    .padding(PaneBottomPadding)
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
-                ) {
-                    PaneHeader(Strings.importScreen.title)
-                    FilePickItem(
-                        title = Strings.importScreen.gameFile,
-                        hint = Strings.importScreen.gameFileHint,
-                        icon = Icons.Outlined.SportsEsports,
-                        file = state.gameFile,
-                        loading = state.loadingSlot == ImportSlot.GAME,
-                        enabled = !state.busy,
-                        onClick = { gamePicker.launch(ImportSlot.GAME.mimeTypes) }
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    FilePickItem(
-                        title = Strings.importScreen.modLoaderFile,
-                        hint = Strings.importScreen.modLoaderHint,
-                        icon = Icons.Outlined.Build,
-                        file = state.modLoaderFile,
-                        loading = state.loadingSlot == ImportSlot.MOD_LOADER,
-                        enabled = !state.busy,
-                        onClear = GameInstallController::clearModLoader,
-                        onClick = { modLoaderPicker.launch(ImportSlot.MOD_LOADER.mimeTypes) }
-                    )
-                }
-
-                AnimatedContent(
-                    targetState = state.errorMessage,
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.BottomCenter,
-                    transitionSpec = {
-                        (fadeIn() + slideInVertically { it / 2 }) togetherWith
-                            (fadeOut() + slideOutVertically { it / 2 })
-                    },
-                    label = "Import message"
-                ) { message ->
-                    if (message != null) {
-                        ImportMessage(message)
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-
-                val height = ButtonDefaults.MediumContainerHeight
-                Button(
-                    onClick = {
-                        if (state.isImporting) GameInstallController.cancel()
-                        else GameInstallController.startImport(context.applicationContext)
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = height),
-                    shapes = ButtonDefaults.shapesFor(height),
-                    contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
-                    enabled = if (state.isImporting) state.canCancel else state.canStart
-                ) {
-                    val iconModifier = Modifier.size(ButtonDefaults.iconSizeFor(height))
-                    if (state.isImporting) {
-                        LoadingIndicator(iconModifier, color = LocalContentColor.current)
+                targetState = screenState,
+                contentKey = { it.isImporting },
+                modifier = Modifier.fillMaxSize(),
+                transitionSpec = {
+                    val direction = if (targetState.isImporting) 1 else -1
+                    (fadeIn() + slideInVertically { direction * it / 10 }) togetherWith
+                        (fadeOut() + slideOutVertically { -direction * it / 10 })
+                },
+                label = "Import stage"
+            ) { state ->
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PaneBottomPadding)) {
+                    val installation = state.installation
+                    if (installation == null) {
+                        FilePickers(state, pickGame, pickModLoader)
                     } else {
-                        Icon(Icons.Filled.Download, contentDescription = null, modifier = iconModifier)
+                        ImportProgressPanel(installation)
                     }
-                    Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
-                    Text(
-                        text = when {
-                            !state.isImporting -> Strings.importScreen.start
-                            state.canCancel -> Strings.cancel
-                            else -> Strings.installer.finishing
+
+                    AnimatedContent(
+                        targetState = state.errorMessage,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.BottomCenter,
+                        transitionSpec = {
+                            (fadeIn() + slideInVertically { it / 2 }) togetherWith
+                                (fadeOut() + slideOutVertically { it / 2 })
                         },
-                        style = ButtonDefaults.textStyleFor(height)
-                    )
+                        label = "Import message"
+                    ) { message ->
+                        if (message != null) {
+                            ImportMessage(message)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+
+                    val height = ButtonDefaults.MediumContainerHeight
+                    Button(
+                        onClick = {
+                            if (state.isImporting) GameInstallController.cancel()
+                            else GameInstallController.startImport(context.applicationContext)
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = height),
+                        shapes = ButtonDefaults.shapesFor(height),
+                        contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
+                        enabled = if (state.isImporting) screenState.canCancel else screenState.canStart
+                    ) {
+                        val iconModifier = Modifier.size(ButtonDefaults.iconSizeFor(height))
+                        if (state.isImporting) {
+                            LoadingIndicator(iconModifier, color = LocalContentColor.current)
+                        } else {
+                            Icon(Icons.Filled.Download, contentDescription = null, modifier = iconModifier)
+                        }
+                        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
+                        Text(
+                            text = when {
+                                !state.isImporting -> Strings.importScreen.start
+                                state.canCancel -> Strings.cancel
+                                else -> Strings.installer.finishing
+                            },
+                            style = ButtonDefaults.textStyleFor(height)
+                        )
+                    }
+
+                    if (installation == null) {
+                        Spacer(Modifier.height(24.dp))
+                        guideState.SaveableStateProvider("guide") {
+                            ImportGuidePanel()
+                        }
+                    }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun FilePickers(
+    state: GameInstallState,
+    onGame: () -> Unit,
+    onModLoader: () -> Unit
+) {
+    FilePickItem(
+        title = Strings.importScreen.gameFile,
+        hint = Strings.importScreen.gameFileHint,
+        icon = Icons.Outlined.SportsEsports,
+        file = state.gameFile,
+        loading = state.loadingSlot == ImportSlot.GAME,
+        enabled = !state.busy,
+        onClick = onGame
+    )
+    Spacer(Modifier.height(4.dp))
+    FilePickItem(
+        title = Strings.importScreen.modLoaderFile,
+        hint = Strings.importScreen.modLoaderHint,
+        icon = Icons.Outlined.Build,
+        file = state.modLoaderFile,
+        loading = state.loadingSlot == ImportSlot.MOD_LOADER,
+        enabled = !state.busy,
+        onClear = GameInstallController::clearModLoader,
+        onClick = onModLoader
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -260,8 +259,6 @@ private fun ImportMessage(message: String) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(max = 88.dp)
-                    .verticalScroll(rememberScrollState())
                     .padding(vertical = 6.dp)
             )
             IconButton(
@@ -275,66 +272,63 @@ private fun ImportMessage(message: String) {
 }
 
 @Composable
-private fun ImportGuidePanel(modifier: Modifier = Modifier) {
-    Column(modifier = modifier) {
-        PaneHeader(Strings.importScreen.guideTitle)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(PaneBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            GuideSection(
-                index = 0,
-                title = Strings.importScreen.guide.step1.title,
-                icon = Icons.Outlined.ShoppingCart,
-                initiallyExpanded = true,
-                entries = listOf(
-                    GuideEntry.Step(Strings.importScreen.guide.step1.item1),
-                    GuideEntry.Step(Strings.importScreen.guide.step1.item2),
-                    GuideEntry.Step(Strings.importScreen.guide.step1.item3)
-                )
+private fun ImportGuidePanel() {
+    Text(
+        text = Strings.importScreen.guideTitle,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(bottom = 12.dp)
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        GuideSection(
+            index = 0,
+            title = Strings.importScreen.guide.step1.title,
+            icon = Icons.Outlined.ShoppingCart,
+            initiallyExpanded = true,
+            entries = listOf(
+                GuideEntry.Step(Strings.importScreen.guide.step1.item1),
+                GuideEntry.Step(Strings.importScreen.guide.step1.item2),
+                GuideEntry.Step(Strings.importScreen.guide.step1.item3)
             )
-            GuideSection(
-                index = 1,
-                title = Strings.importScreen.guide.step2.title,
-                icon = Icons.Outlined.CloudDownload,
-                entries = listOf(
-                    GuideEntry.Step(Strings.importScreen.guide.step2.item1),
-                    GuideEntry.Step(Strings.importScreen.guide.step2.item2),
-                    GuideEntry.Step(Strings.importScreen.guide.step2.item3),
-                    GuideEntry.Step(Strings.importScreen.guide.step2.item4)
-                ),
-                imageResId = R.drawable.guide_gog_download
+        )
+        GuideSection(
+            index = 1,
+            title = Strings.importScreen.guide.step2.title,
+            icon = Icons.Outlined.CloudDownload,
+            entries = listOf(
+                GuideEntry.Step(Strings.importScreen.guide.step2.item1),
+                GuideEntry.Step(Strings.importScreen.guide.step2.item2),
+                GuideEntry.Step(Strings.importScreen.guide.step2.item3),
+                GuideEntry.Step(Strings.importScreen.guide.step2.item4)
+            ),
+            imageResId = R.drawable.guide_gog_download
+        )
+        GuideSection(
+            index = 2,
+            title = Strings.importScreen.guide.step3.title,
+            icon = Icons.Outlined.Build,
+            entries = listOf(
+                GuideEntry.Heading(Strings.importScreen.guide.step3.tmodloader),
+                GuideEntry.Sub(Strings.importScreen.guide.step3.tmodloaderReleases),
+                GuideEntry.Sub(Strings.importScreen.guide.step3.tmodloaderStable),
+                GuideEntry.Heading(Strings.importScreen.guide.step3.smapi),
+                GuideEntry.Sub(Strings.importScreen.guide.step3.smapiDownload),
+                GuideEntry.Sub(Strings.importScreen.guide.step3.smapiLinux)
+            ),
+            imageResId = R.drawable.guide_tmodloader_download
+        )
+        GuideSection(
+            index = 3,
+            title = Strings.importScreen.guide.step4.title,
+            icon = Icons.Outlined.InstallMobile,
+            entries = listOf(
+                GuideEntry.Step(Strings.importScreen.guide.step4.item1),
+                GuideEntry.Step(Strings.importScreen.guide.step4.item2),
+                GuideEntry.Step(Strings.importScreen.guide.step4.item3),
+                GuideEntry.Step(Strings.importScreen.guide.step4.item4),
+                GuideEntry.Step(Strings.importScreen.guide.step4.item5)
             )
-            GuideSection(
-                index = 2,
-                title = Strings.importScreen.guide.step3.title,
-                icon = Icons.Outlined.Build,
-                entries = listOf(
-                    GuideEntry.Heading(Strings.importScreen.guide.step3.tmodloader),
-                    GuideEntry.Sub(Strings.importScreen.guide.step3.tmodloaderReleases),
-                    GuideEntry.Sub(Strings.importScreen.guide.step3.tmodloaderStable),
-                    GuideEntry.Heading(Strings.importScreen.guide.step3.smapi),
-                    GuideEntry.Sub(Strings.importScreen.guide.step3.smapiDownload),
-                    GuideEntry.Sub(Strings.importScreen.guide.step3.smapiLinux)
-                ),
-                imageResId = R.drawable.guide_tmodloader_download
-            )
-            GuideSection(
-                index = 3,
-                title = Strings.importScreen.guide.step4.title,
-                icon = Icons.Outlined.InstallMobile,
-                entries = listOf(
-                    GuideEntry.Step(Strings.importScreen.guide.step4.item1),
-                    GuideEntry.Step(Strings.importScreen.guide.step4.item2),
-                    GuideEntry.Step(Strings.importScreen.guide.step4.item3),
-                    GuideEntry.Step(Strings.importScreen.guide.step4.item4),
-                    GuideEntry.Step(Strings.importScreen.guide.step4.item5)
-                )
-            )
-        }
+        )
     }
 }
 
@@ -365,7 +359,7 @@ private fun GuideSection(
         onClick = { expanded = !expanded },
         modifier = Modifier.fillMaxWidth(),
         shape = ListItemDefaults.segmentedShapes(index, count = 4).shape,
-        color = MaterialTheme.colorScheme.surfaceBright
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -457,7 +451,7 @@ private fun FilePickItem(
 ) {
     val optional = onClear != null
     val colors = MaterialTheme.colorScheme
-    val container = if (file == null) colors.surfaceBright else colors.primaryContainer
+    val container = if (file == null) colors.surface else colors.primaryContainer
     val content = if (file == null) colors.onSurface else colors.onPrimaryContainer
     SegmentedListItem(
         onClick = onClick,
@@ -501,9 +495,7 @@ private fun FilePickItem(
         supportingContent = {
             Text(
                 text = file?.displayName ?: hint,
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = if (file == null) 2 else 1,
-                overflow = TextOverflow.Ellipsis
+                style = MaterialTheme.typography.bodySmall
             )
         }
     ) {
@@ -522,51 +514,73 @@ private fun FilePickItem(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ImportProgressPanel(state: InstallProgress, modifier: Modifier = Modifier) {
+private fun ImportProgressPanel(state: InstallProgress) {
     val progress = state.progress.coerceIn(0, 100)
-    val colors = MaterialTheme.colorScheme
-    val stroke = Stroke(width = with(LocalDensity.current) { 7.dp.toPx() }, cap = StrokeCap.Round)
-
-    Column(modifier) {
-        PaneHeader(Strings.importScreen.progressTitle)
-        Surface(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            shape = ListItemDefaults.segmentedShapes(0, 2).shape,
-            color = colors.surfaceBright
+    val fraction by animateFloatAsState(progress / 100f, label = "Import progress")
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = ListItemDefaults.segmentedShapes(0, 2).shape,
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(Modifier.padding(16.dp), contentAlignment = Alignment.Center) {
-                CircularWavyProgressIndicator(
-                    progress = { progress / 100f },
-                    modifier = Modifier.sizeIn(maxWidth = 180.dp, maxHeight = 180.dp).aspectRatio(1f),
-                    stroke = stroke,
-                    trackStroke = stroke,
-                    amplitude = { if (it > 0f && it < 0.95f) 1f else 0f },
-                    wavelength = 32.dp
-                )
-                Text(
-                    text = "$progress%",
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
+            Text(
+                text = Strings.importScreen.progressTitle,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = "$progress%",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary
+            )
+            LinearProgressIndicator(
+                progress = { fraction },
+                modifier = Modifier.fillMaxWidth().height(8.dp)
+            )
         }
-        Spacer(Modifier.height(4.dp))
-        Surface(
-            modifier = Modifier.fillMaxWidth().height(84.dp),
-            shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-            color = colors.surfaceBright
+    }
+
+    Spacer(Modifier.height(4.dp))
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = ListItemDefaults.segmentedShapes(1, 2).shape,
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        val style = MaterialTheme.typography.bodyMedium
+        // 预留三行，超长消息在卡片内滚动，不挤动取消按钮。
+        val detailsHeight = with(LocalDensity.current) { style.lineHeight.toDp() * 3 }
+        Row(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.Terminal, contentDescription = null, tint = colors.primary)
+            Icon(Icons.Outlined.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            // 解压时每个文件都可能上报消息。给动画留出停留时间，期间只保留最新一条。
+            val latest by rememberUpdatedState(state.message.ifBlank { Strings.importScreen.preparing })
+            val details by produceState(initialValue = latest) {
+                snapshotFlow { latest }.collect { message ->
+                    value = message
+                    delay(500)
+                }
+            }
+            AnimatedContent(
+                targetState = details,
+                modifier = Modifier.weight(1f).height(detailsHeight).wrapContentHeight(Alignment.CenterVertically),
+                contentAlignment = Alignment.CenterStart,
+                transitionSpec = {
+                    (fadeIn(tween(150)) + slideInVertically(tween(150)) { it / 4 }) togetherWith
+                        (fadeOut(tween(100)) + slideOutVertically(tween(100)) { -it / 4 })
+                },
+                label = "Import details"
+            ) { message ->
                 Text(
-                    text = state.message.ifBlank { Strings.importScreen.preparing },
+                    text = message,
                     modifier = Modifier.verticalScroll(rememberScrollState()),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurface
+                    style = style,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

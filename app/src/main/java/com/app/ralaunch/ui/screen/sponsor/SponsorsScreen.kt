@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
@@ -22,8 +21,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -52,7 +51,7 @@ import kotlin.random.Random
 
 /**
  * 赞助商星空墙页面 - Compose 版本
- * 横屏沉浸式体验，使用 Konfetti 实现星空效果
+ * 使用 Konfetti 实现星空效果
  */
 @Composable
 fun SponsorsScreen(
@@ -93,45 +92,8 @@ fun SponsorsScreen(
     ) {
         // 星空背景
         StarfieldBackground()
-        
-        // 主内容
-        Box(modifier = Modifier.fillMaxSize()) {
-            val repository = result?.getOrNull()
-            when {
-                result == null -> {
-                    LoadingState()
-                    LaunchedEffect(Unit) { result = fetchSponsors(context) }
-                }
-                repository == null || repository.sponsors.isEmpty() -> {
-                    val message = if (repository == null) {
-                        Strings.sponsors.error + "\n" + result?.exceptionOrNull()?.message.orEmpty()
-                    } else {
-                        Strings.sponsors.empty
-                    }
-                    ErrorState(message = message, onRetry = { result = null })
-                }
-                else -> {
-                    LaunchedEffect(Unit) {
-                        delay(800)
-                        effects += ParticleBurst(entranceCelebration())
-                    }
-                    SponsorWall(
-                        sponsors = repository.sponsors,
-                        tiers = repository.tiers,
-                        onSponsorClick = { sponsor ->
-                            if (sponsor.website.isBlank()) {
-                                Toast.makeText(context, sponsorMessage(sponsor), Toast.LENGTH_SHORT).show()
-                            } else {
-                                selectedSponsor = sponsor
-                            }
-                        },
-                        onHighTierClick = { tier, position ->
-                            effects += ParticleBurst(tierCelebration(tier, position))
-                        }
-                    )
-                }
-            }
 
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             SponsorsTopBar(
                 onBack = onBack,
                 onSponsor = {
@@ -139,21 +101,59 @@ fun SponsorsScreen(
                     openSponsorPage(context)
                 }
             )
-
-            Text(
-                text = Strings.sponsors.tipGesture,
-                color = Color.White.copy(alpha = 0.4f),
-                fontSize = 12.sp,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 24.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Black.copy(alpha = 0.3f))
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
-            )
+            Box(Modifier.fillMaxWidth().weight(1f).clipToBounds()) {
+                val repository = result?.getOrNull()
+                when {
+                    result == null -> {
+                        LoadingState()
+                        LaunchedEffect(Unit) { result = fetchSponsors(context) }
+                    }
+                    repository == null || repository.sponsors.isEmpty() -> {
+                        val message = if (repository == null) {
+                            Strings.sponsors.error + "\n" + result?.exceptionOrNull()?.message.orEmpty()
+                        } else {
+                            Strings.sponsors.empty
+                        }
+                        ErrorState(message = message, onRetry = { result = null })
+                    }
+                    else -> {
+                        LaunchedEffect(Unit) {
+                            delay(800)
+                            effects += ParticleBurst(entranceCelebration())
+                        }
+                        SponsorWall(
+                            sponsors = repository.sponsors,
+                            tiers = repository.tiers,
+                            onSponsorClick = { sponsor ->
+                                if (sponsor.website.isBlank()) {
+                                    Toast.makeText(context, sponsorMessage(sponsor), Toast.LENGTH_SHORT).show()
+                                } else {
+                                    selectedSponsor = sponsor
+                                }
+                            },
+                            onHighTierClick = { tier, position ->
+                                effects += ParticleBurst(tierCelebration(tier, position))
+                            }
+                        )
+                    }
+                }
+                ParticleOverlay(effects)
+            }
+            if (result?.getOrNull()?.sponsors?.isNotEmpty() == true) {
+                Text(
+                    text = Strings.sponsors.tipGesture,
+                    color = Color.White.copy(alpha = 0.75f),
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(16.dp)
+                        .clip(MaterialTheme.shapes.large)
+                        .background(Color.Black.copy(alpha = 0.3f))
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                )
+            }
         }
-
-        ParticleOverlay(effects)
     }
 }
 
@@ -162,25 +162,16 @@ private fun SponsorsTopBar(
     onBack: () -> Unit,
     onSponsor: () -> Unit
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color.Black.copy(alpha = 0.8f),
-                        Color.Transparent
-                    )
-                )
-            )
-            .padding(top = 32.dp, bottom = 16.dp, start = 16.dp, end = 16.dp)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         // 返回按钮
         IconButton(
             onClick = onBack,
             modifier = Modifier
-                .align(Alignment.CenterStart)
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.1f))
         ) {
@@ -197,15 +188,15 @@ private fun SponsorsTopBar(
             color = Color.White,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.Center)
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f)
         )
         
         // 赞助按钮
         IconButton(
             onClick = onSponsor,
             modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .size(44.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.1f))
         ) {
@@ -288,7 +279,8 @@ private fun ErrorState(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.8f))
-            .padding(32.dp),
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -314,7 +306,7 @@ private fun ErrorState(
                     containerColor = Color.White,
                     contentColor = Color.Black
                 ),
-                shape = RoundedCornerShape(24.dp)
+                shape = MaterialTheme.shapes.extraLarge
             ) {
                 Icon(
                     imageVector = Icons.Default.Refresh,

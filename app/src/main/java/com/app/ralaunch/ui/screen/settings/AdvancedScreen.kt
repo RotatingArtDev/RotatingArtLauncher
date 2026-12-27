@@ -1,6 +1,7 @@
 package com.app.ralaunch.ui.screen.settings
 
 import android.content.Context
+import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -12,29 +13,21 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.IntegrationInstructions
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,24 +36,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
-import com.app.ralaunch.MainActivity
+import com.app.ralaunch.provider.RaLaunchFileProvider
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.ui.component.SectionTitle
+import com.app.ralaunch.ui.component.SettingsSectionLabel
 
 import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.utils.logging.AppLogger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
 
@@ -100,6 +96,8 @@ private fun AppLogger.LogLevel.displayName(): String = when (this) {
 
 @Composable
 fun AdvancedScreen() {
+    val context = LocalContext.current
+    var sharingLogs by remember { mutableStateOf(false) }
     var killUI by remember { mutableStateOf(false) }
     val settings by AppConfig.state.collectAsStateWithLifecycle()
     val logFileEnabled = settings.logFileEnabled
@@ -114,9 +112,9 @@ fun AdvancedScreen() {
         if (uri != null) {
             scope.launch {
                 try {
-                    val zipFile = exportLogsToZip(MainActivity.context!!)
+                    val zipFile = exportLogsToZip(context)
                     if (zipFile != null) {
-                        MainActivity.context!!.contentResolver.openOutputStream(uri)
+                        context.contentResolver.openOutputStream(uri)
                             ?.use { outputStream ->
                                 zipFile.inputStream().use { inputStream ->
                                     inputStream.copyTo(outputStream)
@@ -152,12 +150,9 @@ fun AdvancedScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = 8.dp, bottom = 20.dp),
+                .padding(bottom = 20.dp),
         ) {
-            SectionTitle(
-                title = Strings.settings.advanced.logs,
-                icon = Icons.Rounded.Description
-            )
+            SettingsSectionLabel(Strings.settings.advanced.logs)
 
             SettingsGroup {
                 SettingItem(
@@ -175,49 +170,16 @@ fun AdvancedScreen() {
                     }
                 )
 
-                SettingItem(
+                ChoiceItem(
                     icon = Icons.Rounded.Visibility,
                     title = Strings.settings.advanced.logLevel,
                     description = Strings.settings.advanced.logLevelDesc,
-                    trailingContent = {
-                        var expanded by remember { mutableStateOf(false) }
-
-                        Box {
-                            OutlinedButton(
-                                onClick = { expanded = true },
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = AppLogger.LogLevel.fromName(logLevel).displayName(),
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                                Icon(
-                                    imageVector = Icons.Rounded.ArrowDropDown,
-                                    contentDescription = null
-                                )
-                            }
-
-                            DropdownMenu(
-                                expanded = expanded,
-                                onDismissRequest = { expanded = false }
-                            ) {
-                                AppLogger.LogLevel.entries.forEach { level ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = level.displayName(),
-                                                style = MaterialTheme.typography.bodyMedium
-                                            )
-                                        },
-                                        onClick = {
-                                            AppConfig.s.logLevel = level.name
-                                            AppLogger.updateLoggingConfig()
-                                            expanded = false
-                                        }
-                                    )
-                                }
-                            }
-                        }
+                    value = AppLogger.LogLevel.fromName(logLevel).displayName(),
+                    options = AppLogger.LogLevel.entries,
+                    label = { it.displayName() },
+                    onSelect = {
+                        AppConfig.s.logLevel = it.name
+                        AppLogger.updateLoggingConfig()
                     }
                 )
 
@@ -226,14 +188,7 @@ fun AdvancedScreen() {
                     title = Strings.settings.advanced.logMaxSize,
                     description = Strings.settings.advanced.logMaxSizeDesc(logFileMaxSizeMb),
                     enabled = logFileEnabled,
-                    trailingContent = {
-                        Text(
-                            text = "${logFileMaxSizeMb}MB",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    },
+                    value = "${logFileMaxSizeMb}MB",
                     belowContent = {
                         Column(
                             modifier = Modifier
@@ -269,16 +224,43 @@ fun AdvancedScreen() {
                     icon = Icons.Rounded.Download,
                     title = Strings.settings.advanced.exportLogs,
                     description = Strings.settings.advanced.exportLogsDesc,
-                    trailingContent = {},
                     onClick = {
-                        saveLogLauncher.launch("logs_${System.currentTimeMillis()}.zip")
+                        saveLogLauncher.launch(logArchiveName())
                     }
                 )
 
                 SettingItem(
-                    icon = Icons.Rounded.Download,
+                    icon = Icons.Rounded.Share,
+                    title = Strings.settings.advanced.shareLogs,
+                    description = Strings.settings.advanced.shareLogsDesc,
+                    enabled = !sharingLogs,
+                    onClick = {
+                        scope.launch {
+                            sharingLogs = true
+                            try {
+                                val zip = withContext(Dispatchers.IO) { exportLogsToZip(context) }
+                                if (zip == null) {
+                                    snackbarHostState.showSnackbar(Strings.settings.advanced.noLogFiles)
+                                } else {
+                                    shareLogs(context, zip)
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                snackbarHostState.showSnackbar(
+                                    Strings.crash.shareFailed(e.message ?: Strings.settings.launcher.unknownError)
+                                )
+                            } finally {
+                                sharingLogs = false
+                            }
+                        }
+                    }
+                )
+
+                SettingItem(
+                    icon = Icons.Rounded.Delete,
                     title = Strings.settings.advanced.clearLogs,
-                    description = Strings.settings.advanced.clearLogsDesc, trailingContent = {},
+                    description = Strings.settings.advanced.clearLogsDesc,
                     onClick = {
                         scope.launch {
                             AppLogger.clearLogs()
@@ -290,12 +272,9 @@ fun AdvancedScreen() {
                     })
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            SectionTitle(
-                title = Strings.settings.advanced.debug,
-                icon = Icons.Rounded.Build
-            )
+            SettingsSectionLabel(Strings.settings.advanced.debug)
 
             SettingsGroup {
                 SettingItem(
@@ -309,12 +288,9 @@ fun AdvancedScreen() {
                     })
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            SectionTitle(
-                title = Strings.settings.advanced.dotnet,
-                icon = Icons.Rounded.IntegrationInstructions
-            )
+            SettingsSectionLabel(Strings.settings.advanced.dotnet)
 
             SettingsGroup {
                 SettingItem(
@@ -360,6 +336,18 @@ fun AdvancedScreen() {
     }
 }
 
+private fun logArchiveName() = "logs_${LocalDate.now()}.zip"
+
+private fun shareLogs(context: Context, zip: File) {
+    val uri = FileProvider.getUriForFile(context, RaLaunchFileProvider.AUTHORITY, zip, logArchiveName())
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "application/zip"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(send, Strings.settings.advanced.shareLogs))
+}
+
 private fun exportLogsToZip(context: Context): File? {
     val logFiles = AppLogger.getLogFiles()
 
@@ -368,8 +356,11 @@ private fun exportLogsToZip(context: Context): File? {
         return null
     }
 
-    val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-    val zipFile = File(context.cacheDir, "logs_$timestamp.zip")
+    // 接收应用可能稍后才读取附件，下一次打包时再清理过期文件。
+    val directory = File(context.cacheDir, "log-archives").apply { mkdirs() }
+    val cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(1)
+    directory.listFiles()?.filter { it.lastModified() < cutoff }?.forEach { it.delete() }
+    val zipFile = File.createTempFile("logs_", ".zip", directory)
 
     ZipArchiveOutputStream(FileOutputStream(zipFile)).use { zos ->
         logFiles.forEach { file ->

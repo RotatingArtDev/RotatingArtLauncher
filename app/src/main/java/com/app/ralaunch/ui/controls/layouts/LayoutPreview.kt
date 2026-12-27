@@ -33,15 +33,15 @@ internal val ControlCanvasColor = Color(0xFF25272D)
 @Composable
 internal fun LayoutPreview(pack: ControlPackInfo, modifier: Modifier = Modifier) {
     val metrics = LocalContext.current.resources.displayMetrics
-    val width = metrics.widthPixels
-    val height = metrics.heightPixels
+    val canvasWidth = maxOf(metrics.widthPixels, metrics.heightPixels)
+    val canvasHeight = minOf(metrics.widthPixels, metrics.heightPixels)
     val description = Strings.layouts.previewImage
     Box(
         modifier.clip(MaterialTheme.shapes.large).background(ControlCanvasColor)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        key(pack.id, pack.updatedAt) {
+        key(pack.id, pack.updatedAt, canvasWidth, canvasHeight) {
             val layout by produceState<ControlLayout?>(null) {
                 value = withContext(Dispatchers.IO) { ControlPackManager.layout(pack.id) } ?: ControlLayout()
             }
@@ -53,7 +53,7 @@ internal fun LayoutPreview(pack: ControlPackInfo, modifier: Modifier = Modifier)
                     // 原生控件按屏幕像素定位，先按原尺寸测量，再整体等比缩放。
                     AndroidView(
                         factory = { context ->
-                            ControlLayoutView(context).apply {
+                            ControlLayoutView(context, canvasWidth, canvasHeight).apply {
                                 inputBridge = DummyInputBridge()
                                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                                 setLayerType(View.LAYER_TYPE_NONE, null)
@@ -61,10 +61,10 @@ internal fun LayoutPreview(pack: ControlPackInfo, modifier: Modifier = Modifier)
                             }
                         },
                         modifier = Modifier.fillMaxSize().layout { measurable, constraints ->
-                            val child = measurable.measure(Constraints.fixed(width, height))
-                            val scale = minOf(constraints.maxWidth.toFloat() / width, constraints.maxHeight.toFloat() / height)
+                            val child = measurable.measure(Constraints.fixed(canvasWidth, canvasHeight))
+                            val scale = minOf(constraints.maxWidth.toFloat() / canvasWidth, constraints.maxHeight.toFloat() / canvasHeight)
                             layout(constraints.maxWidth, constraints.maxHeight) {
-                                child.placeWithLayer((constraints.maxWidth - width) / 2, (constraints.maxHeight - height) / 2) {
+                                child.placeWithLayer((constraints.maxWidth - canvasWidth) / 2, (constraints.maxHeight - canvasHeight) / 2) {
                                     scaleX = scale
                                     scaleY = scale
                                 }

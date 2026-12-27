@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
@@ -64,7 +63,7 @@ fun PolygonEditorDialog(
             modifier = Modifier
                 .fillMaxWidth(0.85f)
                 .fillMaxHeight(0.8f),
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerHighest
         ) {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -82,7 +81,7 @@ fun PolygonEditorDialog(
                                 .fillMaxSize()
                                 .background(
                                     MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    RoundedCornerShape(16.dp)
+                                    MaterialTheme.shapes.large
                                 )
                                 .clickable { showDrawingCanvas = true }
                         ) {
@@ -97,7 +96,7 @@ fun PolygonEditorDialog(
                                 modifier = Modifier
                                     .align(Alignment.TopStart)
                                     .padding(12.dp),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = MaterialTheme.shapes.small,
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Text(
@@ -111,7 +110,7 @@ fun PolygonEditorDialog(
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .padding(12.dp),
-                                shape = RoundedCornerShape(8.dp),
+                                shape = MaterialTheme.shapes.small,
                                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.9f)
                             ) {
                                 Text(
@@ -127,7 +126,7 @@ fun PolygonEditorDialog(
                                 .fillMaxSize()
                                 .background(
                                     MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    RoundedCornerShape(16.dp)
+                                    MaterialTheme.shapes.large
                                 )
                                 .clickable { showDrawingCanvas = true },
                             contentAlignment = Alignment.Center
@@ -352,7 +351,7 @@ fun PolygonDrawingCanvas(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .fillMaxHeight(0.88f),
-            shape = RoundedCornerShape(16.dp),
+            shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerHighest
         ) {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -366,7 +365,7 @@ fun PolygonDrawingCanvas(
                     Canvas(
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(MaterialTheme.shapes.medium)
                             .background(MaterialTheme.colorScheme.surfaceContainer)
                             .pointerInput(snapToGridEnabled, gridDivisions) {
                                 detectDragGestures(
@@ -595,7 +594,7 @@ fun PolygonDrawingCanvas(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(16.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = MaterialTheme.shapes.small,
                             color = MaterialTheme.colorScheme.primaryContainer
                         ) {
                             Text(
@@ -649,7 +648,7 @@ fun PolygonDrawingCanvas(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .padding(16.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = MaterialTheme.shapes.small,
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.9f)
                         ) {
                             Text(

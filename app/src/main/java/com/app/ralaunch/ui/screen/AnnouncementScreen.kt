@@ -3,20 +3,21 @@ package com.app.ralaunch.ui.screen
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
@@ -30,14 +31,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,9 +50,10 @@ import androidx.compose.ui.unit.dp
 import com.app.ralaunch.models.AnnouncementItem
 import com.app.ralaunch.models.AnnouncementUiState
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.Pane
+import com.app.ralaunch.ui.component.SearchablePane
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import com.app.ralaunch.ui.component.PaneBottomPadding
-import com.app.ralaunch.ui.component.PaneContentPadding
-import com.app.ralaunch.ui.component.PaneHeader
 import com.app.ralaunch.utils.AnnouncementUtils
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
@@ -80,7 +81,7 @@ import dev.jeziellago.compose.markdowntext.MarkdownText
  *******************************************************************************/
 
 @Composable
-fun AnnouncementScreen() {
+fun AnnouncementScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var uiState by remember { mutableStateOf(AnnouncementUiState(isLoading = true)) }
     var revision by remember { mutableIntStateOf(0) }
@@ -90,7 +91,6 @@ fun AnnouncementScreen() {
         AnnouncementUtils.fetchAnnouncements(context).fold(
             onSuccess = { announcements ->
                 val selected = announcements.find { it.id == uiState.selectedId }
-                    ?: announcements.firstOrNull()
                 uiState = AnnouncementUiState(
                     announcements = announcements,
                     selectedId = selected?.id,
@@ -134,6 +134,13 @@ fun AnnouncementScreen() {
 
     AnnouncementScreenContent(
         uiState = uiState,
+        onBack = {
+            if (uiState.selectedId == null) {
+                onBack()
+            } else {
+                uiState = uiState.copy(selectedId = null, isLoadingContent = false, contentError = null)
+            }
+        },
         onRefresh = { uiState = uiState.copy(isLoading = true, error = null) },
         onSelect = { id ->
             if (id != uiState.selectedId) {
@@ -143,26 +150,45 @@ fun AnnouncementScreen() {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AnnouncementScreenContent(
     uiState: AnnouncementUiState,
+    onBack: () -> Unit,
     onRefresh: () -> Unit,
     onSelect: (String) -> Unit
 ) {
+    val listState = rememberLazyListState()
+    val selected = uiState.announcements.find { it.id == uiState.selectedId }
+    BackHandler(enabled = selected != null, onBack = onBack)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Row {
-            Column(Modifier.weight(0.4f).fillMaxSize().padding(PaneContentPadding)) {
-                PaneHeader(Strings.nav.announcements)
-                AnnouncementList(uiState, onRefresh, onSelect)
-            }
-            VerticalDivider()
-            val selected = uiState.announcements.find { it.id == uiState.selectedId }
-                ?: uiState.announcements.firstOrNull()
-            Box(Modifier.weight(0.6f).fillMaxSize()) {
-                if (selected != null) {
-                    key(selected.id) {
-                        AnnouncementDetail(selected, uiState.isLoadingContent, uiState.contentError)
+        val pages = rememberSaveableStateHolder()
+        DetailTransition(selected?.id) { pageId ->
+            val page = uiState.announcements.find { it.id == pageId }
+            if (page == null) {
+                pages.SaveableStateProvider("list") {
+                    val pullState = rememberPullToRefreshState()
+                    SearchablePane(
+                        // 外层刷新只接收标题和搜索栏展开后剩余的下拉距离。
+                        modifier = Modifier.pullToRefresh(
+                            isRefreshing = uiState.isLoading,
+                            state = pullState,
+                            onRefresh = onRefresh
+                        ),
+                        title = Strings.nav.announcements,
+                        hint = Strings.nav.searchAnnouncements,
+                        items = uiState.announcements,
+                        matches = { item, term ->
+                            item.title.contains(term, ignoreCase = true) || item.tags.any { it.contains(term, ignoreCase = true) }
+                        },
+                        onBack = onBack
+                    ) { results ->
+                        AnnouncementList(uiState.copy(announcements = results), listState, pullState, onSelect)
                     }
+                }
+            } else {
+                Pane(Strings.nav.announcements, onBack = onBack) {
+                    AnnouncementDetail(page, uiState.isLoadingContent, uiState.contentError)
                 }
             }
         }
@@ -173,32 +199,17 @@ fun AnnouncementScreenContent(
 @Composable
 private fun AnnouncementList(
     uiState: AnnouncementUiState,
-    onRefresh: () -> Unit,
+    listState: LazyListState,
+    pullState: PullToRefreshState,
     onSelect: (String) -> Unit
 ) {
-    val pullState = rememberPullToRefreshState()
-    val colors = ListItemDefaults.segmentedColors(
-        containerColor = MaterialTheme.colorScheme.surfaceBright,
-        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-        selectedContentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    )
-    PullToRefreshBox(
-        isRefreshing = uiState.isLoading,
-        onRefresh = onRefresh,
-        state = pullState,
-        modifier = Modifier.fillMaxSize(),
-        indicator = {
-            PullToRefreshDefaults.LoadingIndicator(
-                state = pullState,
-                isRefreshing = uiState.isLoading,
-                modifier = Modifier.align(Alignment.TopCenter)
-            )
-        }
-    ) {
+    val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
+    Box(Modifier.fillMaxSize()) {
         // 空列表和加载失败时也保留可下拉的滚动区域。
         LazyColumn(
             contentPadding = PaneBottomPadding,
-            modifier = Modifier.fillMaxSize().selectableGroup(),
+            state = listState,
+            modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             if (uiState.error != null) {
@@ -208,7 +219,7 @@ private fun AnnouncementList(
             }
             itemsIndexed(uiState.announcements, key = { _, item -> item.id }) { index, item ->
                 SegmentedListItem(
-                    selected = item.id == uiState.selectedId,
+                    selected = false,
                     onClick = { onSelect(item.id) },
                     shapes = ListItemDefaults.segmentedShapes(index, uiState.announcements.size),
                     colors = colors,
@@ -218,11 +229,16 @@ private fun AnnouncementList(
                 }
             }
         }
+        PullToRefreshDefaults.LoadingIndicator(
+            state = pullState,
+            isRefreshing = uiState.isLoading,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
     }
 }
 
 @Composable
-private fun AnnouncementCardContent(item: AnnouncementItem) {
+private fun AnnouncementCardContent(item: AnnouncementItem, isDetail: Boolean = false) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -250,8 +266,8 @@ private fun AnnouncementCardContent(item: AnnouncementItem) {
         }
         Text(
             text = item.title,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
+            style = if (isDetail) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+            maxLines = if (isDetail) Int.MAX_VALUE else 2,
             overflow = TextOverflow.Ellipsis
         )
         Text(
@@ -286,39 +302,44 @@ private fun AnnouncementDetail(announcement: AnnouncementItem, loading: Boolean,
     val context = LocalContext.current
     val colorScheme = MaterialTheme.colorScheme
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+    Surface(
+        modifier = Modifier.fillMaxSize().padding(PaneBottomPadding),
+        shape = MaterialTheme.shapes.large,
+        color = colorScheme.surface
     ) {
-        when {
-            loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                LoadingIndicator()
-            }
-            error != null -> StatusMessage(error, isError = true)
-            announcement.content.isBlank() -> StatusMessage(Strings.announcement.noContent)
-            else -> {
-                MarkdownText(
-                    markdown = announcement.content,
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        color = colorScheme.onSurface
-                    ),
-                    linkColor = colorScheme.primary,
-                    syntaxHighlightTextColor = colorScheme.onSurface,
-                    syntaxHighlightColor = colorScheme.surfaceVariant,
-                    headingBreakColor = colorScheme.outlineVariant,
-                    enableUnderlineForLink = true,
-                    onLinkClicked = { url ->
-                        try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                            context.startActivity(intent)
-                        } catch (_: Exception) {
-                            // 处理无效链接
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AnnouncementCardContent(announcement, isDetail = true)
+            when {
+                loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    LoadingIndicator()
+                }
+                error != null -> StatusMessage(error, isError = true)
+                announcement.content.isBlank() -> StatusMessage(Strings.announcement.noContent)
+                else -> {
+                    MarkdownText(
+                        markdown = announcement.content,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyLarge.copy(
+                            color = colorScheme.onSurface
+                        ),
+                        linkColor = colorScheme.primary,
+                        syntaxHighlightTextColor = colorScheme.onSurface,
+                        syntaxHighlightColor = colorScheme.surfaceVariant,
+                        headingBreakColor = colorScheme.outlineVariant,
+                        enableUnderlineForLink = true,
+                        onLinkClicked = { url ->
+                            try {
+                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                context.startActivity(intent)
+                            } catch (_: Exception) {
+                                // 处理无效链接
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }

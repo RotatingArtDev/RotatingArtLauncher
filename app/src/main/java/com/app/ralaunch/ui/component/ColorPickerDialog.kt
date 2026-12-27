@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -100,14 +99,14 @@ fun ColorPickerDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .aspectRatio(1f)
-                                .clip(RoundedCornerShape(12.dp))
+                                .clip(MaterialTheme.shapes.medium)
                                 .checkerboardBackground()
                         ) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .background(Color(hsvColor.toArgb()).copy(alpha = alpha))
-                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.medium)
                             )
                         }
 
@@ -150,7 +149,7 @@ fun ColorPickerDialog(
                                 modifier = Modifier
                                     .fillMaxHeight()
                                     .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(MaterialTheme.shapes.medium)
                             ) {
                                 SaturationValueSelector(
                                     hue = hsvColor.hue,
@@ -168,7 +167,7 @@ fun ColorPickerDialog(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(16.dp)
-                                .clip(RoundedCornerShape(6.dp))
+                                .clip(MaterialTheme.shapes.small)
                         ) {
                             HueSelector(
                                 hue = hsvColor.hue,
@@ -192,7 +191,7 @@ fun ColorPickerDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(16.dp)
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(MaterialTheme.shapes.small)
                             ) {
                                 AlphaSelector(
                                     hue = hsvColor.hue,
@@ -231,11 +230,11 @@ fun ColorPickerDialog(
                                 Box(
                                     modifier = Modifier
                                         .size(30.dp)
-                                        .clip(RoundedCornerShape(6.dp))
+                                        .clip(MaterialTheme.shapes.small)
                                         .background(Color(presetColor))
                                         .then(
                                             if (presetColor == 0xFFFFFFFF.toInt()) {
-                                                Modifier.border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(6.dp))
+                                                Modifier.border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small)
                                             } else Modifier
                                         )
                                         .clickable {
@@ -418,8 +417,8 @@ private fun HueSelector(
                     }
                     .fillMaxHeight()
                     .width(6.dp)
-                    .background(Color.White, RoundedCornerShape(3.dp))
-                    .border(1.dp, Color.Gray, RoundedCornerShape(3.dp))
+                    .background(Color.White, MaterialTheme.shapes.extraSmall)
+                    .border(1.dp, Color.Gray, MaterialTheme.shapes.extraSmall)
             )
         }
     }
@@ -487,8 +486,8 @@ private fun AlphaSelector(
                     }
                     .fillMaxHeight()
                     .width(6.dp)
-                    .background(Color.White, RoundedCornerShape(3.dp))
-                    .border(1.dp, Color.Gray, RoundedCornerShape(3.dp))
+                    .background(Color.White, MaterialTheme.shapes.extraSmall)
+                    .border(1.dp, Color.Gray, MaterialTheme.shapes.extraSmall)
             )
         }
     }

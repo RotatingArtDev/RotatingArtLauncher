@@ -14,16 +14,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -48,9 +48,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.SearchablePane
 import com.app.ralaunch.ui.component.PaneBottomPadding
-import com.app.ralaunch.ui.component.PaneContentPadding
-import com.app.ralaunch.ui.component.PaneHeader
 import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.utils.StreamUtils
 import com.app.ralaunch.utils.TemporaryFileAcquirer
@@ -170,7 +169,8 @@ fun PluginsScreen(modifier: Modifier = Modifier) {
             title = { Text(Strings.plugins.deleteTitle) },
             text = {
                 Text(
-                    Strings.plugins.deleteMessage(module.name.ifBlank { module.id })
+                    Strings.plugins.deleteMessage(module.name.ifBlank { module.id }),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
                 )
             },
             confirmButton = {
@@ -221,28 +221,19 @@ fun PluginsContent(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(PaneContentPadding)
-        ) {
-            PaneHeader(Strings.plugins.title) {
-                IconButton(onClick = onRefreshClick) {
-                    Icon(
-                        imageVector = Icons.Filled.Refresh,
-                        contentDescription = Strings.plugins.refresh
-                    )
-                }
-                Button(onClick = onInstallClick) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(Strings.plugins.add, maxLines = 1)
-                }
+        SearchablePane(
+            title = Strings.plugins.title,
+            hint = Strings.nav.searchPlugins,
+            items = modules,
+            matches = { module, term ->
+                module.name.contains(term, ignoreCase = true) || module.id.contains(term, ignoreCase = true) ||
+                    module.description.contains(term, ignoreCase = true)
+            },
+            actions = {
+                IconButton(onClick = onRefreshClick) { Icon(Icons.Filled.Refresh, Strings.plugins.refresh) }
+                IconButton(onClick = onInstallClick) { Icon(Icons.Filled.Add, Strings.plugins.add) }
             }
+        ) { results ->
             if (modules.isEmpty()) {
                 EmptyPluginsContent(modifier = Modifier.fillMaxSize().padding(PaneBottomPadding))
             } else {
@@ -251,7 +242,7 @@ fun PluginsContent(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(modules, key = { it.id }) { module ->
+                    items(results, key = { it.id }) { module ->
                         ModuleCard(
                             module = module,
                             onEnabledChange = { onEnabledChange(module, it) },
@@ -277,68 +268,59 @@ private fun ModuleCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceBright
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = Icons.Outlined.Extension,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Extension,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
                 Text(
                     text = module.name.ifBlank { module.id },
+                    modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.SemiBold
                 )
-                Text(
-                    text = Strings.plugins.idLabel(module.id),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                module.metaLine().takeIf { it.isNotBlank() }?.let { metaLine ->
-                    Text(
-                        text = metaLine,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                module.description.takeIf { it.isNotBlank() }?.let { description ->
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                Switch(checked = module.enabled, onCheckedChange = onEnabledChange)
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(onClick = onDeleteClick) {
-                Icon(
-                    imageVector = Icons.Filled.Delete,
-                    contentDescription = Strings.plugins.delete,
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
-            Switch(
-                checked = module.enabled,
-                onCheckedChange = onEnabledChange
+            Text(
+                text = Strings.plugins.idLabel(module.id),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            module.description.takeIf { it.isNotBlank() }?.let { description ->
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 4,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = module.metaLine(),
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                IconButton(onClick = onDeleteClick) {
+                    Icon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = Strings.plugins.delete,
+                        tint = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
         }
     }
 }
@@ -360,7 +342,10 @@ private fun EmptyPluginsContent(modifier: Modifier = Modifier) {
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Icon(
                 imageVector = Icons.Outlined.Extension,
                 contentDescription = null,
@@ -377,10 +362,7 @@ private fun EmptyPluginsContent(modifier: Modifier = Modifier) {
     }
 }
 
-// roughly the width and height of pixel 10XL
-@Preview(
-    device = "spec:width=891dp,height=411dp,dpi=420,orientation=landscape"
-)
+@Preview(widthDp = 360, heightDp = 800)
 @Composable
 fun PreviewPluginsContent() {
     val sampleModules = listOf(

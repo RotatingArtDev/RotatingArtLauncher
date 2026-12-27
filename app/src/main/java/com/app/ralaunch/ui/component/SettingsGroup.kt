@@ -1,29 +1,19 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.app.ralaunch.ui.component
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDropDown
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /*******************************************************************************
@@ -50,18 +40,15 @@ import androidx.compose.ui.unit.dp
  *******************************************************************************/
 
 class SettingsGroupScope internal constructor() {
-    private var itemCount = 0
-
     @Composable
     fun Item(content: @Composable () -> Unit) {
-        if (itemCount++ > 0) {
-            HorizontalDivider(
-                modifier = Modifier.padding(start = 66.dp),
-                color = MaterialTheme.colorScheme.outlineVariant,
-                thickness = 0.5.dp
-            )
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = ListItemDefaults.shapes().shape,
+            color = MaterialTheme.colorScheme.surfaceBright
+        ) {
+            Column { content() }
         }
-        content()
     }
 
     @Composable
@@ -71,105 +58,108 @@ class SettingsGroupScope internal constructor() {
         description: String,
         enabled: Boolean = true,
         onClick: (() -> Unit)? = null,
-        trailingContent: @Composable () -> Unit,
+        value: String? = null,
+        valueBelow: Boolean = false,
+        trailingContent: @Composable () -> Unit = {},
         belowContent: @Composable () -> Unit = {}
     ) {
         Item {
-            val interactionSource = remember { MutableInteractionSource() }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(
-                        if (onClick != null) {
-                            Modifier.clickable(
-                                enabled = enabled,
-                                onClick = onClick,
-                                interactionSource = interactionSource,
-                                indication = ripple()
-                            )
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .then(if (onClick == null) Modifier else Modifier.clickable(enabled = enabled, onClick = onClick))
+                    .padding(horizontal = 16.dp, vertical = 14.dp)
                     .alpha(if (enabled) 1f else 0.5f),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (enabled) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                            tint = if (enabled) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            }
-                        )
-                    }
-                }
-
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
+                    Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = if (enabled) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
+                        description,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-
-                    Text(
-                        text = description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (enabled) {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        }
-                    )
+                    if (valueBelow && value != null) {
+                        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    }
                 }
-
-                trailingContent()
+                if (!valueBelow && value != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            value,
+                            modifier = Modifier.widthIn(max = 96.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.End
+                        )
+                        trailingContent()
+                    }
+                } else {
+                    trailingContent()
+                }
             }
-
             belowContent()
         }
+    }
+
+    @Composable
+    fun <T> ChoiceItem(
+        icon: ImageVector,
+        title: String,
+        description: String,
+        value: String,
+        options: List<T>,
+        label: (T) -> String,
+        onSelect: (T) -> Unit
+    ) {
+        var expanded by remember { mutableStateOf(false) }
+        SettingItem(
+            icon = icon,
+            title = title,
+            description = description,
+            value = value,
+            enabled = options.isNotEmpty(),
+            onClick = { expanded = true },
+            trailingContent = {
+                Box {
+                    Icon(
+                        Icons.Rounded.ArrowDropDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        options.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(label(option)) },
+                                onClick = {
+                                    expanded = false
+                                    onSelect(option)
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        )
     }
 }
 
 @Composable
-fun SettingsGroup(
-    content: @Composable SettingsGroupScope.() -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceBright
+fun SettingsGroup(content: @Composable SettingsGroupScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large),
+        verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            SettingsGroupScope().content()
-        }
+        SettingsGroupScope().content()
     }
 }

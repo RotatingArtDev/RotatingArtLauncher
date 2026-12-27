@@ -2,29 +2,17 @@ package com.app.ralaunch.ui.screen.settings
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.Audiotrack
-import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.IntegrationInstructions
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Texture
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.ralaunch.config.AppConfig
@@ -34,7 +22,7 @@ import com.app.ralaunch.utils.RendererManager
 import com.app.ralaunch.ui.component.RendererOption
 import com.app.ralaunch.ui.component.RendererSelectDialog
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.ui.component.SectionTitle
+import com.app.ralaunch.ui.component.SettingsSectionLabel
 
 import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.ui.component.Switch
@@ -84,12 +72,9 @@ fun GameScreen() {
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(top = 8.dp, bottom = 20.dp),
+            .padding(bottom = 20.dp),
     ) {
-        SectionTitle(
-            title = Strings.settings.game.performance,
-            icon = Icons.Rounded.Speed
-        )
+        SettingsSectionLabel(Strings.settings.game.performance)
 
         SettingsGroup {
             SettingItem(
@@ -114,58 +99,20 @@ fun GameScreen() {
                 })
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        SectionTitle(
-            title = Strings.settings.game.quality,
-            icon = Icons.Rounded.Texture
-        )
+        SettingsSectionLabel(Strings.settings.game.quality)
 
         SettingsGroup {
-            SettingItem(
+            ChoiceItem(
                 icon = Icons.Rounded.Settings,
                 title = Strings.settings.game.qualityPreset,
                 description = Strings.settings.game.qualityPresetDesc,
-                trailingContent = {
-                    var expanded by remember { mutableStateOf(false) }
-                    val presets = QualityLevel.entries.map { it.displayName() }
-
-                    Box {
-                        OutlinedButton(
-                            onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = qualityLevel.displayName(),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            presets.forEachIndexed { index, preset ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = preset,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                    },
-                                    onClick = {
-                                        AppConfig.s.qualityLevel = QualityLevel.entries[index].value
-                                        expanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                })
+                value = qualityLevel.displayName(),
+                options = QualityLevel.entries,
+                label = { it.displayName() },
+                onSelect = { AppConfig.s.qualityLevel = it.value }
+            )
 
             SettingItem(
                 icon = Icons.Rounded.IntegrationInstructions,
@@ -178,123 +125,45 @@ fun GameScreen() {
                     )
                 })
 
-            SettingItem(
+            ChoiceItem(
                 icon = Icons.Rounded.MoreVert,
                 title = Strings.settings.game.fpsLimit,
-                description = Strings.settings.game.fpsLimitDesc, trailingContent = {
-                    var expanded by remember { mutableStateOf(false) }
-                    val limits = FpsLimit.entries.toList()
-
-                    Box {
-                        OutlinedButton(
-                            onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = targetFps.displayName(),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            limits.forEachIndexed { index, limit ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = limit.displayName(),
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                    },
-                                    onClick = {
-                                        AppConfig.s.targetFps = FpsLimit.entries[index].value
-                                        expanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                })
+                description = Strings.settings.game.fpsLimitDesc,
+                value = targetFps.displayName(),
+                options = FpsLimit.entries,
+                label = { it.displayName() },
+                onSelect = { AppConfig.s.targetFps = it.value }
+            )
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        SectionTitle(
-            title = Strings.settings.game.runtime,
-            icon = Icons.Rounded.Build
-        )
+        SettingsSectionLabel(Strings.settings.game.runtime)
 
         SettingsGroup {
-            SettingItem(
+            val versions by produceState(initialValue = emptyList<String>()) {
+                value = withContext(Dispatchers.IO) {
+                    RuntimeManager.getInstalledVersions(RuntimeType.CORECLR)
+                }
+            }
+            val selected = RuntimeManager.resolveVersion(versions, dotnetVersion)
+            ChoiceItem(
                 icon = Icons.Rounded.Storage,
                 title = Strings.settings.game.dotnetRuntime,
                 description = Strings.settings.game.dotnetRuntimeDesc,
-                trailingContent = {
-                    var expanded by remember { mutableStateOf(false) }
-                    val versions by produceState(initialValue = emptyList<String>()) {
-                        value = withContext(Dispatchers.IO) {
-                            RuntimeManager.getInstalledVersions(RuntimeType.CORECLR)
-                        }
-                    }
-                    val selected = RuntimeManager.resolveVersion(versions, dotnetVersion)
-
-                    Box {
-                        OutlinedButton(
-                            onClick = { expanded = true },
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = selected ?: Strings.settings.game.dotnetNotSelected,
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                            Icon(
-                                imageVector = Icons.Rounded.ArrowDropDown,
-                                contentDescription = null
-                            )
-                        }
-
-                        DropdownMenu(
-                            expanded = expanded,
-                            onDismissRequest = { expanded = false }
-                        ) {
-                            versions.forEach { version ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = version,
-                                            style = MaterialTheme.typography.bodyMedium
-                                        )
-                                    },
-                                    onClick = {
-                                        AppConfig.s.selectedDotnetRuntimeVersion = version
-                                        expanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                })
+                value = selected ?: Strings.settings.game.dotnetNotSelected,
+                options = versions,
+                label = { it },
+                onSelect = { AppConfig.s.selectedDotnetRuntimeVersion = it }
+            )
 
             SettingItem(
                 icon = Icons.Rounded.GraphicEq,
                 title = Strings.settings.game.renderer,
-                description = Strings.settings.game.rendererDesc, onClick = {
-                    showRendererDialog = true
-                },
-                trailingContent = {
-                    Text(
-                        text = renderer.name(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
-                    )
-                })
+                description = Strings.settings.game.rendererDesc,
+                value = renderer.name(),
+                onClick = { showRendererDialog = true }
+            )
         }
 
         if (showRendererDialog) {

@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Update
@@ -40,13 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.MainActivity
-import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.ui.component.SectionTitle
+import com.app.ralaunch.ui.component.SettingsSectionLabel
 
 import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.utils.AssetIntegrityChecker
@@ -192,32 +189,23 @@ fun LauncherScreen() {
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(top = 8.dp, bottom = 20.dp)
+                .padding(bottom = 20.dp)
         ) {
-            SectionTitle(
-                title = Strings.settings.launcher.assets,
-                icon = Icons.Rounded.Folder
-            )
+            SettingsSectionLabel(Strings.settings.launcher.assets)
 
             SettingsGroup {
                 SettingItem(
                     icon = Icons.Rounded.Info,
                     title = Strings.settings.launcher.statusSummary,
                     description = Strings.settings.launcher.runtimeStatus,
-                    trailingContent = {
-                        Text(
-                            text = AssetIntegrityChecker.getStatusSummary(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    })
+                    value = AssetIntegrityChecker.getStatusSummary().trimEnd(),
+                    valueBelow = true
+                )
 
                 SettingItem(
                     icon = Icons.Rounded.Verified,
                     title = Strings.settings.launcher.checkIntegrity,
                     description = Strings.settings.launcher.checkIntegrityDesc,
-                    trailingContent = {},
                     onClick = {
                         scope.launch {
                             performAssetCheck()
@@ -227,7 +215,7 @@ fun LauncherScreen() {
                 SettingItem(
                     icon = Icons.Rounded.Download,
                     title = Strings.settings.launcher.forceReinstall,
-                    description = Strings.settings.launcher.forceReinstallDesc, trailingContent = {},
+                    description = Strings.settings.launcher.forceReinstallDesc,
                     onClick = {
                         scope.launch {
                             performForceReinstall()
@@ -235,18 +223,15 @@ fun LauncherScreen() {
                     })
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(20.dp))
 
-            SectionTitle(
-                title = Strings.settings.launcher.patches,
-                icon = Icons.Rounded.Sync
-            )
+            SettingsSectionLabel(Strings.settings.launcher.patches)
 
             SettingsGroup {
                 SettingItem(
                     icon = Icons.Rounded.Update,
                     title = Strings.settings.launcher.reinstallPatches,
-                    description = Strings.settings.launcher.reinstallPatchesDesc, trailingContent = {},
+                    description = Strings.settings.launcher.reinstallPatchesDesc,
                     onClick = {
                         scope.launch {
                             try {
@@ -369,9 +354,7 @@ internal fun AssetCheckResultDialog(
                                 )
                                 Text(
                                     text = issue.description,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                                    style = MaterialTheme.typography.bodySmall
                                 )
                             }
                         }
