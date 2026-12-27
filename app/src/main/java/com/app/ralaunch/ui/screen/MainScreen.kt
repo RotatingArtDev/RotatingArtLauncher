@@ -1,7 +1,6 @@
 package com.app.ralaunch.ui.screen
 
 import android.annotation.SuppressLint
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,9 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.app.ralaunch.strings.StringsResource.Strings
@@ -78,14 +75,12 @@ import com.app.ralaunch.strings.StringsResource.Strings
 /**
  * 导航目的地数据类 - 支持选中/未选中双图标
  */
-data class NavDestination(
-    val route: String,
+private data class RailDestination(
+    val route: MainRoute.TopLevel,
     val label: String,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 )
-
-private const val EditGameRoute = "games/edit/{gameId}"
 
 /**
  * 主屏幕
@@ -94,13 +89,11 @@ private const val EditGameRoute = "games/edit/{gameId}"
 @Composable
 fun MainScreen(
     modifier: Modifier = Modifier,
-    startDestination: String = "games"
+    startDestination: MainRoute.TopLevel = MainRoute.Games
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-
-    val editingGame = currentDestination?.route == EditGameRoute
 
     // 固定导航栏宽度
     val railWidth = 120.dp
@@ -108,38 +101,38 @@ fun MainScreen(
 
     // 导航目的地列表 - 每个都有选中和未选中两种图标
     val destinations = listOf(
-        NavDestination(
-            route = "games",
+        RailDestination(
+            route = MainRoute.Games,
             label = Strings.nav.games,
             selectedIcon = Icons.Filled.Gamepad,
             unselectedIcon = Icons.Outlined.Gamepad
         ),
-        NavDestination(
-            route = "import",
+        RailDestination(
+            route = MainRoute.ImportGame,
             label = Strings.nav.importGame,
             selectedIcon = Icons.Filled.Download,
             unselectedIcon = Icons.Outlined.Download
         ),
-        NavDestination(
-            route = "controls",
+        RailDestination(
+            route = MainRoute.Controls,
             label = Strings.nav.controls,
             selectedIcon = Icons.Filled.Tune,
             unselectedIcon = Icons.Outlined.Tune
         ),
-        NavDestination(
-            route = "plugins",
+        RailDestination(
+            route = MainRoute.Plugins,
             label = Strings.nav.plugins,
             selectedIcon = Icons.Filled.Extension,
             unselectedIcon = Icons.Outlined.Extension
         ),
-        NavDestination(
-            route = "announcements",
+        RailDestination(
+            route = MainRoute.Announcements,
             label = Strings.nav.announcements,
             selectedIcon = Icons.Filled.Campaign,
             unselectedIcon = Icons.Outlined.Campaign
         ),
-        NavDestination(
-            route = "settings",
+        RailDestination(
+            route = MainRoute.Settings,
             label = Strings.nav.settings,
             selectedIcon = Icons.Filled.Settings,
             unselectedIcon = Icons.Outlined.Settings
@@ -167,21 +160,11 @@ fun MainScreen(
                     // 上下留白用 Spacer 而非 padding 计入内容，避免内容恰好放下时多出 ≤16dp 的空滚动
                     Spacer(modifier = Modifier.height(8.dp))
                     destinations.forEach { destination ->
-                        val isSelected = currentDestination?.hierarchy?.any {
-                            it.route == destination.route || (editingGame && destination.route == "games")
-                        } == true
+                        val isSelected = currentDestination?.isSelected(destination.route) == true
 
                         NavigationRailItem(
                             selected = isSelected,
-                            onClick = {
-                                navController.navigate(destination.route) {
-                                    popUpTo(navController.graph.startDestinationId) {
-                                        saveState = !editingGame
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navController.navigateToTopLevel(destination.route) },
                             icon = {
                                 Icon(
                                     imageVector = if (isSelected) {
@@ -225,28 +208,7 @@ fun MainScreen(
                 startDestination = startDestination,
                 modifier = Modifier.fillMaxSize()
             ) {
-                composable("games") {
-                    GameListScreen(onEditGame = { id ->
-                        navController.navigate("games/edit/${Uri.encode(id)}")
-                    })
-                }
-                composable(EditGameRoute) { entry ->
-                    GameEditScreen(
-                        gameId = requireNotNull(entry.arguments?.getString("gameId")),
-                        onBack = {
-                            if (navController.currentBackStackEntry == entry) navController.popBackStack()
-                        }
-                    )
-                }
-                composable("import") { GameInstallScreen() }
-                composable("controls") {
-                    ControlsScreen(
-                        onBack = { navController.popBackStack() }
-                    )
-                }
-                composable("plugins") { PluginsScreen() }
-                composable("announcements") { AnnouncementScreen() }
-                composable("settings") { SettingsScreen() }
+                mainGraph(navController)
             }
         }
     }
