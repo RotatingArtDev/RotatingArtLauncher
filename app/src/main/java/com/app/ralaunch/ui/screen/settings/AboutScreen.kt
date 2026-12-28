@@ -37,7 +37,6 @@ import com.app.ralaunch.models.LicenseInfo
 import com.app.ralaunch.ui.screen.sponsor.SponsorsActivity
 import com.app.ralaunch.strings.StringsResource
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.strings.generated.ZhHans
 import com.app.ralaunch.ui.component.SettingsSectionLabel
 
 import com.app.ralaunch.ui.component.SettingsGroup
@@ -576,10 +575,9 @@ private fun formatDate(dateString: String): String {
         val date = inputFormat.parse(dateString)
 
         // 日期格式跟随应用语言（而非系统区域设置）
-        val isZh = StringsResource.Strings === ZhHans
         val outputFormat = SimpleDateFormat(
             Strings.settings.about.datePattern,
-            if (isZh) Locale.CHINA else Locale.US
+            Locale.forLanguageTag(StringsResource.getCurrentLanguage().localeTag)
         )
         date?.let { outputFormat.format(it) } ?: dateString
     } catch (e: Exception) {

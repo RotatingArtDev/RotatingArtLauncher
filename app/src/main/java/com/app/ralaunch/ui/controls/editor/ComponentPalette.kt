@@ -107,7 +107,7 @@ internal fun BoxScope.EditorTools(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Button(onClick = onTogglePalette) {
+                        Button(onClick = onTogglePalette, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
                             Icon(if (isPaletteVisible) Icons.Default.Remove else Icons.Default.Add, null)
                             Spacer(Modifier.width(ButtonDefaults.IconSpacing))
                             Text(Strings.editor.componentLibrary)
@@ -147,7 +147,7 @@ private fun ToolAction(
 ) {
     val content: @Composable () -> Unit = {
         Column(
-            Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {

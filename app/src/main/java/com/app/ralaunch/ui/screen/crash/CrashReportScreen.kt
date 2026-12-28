@@ -38,8 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.strings.generated.En
-import com.app.ralaunch.strings.generated.ZhHans
+import com.app.ralaunch.strings.StringsResource.Language
 import com.app.ralaunch.utils.logging.LogExportHelper
 import java.io.File
 import java.text.SimpleDateFormat
@@ -432,7 +431,7 @@ private fun parseErrorDetails(errorDetails: String?): ParsedErrorInfo {
 
     val lines = errorDetails.lines()
     // Reports can come from another process or a previous language setting.
-    val labels = listOf(En.crash, ZhHans.crash)
+    val labels = Language.entries.mapNotNull { it.catalog?.crash }
     val timestampPrefixes = labels.map { "${it.timeOccurred}:" }
     val appVersionPrefixes = labels.map { "${it.appVersion}:" }
     val deviceModelPrefixes = labels.map { "${it.deviceModel}:" }

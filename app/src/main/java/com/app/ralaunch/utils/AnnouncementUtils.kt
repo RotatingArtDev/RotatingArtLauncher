@@ -93,7 +93,7 @@ object AnnouncementUtils {
                 val currentLanguage = StringsResource.getCurrentLanguage()
 
                 // 根据语言选择对应的文件后缀
-                val languageSuffix = getLanguageSuffix(currentLanguage)
+                val languageSuffix = currentLanguage.localeTag
                 val url = "$REPO_URL/announcements/$announcementId/README.${languageSuffix}.md"
                 Timber.v("Trying: $url")
 
@@ -114,24 +114,6 @@ object AnnouncementUtils {
                     Result.failure(fallbackError)
                 }
             }
-        }
-    }
-
-    /**
-     * 获取语言文件后缀
-     */
-    private fun getLanguageSuffix(language: StringsResource.Language): String {
-        return when (language) {
-            StringsResource.Language.ZhHans -> "zh-CN"
-            StringsResource.Language.En -> "en-US"/*
-            StringsResource.Language.Ru -> "ru-RU"
-            StringsResource.Language.Es -> "es-ES"*/
-            StringsResource.Language.System -> {
-                // 如果系统语言，根据系统语言决定
-                val systemLang = StringsResource.fromSystemLocale()
-                getLanguageSuffix(systemLang)
-            }
-            // 默认英文
         }
     }
 
@@ -227,23 +209,7 @@ object AnnouncementUtils {
         Timber.v("Selecting meta for language: $currentLanguage, available: ${metaMap.keys}")
 
         // 获取当前语言对应的 locale tag
-        val targetLocale = when (currentLanguage) {
-            StringsResource.Language.ZhHans -> "zh-CN"
-            StringsResource.Language.En -> "en-US"/*
-            StringsResource.Language.Ru -> "ru-RU"
-            StringsResource.Language.Es -> "es-ES"*/
-            StringsResource.Language.System -> {
-                // 从系统语言获取
-                val systemLocale = StringsResource.fromSystemLocale()
-                when (systemLocale) {
-                    StringsResource.Language.ZhHans -> "zh-CN"
-                    StringsResource.Language.En -> "en-US"/*
-                    StringsResource.Language.Ru -> "ru-RU"
-                    StringsResource.Language.Es -> "es-ES"*/
-                    else -> "en-US"
-                }
-            }
-        }
+        val targetLocale = currentLanguage.localeTag
 
         // 1. 精确匹配
         metaMap[targetLocale]?.let {

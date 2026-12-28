@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -39,6 +40,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.app.ralaunch.strings.StringsResource.Strings
 import kotlin.math.roundToInt
 
@@ -144,7 +146,15 @@ internal fun Pane(
     ) {
         val background = MaterialTheme.colorScheme.surfaceContainer
         LargeFlexibleTopAppBar(
-            title = { Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            title = {
+                Text(
+                    title,
+                    Modifier.semantics { heading() },
+                    autoSize = TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = LocalTextStyle.current.fontSize),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
             navigationIcon = {
                 if (onBack != null) IconButton(onClick = onBack, enabled = backEnabled) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, Strings.back)

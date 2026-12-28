@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Rotating Art Launcher</string>
-    <string name="control_editor_activity_label">Редактор макета управления</string>
+    <string name="control_editor_activity_label">Редактор раскладки управления</string>
 </resources>

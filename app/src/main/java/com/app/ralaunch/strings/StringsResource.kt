@@ -1,11 +1,14 @@
 package com.app.ralaunch.strings
 
+import android.content.res.Resources
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.strings.generated.En as EnglishStrings
+import com.app.ralaunch.strings.generated.Es as SpanishStrings
 import com.app.ralaunch.strings.generated.LocaleStrings
+import com.app.ralaunch.strings.generated.Ru as RussianStrings
 import com.app.ralaunch.strings.generated.ZhHans as ChineseStrings
 
 /*******************************************************************************
@@ -45,54 +48,44 @@ object StringsResource {
     }
 
     private fun updateStrings(code: Language) {
-        val resolved = if (code == Language.System) fromSystemLocale() else code
-        Strings = when (resolved) {
-            Language.ZhHans -> ChineseStrings
-            Language.En -> EnglishStrings
-            else -> ChineseStrings
-        }
+        Strings = code.catalog ?: checkNotNull(fromSystemLocale().catalog)
     }
 
-    enum class Language(val code: String) {
-        System("auto"), ZhHans("zh"), En("en");
+    enum class Language(val code: String, val catalog: LocaleStrings?) {
+        System("auto", null),
+        ZhHans("zh", ChineseStrings),
+        En("en", EnglishStrings),
+        Ru("ru", RussianStrings),
+        Es("es", SpanishStrings);
 
-        fun string(): String {
-            return when(this) {
-                System -> Strings.settings.system
-                ZhHans -> ChineseStrings.settings.appearance.chinese
-                En -> EnglishStrings.settings.appearance.english
-            }
+        fun string(): String = when (this) {
+            System -> Strings.settings.system
+            ZhHans -> ChineseStrings.settings.appearance.chinese
+            En -> EnglishStrings.settings.appearance.english
+            Ru -> RussianStrings.settings.appearance.russian
+            Es -> SpanishStrings.settings.appearance.spanish
         }
+
+        val localeTag: String
+            get() = when (this) {
+                System -> fromSystemLocale().localeTag
+                ZhHans -> "zh-CN"
+                En -> "en-US"
+                Ru -> "ru-RU"
+                Es -> "es-ES"
+            }
 
         companion object {
-            /** 将持久化的语言代码（"auto"/"zh"/"en"/...）解析为可选语言，未知代码回退跟随系统 */
-            fun fromCode(code: String): Language = when {
-                code.startsWith("zh") -> ZhHans
-                code.startsWith("en") -> En
-                else -> System
+            fun fromCode(code: String): Language {
+                val language = code.trim().substringBefore('-').substringBefore('_')
+                return entries.firstOrNull { it.code.equals(language, ignoreCase = true) } ?: System
             }
         }
     }
 
-    fun fromSystemLocale(): Language {
-        val locale = java.util.Locale.getDefault()
-
-        val language = locale.language.lowercase()
-        val country = locale.country.lowercase()
-
-        // 更完善的简体中文判断
-        return when {
-            // 使用 IETF BCP 47 语言标签
-            locale.toLanguageTag().matches(Regex("zh-Hans(-.*)?")) -> Language.ZhHans
-            // 中国大陆、新加坡等使用简体中文的地区
-            language == "zh" && country in listOf("cn", "sg", "my") -> Language.ZhHans
-            // 台湾、香港、澳门等使用繁体中文的地区返回简体（根据需求调整）
-            language == "zh" -> Language.ZhHans // 默认返回简体
-            language == "en" -> Language.En
-
-            else -> Language.En
-        }
-    }
+    // LocaleManager 可能已覆盖进程默认语言，跟随系统时读取设备配置。
+    fun fromSystemLocale(locale: java.util.Locale = Resources.getSystem().configuration.locales[0]): Language =
+        Language.fromCode(locale.language).takeUnless { it == Language.System } ?: Language.En
 
     fun getCurrentLanguage(): Language = Language.fromCode(AppConfig.c.language)
 }
