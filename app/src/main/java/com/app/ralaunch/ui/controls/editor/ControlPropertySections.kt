@@ -316,7 +316,7 @@ fun TouchPadPropertySection(
             )
         }
     }
-    MouseModeSettings()
+    MouseModeSettings(showRange = control.isDoubleClickSimulateJoystick)
 
     PropertySection(title = Strings.editor.texture) {
         item {

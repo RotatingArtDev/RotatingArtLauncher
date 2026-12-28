@@ -89,12 +89,14 @@ class VirtualTouchPad(
 
     private var initialTouchX = 0f
     private var initialTouchY = 0f
+    private var remainderX = 0f
+    private var remainderY = 0f
     private var lastX = 0f
     private var lastY = 0f
     private var currentX = 0f
     private var currentY = 0f
 
-    private var currentMouseButton = if (ControlsSharedState.isTouchPadRightButton) ControlData.KeyCode.MOUSE_RIGHT else ControlData.KeyCode.MOUSE_LEFT
+    private var currentMouseButton = ControlData.KeyCode.MOUSE_LEFT
 
 
     private val mouseMoveRatio
@@ -116,6 +118,8 @@ class VirtualTouchPad(
         // 记录触摸点
         activePointerId = pointerId
 
+        remainderX = 0f
+        remainderY = 0f
         lastX = x
         lastY = y
         currentX = lastX
@@ -183,7 +187,20 @@ class VirtualTouchPad(
     }
 
     private fun moveFromCenter() =
-        moveMouseFromCenter(mInputBridge, currentX - width / 2f, currentY - height / 2f)
+        moveMouseFromCenter(mInputBridge, currentX - width / 2f, currentY - height / 2f, doubleTap = true)
+
+    // SDL 将相对位移截为整数；保留小数，避免慢速滑动时每帧都被截成零。
+    private fun moveRelative(dx: Float, dy: Float) {
+        val speed = mouseMoveRatio
+        remainderX += dx * speed
+        remainderY += dy * speed
+        val x = remainderX.toInt()
+        val y = remainderY.toInt()
+        if (x == 0 && y == 0) return
+        remainderX -= x
+        remainderY -= y
+        mInputBridge.sendMouseMove(x.toFloat(), y.toFloat())
+    }
 
     private fun handleMove() {
         when (currentState) {
@@ -195,31 +212,36 @@ class VirtualTouchPad(
                 if (dx * dx + dy * dy > threshold * threshold) {
                     currentState = TouchPadState.MOVING
                     timer.removeCallbacks(resolvePending)
-                    mInputBridge.sendMouseMove(dx * mouseMoveRatio, dy * mouseMoveRatio)
+                    moveRelative(dx, dy)
                 }
             }
             TouchPadState.DOUBLE_CLICK -> moveFromCenter()
             TouchPadState.MOVING, TouchPadState.PRESS_MOVING ->
-                mInputBridge.sendMouseMove((currentX - lastX) * mouseMoveRatio, (currentY - lastY) * mouseMoveRatio)
+                moveRelative(currentX - lastX, currentY - lastY)
         }
     }
 
     private fun handlePress() {
-        if (currentState == TouchPadState.PENDING) {
-            timer.removeCallbacks(resolvePending)
-            currentState = TouchPadState.DOUBLE_CLICK
-            moveFromCenter()
-            pressButton()
-            return
-        }
-        // A new gesture may start before the previous 50 ms click has finished.
-        timer.removeCallbacks(finishClick)
-        releaseButton()
-        currentMouseButton = if (ControlsSharedState.isTouchPadRightButton) {
+        val button = if (ControlsSharedState.isTouchPadRightButton) {
             ControlData.KeyCode.MOUSE_RIGHT
         } else {
             ControlData.KeyCode.MOUSE_LEFT
         }
+        // A new gesture may start before the previous 50 ms click has finished.
+        timer.removeCallbacks(finishClick)
+        releaseButton()
+        if (currentState == TouchPadState.PENDING) {
+            timer.removeCallbacks(resolvePending)
+            if (button == currentMouseButton) {
+                currentState = TouchPadState.DOUBLE_CLICK
+                moveFromCenter()
+                pressButton()
+                return
+            }
+            // 切换左右键后是两次独立点击，不能沿用上一次的按键进入双击拖动。
+            click()
+        }
+        currentMouseButton = button
         currentState = TouchPadState.PENDING
         timer.postDelayed(resolvePending, TOUCHPAD_STATE_IDLE_TIMEOUT)
     }

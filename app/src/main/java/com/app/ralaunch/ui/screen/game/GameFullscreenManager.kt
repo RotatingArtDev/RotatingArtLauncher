@@ -6,6 +6,7 @@ import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import androidx.core.view.WindowCompat
 
 /**
  * 游戏全屏管理器
@@ -23,6 +24,8 @@ class GameFullscreenManager(private val activity: Activity) {
     fun enableFullscreen() {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                // 隐藏系统栏的动画结束前，SDL 和叠层也应使用完整窗口尺寸。
+                WindowCompat.setDecorFitsSystemWindows(activity.window, false)
                 activity.window.insetsController?.let { controller ->
                     controller.hide(WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars())
                     controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

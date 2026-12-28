@@ -14,7 +14,7 @@ internal class ControlTouchRouter(
 ) {
     // Android pointer ID 取值为 0..31；事件中的 index 会随手指抬起而改变。
     private val owners = arrayOfNulls<ControlView>(32)
-    private var captured = 0
+    private var capturedMask = 0
     private val local = FloatArray(2)
     private val inverse = Matrix()
     private var game: SurfaceTouchStream? = null
@@ -36,18 +36,23 @@ internal class ControlTouchRouter(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
                 if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                    if (captured != 0) cancelAll() else game?.cancel()
+                    if (capturedMask != 0) cancelAll() else game?.cancel()
+                } else {
+                    cancelMissing(event, index)
                 }
                 val owner = if (controlsVisible) acquire(id, event.getX(index), event.getY(index)) else null
                 if (owner != null) {
                     owners[id] = owner
-                    if (++captured == 1) onUsageChanged(true)
+                    val first = capturedMask == 0
+                    capturedMask = capturedMask or (1 shl id)
+                    if (first) onUsageChanged(true)
                 }
                 if (owner == null || owner.controlData.isPassThrough) {
                     game?.down(event, id)
                 }
             }
             MotionEvent.ACTION_MOVE -> {
+                cancelMissing(event)
                 for (i in 0 until event.pointerCount) {
                     val pointer = event.getPointerId(i)
                     val owner = owners[pointer] ?: continue
@@ -57,19 +62,36 @@ internal class ControlTouchRouter(
                 game?.move(event)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
-                owners[id]?.let { owner ->
-                    owners[id] = null
-                    if (--captured == 0) onUsageChanged(false)
-                    // Android 13+ 可单独撤销被判定为手掌误触的指针，不能提交点击或轮盘选项。
-                    if (event.flags and MotionEvent.FLAG_CANCELED != 0) owner.cancelAllTouches()
-                    else owner.releaseTouch(id)
-                }
+                cancelMissing(event)
+                // Android 13+ 可单独撤销被判定为手掌误触的指针。
+                release(id, canceled = event.flags and MotionEvent.FLAG_CANCELED != 0)
                 game?.up(event, id)
             }
             MotionEvent.ACTION_CANCEL -> cancelAll()
             else -> return surface?.dispatchTouchEvent(event) ?: false
         }
         return true
+    }
+
+    // 漏掉 POINTER_UP 时立即松开消失指针持有的键；新按下的指针可能复用旧 ID。
+    private fun cancelMissing(event: MotionEvent, newIndex: Int = -1) {
+        var missing = capturedMask
+        if (missing == 0) return
+        for (i in 0 until event.pointerCount) {
+            if (i != newIndex) missing = missing and (1 shl event.getPointerId(i)).inv()
+        }
+        while (missing != 0) {
+            release(missing.countTrailingZeroBits(), canceled = true)
+            missing = missing and (missing - 1)
+        }
+    }
+
+    private fun release(id: Int, canceled: Boolean) {
+        val owner = owners[id] ?: return
+        owners[id] = null
+        capturedMask = capturedMask and (1 shl id).inv()
+        if (canceled) owner.cancelAllTouches() else owner.releaseTouch(id)
+        if (capturedMask == 0) onUsageChanged(false)
     }
 
     private fun acquire(id: Int, x: Float, y: Float): ControlView? {
@@ -98,9 +120,9 @@ internal class ControlTouchRouter(
 
     fun cancelAll() {
         for (i in 0 until host.childCount) (host.getChildAt(i) as? ControlView)?.cancelAllTouches()
-        if (captured != 0) {
+        if (capturedMask != 0) {
             owners.fill(null)
-            captured = 0
+            capturedMask = 0
             onUsageChanged(false)
         }
         game?.cancel()

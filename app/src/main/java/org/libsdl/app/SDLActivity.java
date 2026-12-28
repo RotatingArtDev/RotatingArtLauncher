@@ -409,7 +409,9 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
         setContentView(mLayout);
 
-        setWindowStyle(false);
+        // Keep the theme's initial mode. A queued windowed command would undo
+        // GameActivity's fullscreen setup after onCreate and resize the overlay.
+        mFullscreenModeActive = (getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0;
 
         getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(this);
 

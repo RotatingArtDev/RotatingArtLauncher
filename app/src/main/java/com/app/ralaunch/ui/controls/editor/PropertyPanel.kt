@@ -5,6 +5,7 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -456,6 +457,7 @@ fun PropertySlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     snapStep: Float? = null,
     onValueChangeFinished: (() -> Unit)? = null,
+    interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
     valueLabel: (Float) -> String = { "${(it * 100).toInt()}%" }
 ) {
     val normalizedStep = snapStep?.takeIf { it > 0f }
@@ -481,6 +483,7 @@ fun PropertySlider(
                 onValueChange(snappedValue)
             },
             valueRange = valueRange,
+            interactionSource = interactionSource,
             onValueChangeFinished = onValueChangeFinished
         )
     }
@@ -495,14 +498,11 @@ private fun formatPercentWithSingleDecimal(value: Float): String {
  * 鼠标模式设置组件 - 用于摇杆和触控板的鼠标速度和范围设置
  */
 @Composable
-internal fun MouseModeSettings() {
+internal fun MouseModeSettings(showRange: Boolean = false) {
     var mouseSpeed by remember {
         mutableStateOf(AppConfig.c.mouseRightStickSpeed.coerceIn(60, 500))
     }
-    var rangeLeft by remember { mutableStateOf(AppConfig.c.mouseRightStickRangeLeft) }
-    var rangeTop by remember { mutableStateOf(AppConfig.c.mouseRightStickRangeTop) }
-    var rangeRight by remember { mutableStateOf(AppConfig.c.mouseRightStickRangeRight) }
-    var rangeBottom by remember { mutableStateOf(AppConfig.c.mouseRightStickRangeBottom) }
+    val settings by AppConfig.state.collectAsState()
 
     PropertySection(Strings.editor.mouse) {
         paddedItem {
@@ -518,90 +518,27 @@ internal fun MouseModeSettings() {
                 onValueChangeFinished = { AppConfig.s.mouseRightStickSpeed = mouseSpeed }
             )
         }
-        paddedItem {
-            Text(Strings.editor.mouseRange, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                Strings.editor.mouseRangeHint,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        if (!showRange) return@PropertySection
+        item {
+            PropertySwitchRow(
+                title = Strings.editor.mouseRange,
+                description = Strings.editor.mouseRangeHint,
+                checked = settings.mouseRangeEnabled,
+                onCheckedChange = { AppConfig.s.mouseRangeEnabled = it }
             )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                SuggestionChip(
-                    onClick = {
-                        rangeLeft = 1f; rangeTop = 1f; rangeRight = 1f; rangeBottom = 1f
-                        AppConfig.updateSave {
-                            it.copy(
-                                mouseRightStickRangeLeft = 1f,
-                                mouseRightStickRangeTop = 1f,
-                                mouseRightStickRangeRight = 1f,
-                                mouseRightStickRangeBottom = 1f
-                            )
-                        }
-                    },
-                    label = { Text(Strings.editor.fullScreen) }
-                )
-                SuggestionChip(
-                    onClick = {
-                        rangeLeft = 0.5f; rangeTop = 0.5f; rangeRight = 0.5f; rangeBottom = 0.5f
-                        AppConfig.updateSave {
-                            it.copy(
-                                mouseRightStickRangeLeft = 0.5f,
-                                mouseRightStickRangeTop = 0.5f,
-                                mouseRightStickRangeRight = 0.5f,
-                                mouseRightStickRangeBottom = 0.5f
-                            )
-                        }
-                    },
-                    label = { Text(Strings.editor.halfScreen) }
+        }
+        if (settings.mouseRangeEnabled) {
+            paddedItem {
+                PropertySlider(
+                    label = Strings.editor.mouseRangeRadius,
+                    value = settings.mouseRangeRadius,
+                    valueRange = 0.01f..1f,
+                    valueLabel = { "${(it * 100).roundToInt()}%" },
+                    interactionSource = LocalMouseRangeInteraction.current,
+                    onValueChange = { AppConfig.c.mouseRangeRadius = it },
+                    onValueChangeFinished = { AppConfig.s.mouseRangeRadius = AppConfig.value.mouseRangeRadius }
                 )
             }
-        }
-        paddedItem {
-            PropertySlider(
-                label = Strings.editor.mouseRangeLeft,
-                value = rangeLeft,
-                onValueChange = {
-                    rangeLeft = it
-                    AppConfig.c.mouseRightStickRangeLeft = it
-                },
-                onValueChangeFinished = { AppConfig.s.mouseRightStickRangeLeft = rangeLeft }
-            )
-        }
-        paddedItem {
-            PropertySlider(
-                label = Strings.editor.mouseRangeTop,
-                value = rangeTop,
-                onValueChange = {
-                    rangeTop = it
-                    AppConfig.c.mouseRightStickRangeTop = it
-                },
-                onValueChangeFinished = { AppConfig.s.mouseRightStickRangeTop = rangeTop }
-            )
-        }
-        paddedItem {
-            PropertySlider(
-                label = Strings.editor.mouseRangeRight,
-                value = rangeRight,
-                onValueChange = {
-                    rangeRight = it
-                    AppConfig.c.mouseRightStickRangeRight = it
-                },
-                onValueChangeFinished = { AppConfig.s.mouseRightStickRangeRight = rangeRight }
-            )
-        }
-        paddedItem {
-            PropertySlider(
-                label = Strings.editor.mouseRangeBottom,
-                value = rangeBottom,
-                onValueChange = {
-                    rangeBottom = it
-                    AppConfig.c.mouseRightStickRangeBottom = it
-                },
-                onValueChangeFinished = { AppConfig.s.mouseRightStickRangeBottom = rangeBottom }
-            )
         }
     }
 }

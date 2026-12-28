@@ -118,10 +118,8 @@ data class AppSettings(
 
     // 触屏设置
     val mouseRightStickSpeed: Int = 200,
-    val mouseRightStickRangeLeft: Float = 1.0f,
-    val mouseRightStickRangeTop: Float = 1.0f,
-    val mouseRightStickRangeRight: Float = 1.0f,
-    val mouseRightStickRangeBottom: Float = 1.0f,
+    val mouseRangeEnabled: Boolean = false,
+    val mouseRangeRadius: Float = 1f,
 
     // 开发者设置
     val logSystemEnabled: Boolean = true,

@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
@@ -17,7 +19,12 @@ import com.app.ralaunch.models.ControlLayout
 import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.app.ralaunch.config.AppConfig
+import com.app.ralaunch.ui.controls.views.mouseRangeRadius
 import com.app.ralaunch.utils.controls.bridges.DummyInputBridge
+
+internal val LocalMouseRangeInteraction = staticCompositionLocalOf { MutableInteractionSource() }
 
 @Composable
 fun ControlEditorScreen(
@@ -81,10 +88,7 @@ fun ControlEditorScreen(
 
         if (isGridVisible) EditorGrid()
 
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp)
-                .graphicsLayer { alpha = chromeAlpha }
-        ) {
+        EditorPanelLayer(selectedControl?.id.takeIf { isPropertyPanelVisible }, chromeAlpha) {
             // 点击空白区域关闭菜单和属性面板
             if (isMenuExpanded || isPropertyPanelVisible) {
                 Box(
@@ -170,6 +174,38 @@ fun ControlEditorScreen(
             },
             onDismiss = { state.dismissPolygonEditor() }
         )
+    }
+}
+
+/** 独立编辑和游戏内编辑共用滑块交互源，预览不受面板边距和幽灵模式透明度影响。 */
+@Composable
+internal fun EditorPanelLayer(
+    controlId: String?,
+    panelAlpha: Float,
+    content: @Composable BoxWithConstraintsScope.() -> Unit
+) {
+    val interaction = remember(controlId) { MutableInteractionSource() }
+    CompositionLocalProvider(LocalMouseRangeInteraction provides interaction) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp)
+                .graphicsLayer { alpha = panelAlpha },
+            content = content
+        )
+    }
+    if (controlId != null) key(controlId) { MouseRangePreview(interaction) }
+}
+
+// 覆盖整个游戏画布，不受属性面板位置或安全区边距影响，也不拦截触摸。
+@Composable
+private fun MouseRangePreview(interaction: MutableInteractionSource) {
+    val dragging by interaction.collectIsDraggedAsState()
+    if (!dragging) return
+    val settings by AppConfig.state.collectAsState()
+    if (!settings.mouseRangeEnabled) return
+    Canvas(Modifier.fillMaxSize()) {
+        val radius = mouseRangeRadius(size.minDimension, settings.mouseRangeRadius)
+        drawCircle(Color.Red.copy(alpha = 0.2f), radius)
+        drawCircle(Color.Red.copy(alpha = 0.8f), radius, style = Stroke(2.dp.toPx()))
     }
 }
 

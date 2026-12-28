@@ -6,10 +6,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.app.ralaunch.utils.logging.ConsoleManager
 import com.app.ralaunch.strings.StringsResource.Strings
@@ -203,10 +201,6 @@ private fun GameOverlayContent(
             override fun onControlDragging(isDragging: Boolean) {
                 menuState.isDragging = isDragging
             }
-            override fun onControlInUse(inUse: Boolean) {
-                // 控件正在被使用时，悬浮菜单进入幽灵模式
-                menuState.isControlInUse = inUse
-            }
         })
         onDispose {
             controlLayoutView.setEditControlListener(null)
@@ -236,9 +230,9 @@ private fun GameOverlayContent(
 
         val isPropertyPanelVisible = menuState.isInEditMode && selectedControl != null
         FloatingControlMenu(menuState, callbacks, isPropertyPanelVisible)
-        if (menuState.isInEditMode) BoxWithConstraints(
-            Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp)
-                .graphicsLayer { alpha = if (menuState.isGhostMode) 0.35f else 1f }
+        if (menuState.isInEditMode) EditorPanelLayer(
+            controlId = selectedControl?.id,
+            panelAlpha = if (menuState.isGhostMode) 0.35f else 1f
         ) {
             val copySuffix = Strings.editor.copySuffix
             PropertyPanel(

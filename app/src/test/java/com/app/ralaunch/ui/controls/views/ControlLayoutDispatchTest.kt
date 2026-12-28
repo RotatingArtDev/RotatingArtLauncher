@@ -3,6 +3,7 @@ package com.app.ralaunch.ui.controls.views
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Looper
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.MotionEvent.*
@@ -10,6 +11,7 @@ import android.view.View
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.models.ControlData.KeyCode
 import com.app.ralaunch.models.ControlLayout as LayoutData
+import com.app.ralaunch.utils.controls.ControlsSharedState
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.utils.controls.bridges.DummyInputBridge
 import org.junit.Assert.*
@@ -19,6 +21,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -41,6 +45,9 @@ class ControlLayoutDispatchTest {
 
     private fun create(vararg controls: ControlData): ControlLayout = ControlLayout(context).apply {
         inputBridge = object : ControlInputBridge by DummyInputBridge() {
+            override fun sendMouseButton(button: KeyCode, isDown: Boolean) {
+                keys += button to isDown
+            }
             override fun sendMousePosition(x: Float, y: Float) {
                 mousePositions += x to y
             }
@@ -193,6 +200,62 @@ class ControlLayoutDispatchTest {
         assertEquals(listOf(KeyCode.KEYBOARD_A to true, KeyCode.KEYBOARD_A to false), keys)
         assertEquals(listOf(true, false), usage)
         assertTrue(game.isEmpty())
+    }
+
+    @Test fun missingFingerReleasesHeldMouseButtonAndAllowsAnotherClick() {
+        val host = create(ControlData.TouchPad().apply { width = 0.5f; height = 0.5f })
+        val original = ControlsSharedState.isTouchPadRightButton
+        val main = shadowOf(Looper.getMainLooper())
+        try {
+            for (button in listOf(KeyCode.MOUSE_LEFT, KeyCode.MOUSE_RIGHT)) {
+                keys.clear()
+                ControlsSharedState.isTouchPadRightButton = button == KeyCode.MOUSE_RIGHT
+                host.touch(ACTION_DOWN, 1 to 300)
+                host.touch(ACTION_POINTER_DOWN, 1 to 300, 31 to 50, index = 1)
+                main.idleFor(250, TimeUnit.MILLISECONDS)
+                assertEquals(listOf(button to true), keys)
+                host.touch(ACTION_MOVE, 1 to 310)
+                assertEquals(listOf(button to true, button to false), keys)
+                host.touch(ACTION_UP, 1 to 310)
+                host.touch(ACTION_DOWN, 2 to 50)
+                host.touch(ACTION_UP, 2 to 50)
+                main.idleFor(300, TimeUnit.MILLISECONDS)
+                assertEquals(listOf(button to true, button to false, button to true, button to false), keys)
+            }
+        } finally {
+            ControlsSharedState.isTouchPadRightButton = original
+        }
+    }
+
+    @Test fun switchingButtonsDuringDoubleTapWindowSendsTwoCompleteClicks() {
+        val host = create(ControlData.TouchPad().apply { width = 0.5f; height = 0.5f })
+        val original = ControlsSharedState.isTouchPadRightButton
+        try {
+            for (right in listOf(false, true)) {
+                ControlsSharedState.isTouchPadRightButton = right
+                host.touch(ACTION_DOWN, 1 to 50)
+                host.touch(ACTION_UP, 1 to 50)
+            }
+            shadowOf(Looper.getMainLooper()).idleFor(300, TimeUnit.MILLISECONDS)
+            assertEquals(listOf(KeyCode.MOUSE_LEFT to true, KeyCode.MOUSE_LEFT to false,
+                KeyCode.MOUSE_RIGHT to true, KeyCode.MOUSE_RIGHT to false), keys)
+        } finally {
+            ControlsSharedState.isTouchPadRightButton = original
+        }
+    }
+
+    @Test fun missingPointerUpDoesNotBlockNextTouchPadGesture() {
+        val host = create(ControlData.TouchPad().apply { width = 0.5f; height = 0.5f })
+        host.touch(ACTION_DOWN, 1 to 300)
+        host.touch(ACTION_POINTER_DOWN, 1 to 300, 2 to 50, index = 1)
+        for (id in listOf(2, 3)) {
+            host.touch(ACTION_POINTER_DOWN, 1 to 300, id to 50, index = 1)
+            assertEquals(1, game.size)
+        }
+        host.touch(ACTION_POINTER_UP, 1 to 300, 3 to 50, index = 1)
+        host.touch(ACTION_UP, 1 to 300)
+        assertEquals(false, usage.last())
+        assertEquals(listOf(Sample(ACTION_DOWN, listOf(1)), Sample(ACTION_UP, listOf(1))), game)
     }
 
     @Test fun rotatedDirectionPadMapsScreenRightToLocalUp() {

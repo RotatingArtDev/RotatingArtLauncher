@@ -42,7 +42,6 @@ internal class FloatingMenuState(val controlsVisible: () -> Boolean) {
     var isGridVisible by mutableStateOf(true)
     var isInEditMode by mutableStateOf(false)
     var isFloatingBallVisible by mutableStateOf(true)
-    var isControlInUse by mutableStateOf(false)
     var isDragging by mutableStateOf(false)
     var availablePacks by mutableStateOf<List<Pair<String, String>>>(emptyList())
     var activePackId by mutableStateOf<String?>(null)
@@ -78,7 +77,7 @@ internal fun FloatingControlMenu(
     var draggingBall by remember(showBall) { mutableStateOf(false) }
     BoxWithConstraints(
         Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp).graphicsLayer {
-            alpha = if (state.isControlInUse || draggingBall || state.isDragging || state.isGhostMode) 0.35f else 1f
+            alpha = if (draggingBall || state.isDragging || state.isGhostMode) 0.35f else 1f
         }
     ) {
         EditorMenuButton(

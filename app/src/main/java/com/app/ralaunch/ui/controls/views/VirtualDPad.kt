@@ -110,7 +110,6 @@ class VirtualDPad(
 
         activePointerId = pointerId
         handleTouchAtPosition(x, y)
-        VibrationManager.vibrateOneShot(50, 30)
         return true
     }
 
@@ -158,8 +157,8 @@ class VirtualDPad(
             val down = mask and directions != 0
             if (down == (previous and directions != 0)) continue
             mInputBridge.sendBinding(key, down)
-            if (down) VibrationManager.vibrateOneShot(30, 20)
         }
+        if (mask != 0) VibrationManager.vibrateOneShot(30, 20)
         postInvalidateOnAnimation()
     }
 
@@ -189,7 +188,7 @@ class VirtualDPad(
         drawRotated(canvas, controlData.rotation) {
             for (i in cells.indices) {
                 val mask = CELL_MASKS[i]
-                val highlight = mask != 0 && (activeMask and mask) == mask
+                val highlight = mask != 0 && activeMask == mask
                 canvas.drawPath(cells[i], if (highlight) pressed else fill)
             }
             if (stroke.strokeWidth > 0f) {

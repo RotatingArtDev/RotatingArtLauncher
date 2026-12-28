@@ -7,7 +7,13 @@ import android.graphics.Color
 import android.graphics.Path
 import android.graphics.RectF
 import android.os.Looper
+import com.app.ralaunch.config.AppConfig
+import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.models.ControlData
+import com.app.ralaunch.utils.VibrationManager
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
+import io.mockk.verify
 import com.app.ralaunch.models.ControlData.KeyCode
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.utils.controls.bridges.DummyInputBridge
@@ -37,6 +43,107 @@ class VirtualControlTest {
     }
 
     private fun advance() = shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+
+    @Test fun circularRangeOnlyLimitsDoubleTapJoystick() {
+        val original = AppConfig.value
+        val targets = mutableListOf<Pair<Float, Float>>()
+        val moves = mutableListOf<Pair<Float, Float>>()
+        val mouse = object : ControlInputBridge by bridge {
+            override fun sendMouseMove(deltaX: Float, deltaY: Float) { moves += deltaX to deltaY }
+            override fun sendMousePosition(x: Float, y: Float) { targets += x to y }
+        }
+        val pad = VirtualTouchPad(context, ControlData.TouchPad(), mouse)
+        pad.layout(0, 0, 400, 200)
+        fun doubleTap(x: Float, y: Float) {
+            assertTrue(pad.tryAcquireTouch(1, x, y))
+            pad.releaseTouch(1)
+            assertTrue(pad.tryAcquireTouch(1, x, y))
+        }
+        try {
+            AppConfig.update { AppSettings(mouseRightStickSpeed = 100) }
+            assertFalse(AppConfig.value.mouseRangeEnabled)
+            doubleTap(300f, 100f)
+            assertEquals(300f to 100f, targets.last())
+            pad.releaseTouch(1)
+            AppConfig.update { it.copy(mouseRangeEnabled = true, mouseRangeRadius = 0.5f) }
+            doubleTap(140f, 20f)
+            assertEquals(170f to 60f, targets.last())
+            pad.handleTouchMove(1, 212f, 108f)
+            assertEquals(212f to 108f, targets.last())
+            pad.releaseTouch(1)
+            targets.clear()
+            for (longPress in listOf(false, true)) {
+                assertTrue(pad.tryAcquireTouch(1, 100f, 50f))
+                if (longPress) advance()
+                pad.handleTouchMove(1, 250f, 120f)
+                pad.releaseTouch(1)
+            }
+            assertEquals(listOf(150f to 70f, 150f to 70f), moves)
+            assertTrue(targets.isEmpty())
+            val stick = VirtualJoystick(context, ControlData.Joystick(), mouse)
+            stick.layout(0, 0, 400, 200)
+            stick.moveMouseFromCenter(mouse, 120f, 0f)
+            assertEquals(320f to 100f, targets.last())
+            pad.layout(0, 0, 200, 400)
+            doubleTap(100f, 20f)
+            assertEquals(100f to 150f, targets.last())
+            pad.releaseTouch(1)
+        } finally {
+            AppConfig.update { original }
+        }
+    }
+
+    @Test fun slowMotionAccumulatesWithinEachGestureOnly() {
+        val moves = mutableListOf<Pair<Float, Float>>()
+        val pad = VirtualTouchPad(context, ControlData.TouchPad(), object : ControlInputBridge by bridge {
+            override fun sendMouseMove(deltaX: Float, deltaY: Float) { moves += deltaX to deltaY }
+        })
+        pad.layout(0, 0, 200, 200)
+        val speed = AppConfig.c.mouseRightStickSpeed / 100f
+        for (id in 1..2) {
+            assertTrue(pad.tryAcquireTouch(id, 50f, 100f))
+            if (id == 1) pad.handleTouchMove(id, 100f, 100f) else advance()
+            moves.clear()
+            val start = if (id == 1) 100f else 50f
+            for (step in 1..7) {
+                val delta = step * 0.25f / speed
+                pad.handleTouchMove(id, start + delta, 100f - delta)
+            }
+            assertEquals(listOf(1f to -1f), moves)
+            pad.releaseTouch(id)
+        }
+    }
+
+    @Test fun dpadVibratesOncePerCellAndHighlightsOnlyTheSelectedDiagonal() {
+        val data = ControlData.DPad().apply {
+            bgColor = Color.BLACK
+            activeColor = Color.RED
+            opacity = 1f
+        }
+        val pad = VirtualDPad(context, data, bridge)
+        pad.layout(0, 0, 300, 300)
+        val frame = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+        mockkObject(VibrationManager)
+        try {
+            assertTrue(pad.tryAcquireTouch(1, 150f, 50f))
+            verify(exactly = 1) { VibrationManager.vibrateOneShot(any(), any()) }
+            for (cell in listOf(0, 2, 8, 6)) {
+                val x = 50f + 100f * (cell % 3)
+                val y = 50f + 100f * (cell / 3)
+                pad.handleTouchMove(1, x, y)
+                pad.handleTouchMove(1, x + 1, y)
+                pad.draw(Canvas(frame))
+                for (i in 0..8) {
+                    assertEquals(if (i == cell) Color.RED else Color.BLACK,
+                        frame.getPixel(50 + 100 * (i % 3), 50 + 100 * (i / 3)))
+                }
+            }
+            pad.releaseTouch(1)
+            verify(exactly = 5) { VibrationManager.vibrateOneShot(any(), any()) }
+        } finally {
+            unmockkObject(VibrationManager)
+        }
+    }
 
     @Test fun pendingTapAndLongPressAreCanceledWithoutClick() {
         val pad = VirtualTouchPad(context, ControlData.TouchPad(), bridge)
