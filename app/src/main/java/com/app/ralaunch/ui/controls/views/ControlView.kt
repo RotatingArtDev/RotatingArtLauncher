@@ -52,7 +52,7 @@ interface ControlView {
 
     /**
      * 释放触摸点
-     * 由 ControlLayout 在 UP/POINTER_UP/CANCEL 时调用
+     * 由 ControlLayout 在 UP/POINTER_UP 时调用，不用于取消手势
      *
      * @param pointerId 触摸点ID
      */
@@ -60,7 +60,7 @@ interface ControlView {
 
     /**
      * 取消所有触摸点
-     * 由 ControlLayout 在 ACTION_CANCEL 时调用
+     * 取消手势、失焦或移除时调用；必须清理延迟事件并释放保持的输入，可重复调用
      */
     fun cancelAllTouches()
 }

@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlPackInfo
-import java.io.File
+import java.nio.file.Path
 
 @Composable
 internal fun CreateLayoutDialog(
@@ -87,7 +87,7 @@ internal fun RenameLayoutDialog(
 @Composable
 internal fun LocalLayoutPreviewDialog(
     pack: ControlPackInfo,
-    previewImages: List<File>,
+    previewImages: List<Path>,
     options: @Composable () -> Unit,
     onDismiss: () -> Unit,
     onEditClick: () -> Unit
@@ -121,7 +121,7 @@ internal fun LocalLayoutPreviewDialog(
                     LayoutPreview(pack, Modifier.fillMaxSize())
                 } else {
                     AsyncImage(
-                        model = previewImages[page - 1],
+                        model = previewImages[page - 1].toFile(),
                         contentDescription = Strings.layouts.previewImage,
                         modifier = Modifier.fillMaxSize().clip(MaterialTheme.shapes.large),
                         contentScale = ContentScale.Fit

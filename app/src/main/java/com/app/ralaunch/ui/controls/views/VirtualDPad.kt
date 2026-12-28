@@ -9,8 +9,7 @@ import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
 import com.app.ralaunch.utils.controls.sendBinding
-import com.app.ralaunch.utils.controls.textures.TextureLoader
-import java.io.File
+import android.graphics.Path
 import kotlin.math.max
 import kotlin.math.min
 
@@ -32,99 +31,82 @@ class VirtualDPad(
         private const val DIR_RIGHT = 1
         private const val DIR_DOWN = 2
         private const val DIR_LEFT = 3
+        private const val UP = 1 shl DIR_UP
+        private const val RIGHT = 1 shl DIR_RIGHT
+        private const val DOWN = 1 shl DIR_DOWN
+        private const val LEFT = 1 shl DIR_LEFT
+        private val CELL_MASKS = intArrayOf(
+            UP or LEFT, UP, UP or RIGHT,
+            LEFT, 0, RIGHT,
+            DOWN or LEFT, DOWN, DOWN or RIGHT
+        )
     }
 
 
     override var controlData: ControlData = data
         set(value) {
             field = value
-            initPaints()
+            updateAppearance()
             invalidate()
         }
 
     private val castedData: ControlData.DPad
         get() = controlData as ControlData.DPad
 
-    // 纹理相关
-    private var textureLoader: TextureLoader? = null
-    private var assetsDir: File? = null
-
-    override fun setPackAssetsDir(dir: File?) {
-        assetsDir = dir
-        if (dir != null && textureLoader == null) {
-            textureLoader = TextureLoader.getInstance(context)
-        }
-        invalidate()
-    }
-
-    // 绘制相关
-    private lateinit var backgroundPaint: Paint
-    private lateinit var strokePaint: Paint
-    private lateinit var buttonPaint: Paint
-    private lateinit var buttonPressedPaint: Paint
-    private lateinit var buttonStrokePaint: Paint
-    private val paintRect: RectF = RectF()
-    private val cornerPath: android.graphics.Path = android.graphics.Path()
-
-    // 按钮状态 - 4个方向
-    private val buttonPressed = BooleanArray(4) { false }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val pressed = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val cells = Array(9) { Path() }
+    private val border = RectF()
+    private val corners = FloatArray(8)
     private var activePointerId = -1
+    private var activeMask = 0
 
-    init {
-        initPaints()
-    }
-
-    private fun initPaints() {
-        val opacity = controlData.opacity
-        val borderOpacity = controlData.borderOpacity
-
-        backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = controlData.bgColor
-            style = Paint.Style.FILL
-            alpha = (opacity * 255).toInt()
-        }
-
-        strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = controlData.strokeColor
-            style = Paint.Style.STROKE
-            strokeWidth = dpToPx(controlData.strokeWidth)
-            alpha = (borderOpacity * 255).toInt()
-        }
-
-        buttonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = controlData.bgColor
-            style = Paint.Style.FILL
-            alpha = (opacity * 255).toInt()
-        }
-
-        buttonPressedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = castedData.activeColor
-            style = Paint.Style.FILL
-            alpha = (opacity * 255).toInt().coerceAtLeast(100)
-        }
-
-        buttonStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = controlData.strokeColor
-            style = Paint.Style.STROKE
-            strokeWidth = dpToPx(controlData.strokeWidth)
-            alpha = (borderOpacity * 255).toInt()
+    private fun updateAppearance() {
+        fill.color = controlData.bgColor
+        fill.alpha = (controlData.opacity * 255).toInt()
+        pressed.color = castedData.activeColor
+        pressed.alpha = fill.alpha.coerceAtLeast(100)
+        stroke.color = controlData.strokeColor
+        stroke.alpha = (controlData.borderOpacity * 255).toInt()
+        stroke.strokeWidth = dpToPx(controlData.strokeWidth)
+        val inset = stroke.strokeWidth / 2f
+        border.set(inset, inset, width - inset, height - inset)
+        val w = width / 3f
+        val h = height / 3f
+        val radius = dpToPx(controlData.cornerRadius)
+        for (i in cells.indices) {
+            val left = (i % 3) * w
+            val top = (i / 3) * h
+            corners.fill(0f)
+            val offset = when (i) {
+                0 -> 0
+                2 -> 2
+                8 -> 4
+                6 -> 6
+                else -> -1
+            }
+            if (offset >= 0) {
+                corners[offset] = radius
+                corners[offset + 1] = radius
+            }
+            cells[i].rewind()
+            cells[i].addRoundRect(left, top, left + w, top + h, corners, Path.Direction.CW)
         }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        paintRect.set(0f, 0f, w.toFloat(), h.toFloat())
+        updateAppearance()
     }
 
-    // ==================== ControlView 接口方法 ====================
+    override fun isTouchInBounds(x: Float, y: Float) = containsLocal(x - this.x, y - this.y)
 
-    override fun isTouchInBounds(x: Float, y: Float): Boolean {
-        return x >= 0 && x <= width && y >= 0 && y <= height
-    }
+    private fun containsLocal(x: Float, y: Float) = x >= 0 && x <= width && y >= 0 && y <= height
 
     override fun tryAcquireTouch(pointerId: Int, x: Float, y: Float): Boolean {
         if (activePointerId != -1) return false
-        if (!isTouchInBounds(x, y)) return false
+        if (!containsLocal(x, y)) return false
 
         activePointerId = pointerId
         handleTouchAtPosition(x, y)
@@ -140,13 +122,13 @@ class VirtualDPad(
     override fun releaseTouch(pointerId: Int) {
         if (pointerId != activePointerId) return
         activePointerId = -1
-        releaseAllButtons()
+        updateButtonStates(0)
     }
 
     override fun cancelAllTouches() {
         if (activePointerId != -1) {
             activePointerId = -1
-            releaseAllButtons()
+            updateButtonStates(0)
         }
     }
 
@@ -157,50 +139,33 @@ class VirtualDPad(
         val col = min(2, max(0, (x / cellWidth).toInt()))
         val row = min(2, max(0, (y / cellHeight).toInt()))
 
-        // 映射到方向（对角方向会激活两个方向键）
-        val activeDirections = getCellDirections(row, col)
-
-        // 更新按钮状态
-        updateButtonStates(activeDirections)
-
-        invalidate()
+        updateButtonStates(CELL_MASKS[row * 3 + col])
     }
 
-    private fun getCellDirections(row: Int, col: Int): Set<Int> {
-        return when {
-            row == 0 && col == 0 -> setOf(DIR_UP, DIR_LEFT)     // 左上
-            row == 0 && col == 1 -> setOf(DIR_UP)                // 上
-            row == 0 && col == 2 -> setOf(DIR_UP, DIR_RIGHT)     // 右上
-            row == 1 && col == 0 -> setOf(DIR_LEFT)              // 左
-            row == 1 && col == 1 -> emptySet()                   // 中心，无方向
-            row == 1 && col == 2 -> setOf(DIR_RIGHT)             // 右
-            row == 2 && col == 0 -> setOf(DIR_DOWN, DIR_LEFT)    // 左下
-            row == 2 && col == 1 -> setOf(DIR_DOWN)              // 下
-            row == 2 && col == 2 -> setOf(DIR_DOWN, DIR_RIGHT)   // 右下
-            else -> emptySet()
-        }
-    }
-
-    private fun updateButtonStates(activeDirections: Set<Int>) {
-        for (i in buttonPressed.indices) {
-            val shouldBePressed = i in activeDirections
-            if (buttonPressed[i] != shouldBePressed) {
-                buttonPressed[i] = shouldBePressed
-
-                mInputBridge.sendBinding(getKeycode(i), shouldBePressed)
-                if (shouldBePressed) VibrationManager.vibrateOneShot(30, 20)
+    private fun updateButtonStates(mask: Int) {
+        if (activeMask == mask) return
+        val previous = activeMask
+        activeMask = mask
+        // 多个方向可绑定同一个键，斜向移到相邻方向时不能提前松开。
+        var remaining = previous xor mask
+        while (remaining != 0) {
+            val key = getKeycode(remaining.countTrailingZeroBits())
+            var directions = 0
+            for (direction in DIR_UP..DIR_LEFT) {
+                if (getKeycode(direction) == key) directions = directions or (1 shl direction)
             }
+            remaining = remaining and directions.inv()
+            val down = mask and directions != 0
+            if (down == (previous and directions != 0)) continue
+            mInputBridge.sendBinding(key, down)
+            if (down) VibrationManager.vibrateOneShot(30, 20)
         }
+        postInvalidateOnAnimation()
     }
 
-    private fun releaseAllButtons() {
-        for (i in buttonPressed.indices) {
-            if (buttonPressed[i]) {
-                buttonPressed[i] = false
-                mInputBridge.sendBinding(getKeycode(i), false)
-            }
-        }
-        invalidate()
+    override fun onDetachedFromWindow() {
+        cancelAllTouches()
+        super.onDetachedFromWindow()
     }
 
     /**
@@ -221,112 +186,22 @@ class VirtualDPad(
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
-        val centerX = width / 2f
-        val centerY = height / 2f
-
-        // 应用旋转
-        if (controlData.rotation != 0f) {
-            canvas.save()
-            canvas.rotate(controlData.rotation, centerX, centerY)
-        }
-
-        val cornerRadius = dpToPx(controlData.cornerRadius)
-
-        // 绘制3x3网格的9个单元格
-        val cellWidth = width / 3f
-        val cellHeight = height / 3f
-
-        for (row in 0..2) {
-            for (col in 0..2) {
-                val left = col * cellWidth
-                val top = row * cellHeight
-                val right = left + cellWidth
-                val bottom = top + cellHeight
-
-                // 判断该单元格是否应该高亮
-                val directions = getCellDirections(row, col)
-                val isPressed = directions.isNotEmpty() && directions.all { buttonPressed[it] }
-
-                val btnPaint = if (isPressed) buttonPressedPaint else buttonPaint
-
-                paintRect.set(left, top, right, bottom)
-
-                // 角落单元格使用Path绘制，只圆角化外侧角
-                when {
-                    row == 0 && col == 0 -> { // 左上角
-                        cornerPath.reset()
-                        cornerPath.moveTo(left + cornerRadius, top)
-                        cornerPath.lineTo(right, top)
-                        cornerPath.lineTo(right, bottom)
-                        cornerPath.lineTo(left, bottom)
-                        cornerPath.lineTo(left, top + cornerRadius)
-                        cornerPath.arcTo(left, top, left + cornerRadius * 2, top + cornerRadius * 2, 180f, 90f, false)
-                        cornerPath.close()
-                        canvas.drawPath(cornerPath, btnPaint)
-                    }
-                    row == 0 && col == 2 -> { // 右上角
-                        cornerPath.reset()
-                        cornerPath.moveTo(left, top)
-                        cornerPath.lineTo(right - cornerRadius, top)
-                        cornerPath.arcTo(right - cornerRadius * 2, top, right, top + cornerRadius * 2, 270f, 90f, false)
-                        cornerPath.lineTo(right, bottom)
-                        cornerPath.lineTo(left, bottom)
-                        cornerPath.close()
-                        canvas.drawPath(cornerPath, btnPaint)
-                    }
-                    row == 2 && col == 0 -> { // 左下角
-                        cornerPath.reset()
-                        cornerPath.moveTo(left, top)
-                        cornerPath.lineTo(right, top)
-                        cornerPath.lineTo(right, bottom)
-                        cornerPath.lineTo(left + cornerRadius, bottom)
-                        cornerPath.arcTo(left, bottom - cornerRadius * 2, left + cornerRadius * 2, bottom, 90f, 90f, false)
-                        cornerPath.lineTo(left, top)
-                        cornerPath.close()
-                        canvas.drawPath(cornerPath, btnPaint)
-                    }
-                    row == 2 && col == 2 -> { // 右下角
-                        cornerPath.reset()
-                        cornerPath.moveTo(left, top)
-                        cornerPath.lineTo(right, top)
-                        cornerPath.lineTo(right, bottom - cornerRadius)
-                        cornerPath.arcTo(right - cornerRadius * 2, bottom - cornerRadius * 2, right, bottom, 0f, 90f, false)
-                        cornerPath.lineTo(left, bottom)
-                        cornerPath.close()
-                        canvas.drawPath(cornerPath, btnPaint)
-                    }
-                    else -> { // 其他单元格：矩形
-                        canvas.drawRect(paintRect, btnPaint)
-                    }
+        drawRotated(canvas, controlData.rotation) {
+            for (i in cells.indices) {
+                val mask = CELL_MASKS[i]
+                val highlight = mask != 0 && (activeMask and mask) == mask
+                canvas.drawPath(cells[i], if (highlight) pressed else fill)
+            }
+            if (stroke.strokeWidth > 0f) {
+                val w = width / 3f
+                val h = height / 3f
+                for (i in 1..2) {
+                    canvas.drawLine(w * i, 0f, w * i, height.toFloat(), stroke)
+                    canvas.drawLine(0f, h * i, width.toFloat(), h * i, stroke)
                 }
+                val radius = dpToPx(controlData.cornerRadius)
+                canvas.drawRoundRect(border, radius, radius, stroke)
             }
         }
-
-        // 绘制内部网格线
-        if (controlData.strokeWidth > 0) {
-            // 垂直分隔线
-            canvas.drawLine(cellWidth, 0f, cellWidth, height.toFloat(), buttonStrokePaint)
-            canvas.drawLine(cellWidth * 2, 0f, cellWidth * 2, height.toFloat(), buttonStrokePaint)
-
-            // 水平分隔线
-            canvas.drawLine(0f, cellHeight, width.toFloat(), cellHeight, buttonStrokePaint)
-            canvas.drawLine(0f, cellHeight * 2, width.toFloat(), cellHeight * 2, buttonStrokePaint)
-
-            // 外边框（带圆角）
-            val halfStroke = dpToPx(controlData.strokeWidth) / 2f
-            paintRect.set(
-                halfStroke,
-                halfStroke,
-                width.toFloat() - halfStroke,
-                height.toFloat() - halfStroke
-            )
-            canvas.drawRoundRect(paintRect, cornerRadius, cornerRadius, strokePaint)
-        }
-
-        if (controlData.rotation != 0f) {
-            canvas.restore()
-        }
     }
-
-    private fun dpToPx(dp: Float) = dp * resources.displayMetrics.density
 }

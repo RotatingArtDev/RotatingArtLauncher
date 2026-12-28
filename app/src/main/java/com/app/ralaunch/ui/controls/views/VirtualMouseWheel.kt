@@ -2,11 +2,6 @@ package com.app.ralaunch.ui.controls.views
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import android.graphics.Region
-import android.text.TextPaint
 import android.view.View
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.models.ControlData
@@ -25,95 +20,47 @@ class VirtualMouseWheel(
     private val mInputBridge: ControlInputBridge,
 ) : View(context), ControlView {
 
-    companion object {
-    }
-
-
-        private fun triggerVibration() {
+    private fun triggerVibration() {
         VibrationManager.vibrateOneShot(10, 20)
     }
 
     override var controlData: ControlData = data
         set(value) {
             field = value
-            initPaints()
+            updateAppearance()
             invalidate()
         }
 
     private val castedData: ControlData.MouseWheel
         get() = controlData as ControlData.MouseWheel
 
-    private val backgroundTexture = ControlBackgroundTexture(this)
+    private val face = ControlFace(this)
 
-    override fun setPackAssetsDir(dir: File?) = backgroundTexture.setPackAssetsDir(dir)
+    override fun setPackAssetsDir(dir: File?) = face.texture.setPackAssetsDir(dir)
 
-    // 绘制相关
-    private lateinit var backgroundPaint: Paint
-    private lateinit var strokePaint: Paint
-    private lateinit var textPaint: TextPaint
-    private val paintRect: RectF = RectF()
+    private fun updateAppearance() {
+        face.update(controlData)
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        updateAppearance()
+    }
+
+    override fun isTouchInBounds(x: Float, y: Float) = face.hitTest(x, y, face::contains)
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        drawRotated(canvas, controlData.rotation) {
+            face.draw(canvas, castedData.texture.background, controlData.opacity)
+        }
+    }
 
     // 触摸状态
     private var activePointerId = -1 // 跟踪的触摸点 ID
     private var lastTouchX = 0f // 上一次触摸的X坐标（用于水平模式）
     private var lastTouchY = 0f // 上一次触摸的Y坐标（用于垂直模式）
     private var accumulatedScrollDelta = 0f // 累积的滚动增量
-
-    init {
-        initPaints()
-    }
-
-    private fun initPaints() {
-        backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = castedData.bgColor
-            style = Paint.Style.FILL
-            alpha = (castedData.opacity * 255).toInt()
-        }
-
-        strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = castedData.strokeColor
-            style = Paint.Style.STROKE
-            strokeWidth = dpToPx(castedData.strokeWidth)
-            alpha = (castedData.borderOpacity * 255).toInt()
-        }
-
-        textPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = -0x1
-            textSize = dpToPx(16f)
-            textAlign = Paint.Align.CENTER
-            alpha = (castedData.textOpacity * 255).toInt()
-        }
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        paintRect.set(0f, 0f, w.toFloat(), h.toFloat())
-    }
-
-    override fun isTouchInBounds(x: Float, y: Float): Boolean {
-        // 将父视图坐标转换为本地坐标
-        val childRect = android.graphics.Rect()
-        getHitRect(childRect)
-        val localX = x - childRect.left
-        val localY = y - childRect.top
-
-        return isLocalTouchInBounds(localX, localY)
-    }
-
-    /**
-     * 检查本地坐标是否在控件形状内
-     * @param localX 本地 X 坐标
-     * @param localY 本地 Y 坐标
-     */
-    private fun isLocalTouchInBounds(localX: Float, localY: Float): Boolean {
-        // 使用圆角矩形路径检查触摸点
-        val cornerRadius = dpToPx(castedData.cornerRadius)
-        val path = Path()
-        path.addRoundRect(0f, 0f, width.toFloat(), height.toFloat(), cornerRadius, cornerRadius, Path.Direction.CW)
-        val region = Region()
-        region.setPath(path, Region(0, 0, width, height))
-        return region.contains(localX.toInt(), localY.toInt())
-    }
 
     // ==================== ControlView 接口方法 ====================
 
@@ -124,7 +71,7 @@ class VirtualMouseWheel(
         }
 
         // 验证触摸点是否在控件的实际形状内
-        if (!isLocalTouchInBounds(x, y)) {
+        if (!face.contains(x, y)) {
             return false
         }
 
@@ -203,36 +150,7 @@ class VirtualMouseWheel(
     }
 
     override fun onDetachedFromWindow() {
+        cancelAllTouches()
         super.onDetachedFromWindow()
-        // 重置状态
-        activePointerId = -1
-        accumulatedScrollDelta = 0f
     }
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-
-        val centerX = width / 2f
-        val centerY = height / 2f
-
-        // 应用旋转
-        if (castedData.rotation != 0f) {
-            canvas.save()
-            canvas.rotate(castedData.rotation, centerX, centerY)
-        }
-
-        // 绘制矩形（圆角矩形）
-        val cornerRadius = dpToPx(castedData.cornerRadius)
-        if (!backgroundTexture.draw(canvas, castedData.texture.background, paintRect, castedData.opacity, cornerRadius)) {
-            canvas.drawRoundRect(paintRect, cornerRadius, cornerRadius, backgroundPaint)
-        }
-        canvas.drawRoundRect(paintRect, cornerRadius, cornerRadius, strokePaint)
-
-        // 恢复旋转
-        if (castedData.rotation != 0f) {
-            canvas.restore()
-        }
-    }
-
-    private fun dpToPx(dp: Float) = dp * resources.displayMetrics.density
 }

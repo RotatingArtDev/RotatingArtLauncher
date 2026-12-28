@@ -7,8 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import java.io.File
-import kotlin.io.path.exists
+import java.nio.file.Path
 
 data class ControlLayoutUiState(
     val layouts: List<ControlPackInfo> = emptyList(),
@@ -154,16 +153,6 @@ class ControlLayoutState {
         return deleted
     }
 
-    fun getPreviewImages(pack: ControlPackInfo): List<File> {
-        val packDir = ControlPackManager.directory(pack.id)
-        return if (pack.previewImagePaths.isNotEmpty()) {
-            pack.previewImagePaths.mapNotNull { path ->
-                packDir.resolve(path).takeIf { it.exists() }?.toFile()
-            }
-        } else {
-            listOf("preview.jpg", "preview.png", "preview.webp").mapNotNull { name ->
-                packDir.resolve(name).takeIf { it.exists() }?.toFile()
-            }
-        }
-    }
+    fun getPreviewImages(pack: ControlPackInfo): List<Path> =
+        ControlPackManager.previewImages(pack.id)
 }

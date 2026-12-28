@@ -6,11 +6,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.app.ralaunch.utils.logging.ConsoleManager
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlData
@@ -20,6 +20,7 @@ import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
 import com.app.ralaunch.ui.controls.editor.*
 import com.app.ralaunch.config.AppConfig
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.launch
 
 /**
  * 游戏内控制 Overlay
@@ -32,33 +33,38 @@ fun GameControlsOverlay(
     onExitGame: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 菜单状态
-    val menuState = remember { FloatingMenuState() }
+    key(controlLayoutView) {
+        GameOverlayContent(controlLayoutView, toggleFloatingBallEvent, onExitGame, modifier)
+    }
+}
+
+@Composable
+private fun GameOverlayContent(
+    controlLayoutView: ControlLayoutView,
+    toggleFloatingBallEvent: SharedFlow<Unit>,
+    onExitGame: () -> Unit,
+    modifier: Modifier
+) {
+    val menuState = remember { FloatingMenuState { controlLayoutView.isControlsVisible } }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    
-    // 调试日志状态
-    val debugLogVisible by ConsoleManager.debugLogVisible.collectAsState()
-    
-    // 初始化菜单状态 & 启动日志收集
-    LaunchedEffect(Unit) {
-        menuState.isControlsVisible = controlLayoutView.isControlsVisible
-        menuState.isFpsDisplayEnabled = AppConfig.c.fpsDisplayEnabled
-        menuState.isTouchEventEnabled = AppConfig.c.touchEventEnabled
+    val exitGame by rememberUpdatedState(onExitGame)
+    var visibleBeforeEdit by remember { mutableStateOf(controlLayoutView.isControlsVisible) }
+
+    LifecycleStartEffect(Unit) {
         ConsoleManager.start()
-        
-        // 初始化布局切换状态（优先使用快速切换列表，如果为空则显示全部）
-        val quickSwitchPacks = ControlPackManager.quickSwitchPacks
-        val packsToShow = quickSwitchPacks.ifEmpty { ControlPackManager.currentPacks }
-        menuState.availablePacks = packsToShow.map { it.id to it.name }
+        onStopOrDispose {
+            controlLayoutView.cancelActiveInput()
+            ConsoleManager.stop()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        val packs = ControlPackManager.quickSwitchPacks.ifEmpty { ControlPackManager.currentPacks }
+        menuState.availablePacks = packs.map { it.id to it.name }
         menuState.activePackId = ControlPackManager.selectedPackId
     }
-    
-    // 同步调试日志状态到菜单
-    LaunchedEffect(debugLogVisible) {
-        menuState.isDebugLogEnabled = debugLogVisible
-    }
-    
+
     var selectedControl by remember { mutableStateOf<ControlData?>(null) }
     var showEditorSettings by remember { mutableStateOf(false) }
     var showExitDialog by remember { mutableStateOf(false) }
@@ -90,7 +96,7 @@ fun GameControlsOverlay(
         menuState.isGhostMode = false
         menuState.isInEditMode = false
         controlLayoutView.isModifiable = false
-        controlLayoutView.isControlsVisible = menuState.isControlsVisible
+        controlLayoutView.isControlsVisible = visibleBeforeEdit
         if (hasUnsavedChanges) controlLayoutView.loadLayoutFromPackManager()
         hasUnsavedChanges = false
     }
@@ -132,7 +138,7 @@ fun GameControlsOverlay(
                     Toast.makeText(context, Strings.layouts.emptyTitle, Toast.LENGTH_SHORT).show()
                     return
                 }
-                menuState.isControlsVisible = controlLayoutView.isControlsVisible
+                visibleBeforeEdit = controlLayoutView.isControlsVisible
                 controlLayoutView.isControlsVisible = true
                 controlLayoutView.isModifiable = true
                 menuState.isInEditMode = true
@@ -144,21 +150,20 @@ fun GameControlsOverlay(
 
             override fun onToggleControls() {
                 controlLayoutView.toggleControlsVisible()
-                menuState.isControlsVisible = controlLayoutView.isControlsVisible
             }
 
             override fun onFpsDisplayChanged(enabled: Boolean) {
-                menuState.isFpsDisplayEnabled = enabled
                 AppConfig.s.fpsDisplayEnabled = enabled
             }
 
             override fun onTouchEventChanged(enabled: Boolean) {
-                menuState.isTouchEventEnabled = enabled
+                if (enabled == AppConfig.c.touchEventEnabled) return
+                controlLayoutView.cancelActiveInput()
                 AppConfig.s.touchEventEnabled = enabled
             }
 
             override fun onExitGame() {
-                onExitGame()
+                exitGame()
             }
             
             // 调试日志回调
@@ -185,7 +190,7 @@ fun GameControlsOverlay(
     }
     
     // 设置控件编辑监听
-    LaunchedEffect(controlLayoutView) {
+    DisposableEffect(controlLayoutView) {
         controlLayoutView.setEditControlListener { data ->
             if (menuState.isInEditMode) {
                 selectedControl = data
@@ -203,11 +208,17 @@ fun GameControlsOverlay(
                 menuState.isControlInUse = inUse
             }
         })
+        onDispose {
+            controlLayoutView.setEditControlListener(null)
+            controlLayoutView.setOnControlChangedListener(null)
+            if (menuState.isInEditMode) finishEditing()
+        }
     }
 
     Box(modifier.fillMaxSize()) {
-        // 点击空白区域关闭菜单和属性面板
-        if (menuState.isExpanded || (menuState.isInEditMode && selectedControl != null)) {
+        DebugLogLayer()
+        // 游戏菜单仅在自身范围内接收事件，编辑器保留点击空白收起面板的行为。
+        if (menuState.isInEditMode && (menuState.isExpanded || selectedControl != null)) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -223,13 +234,13 @@ fun GameControlsOverlay(
         
         if (menuState.isGridVisible && menuState.isInEditMode) EditorGrid()
 
-        val copySuffix = Strings.editor.copySuffix
         val isPropertyPanelVisible = menuState.isInEditMode && selectedControl != null
         FloatingControlMenu(menuState, callbacks, isPropertyPanelVisible)
-        BoxWithConstraints(
+        if (menuState.isInEditMode) BoxWithConstraints(
             Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp)
                 .graphicsLayer { alpha = if (menuState.isGhostMode) 0.35f else 1f }
         ) {
+            val copySuffix = Strings.editor.copySuffix
             PropertyPanel(
                 control = selectedControl.takeIf { isPropertyPanelVisible },
                 onUpdate = { updatedControl ->
@@ -269,7 +280,6 @@ fun GameControlsOverlay(
                 }
             )
         }
-        DebugLogOverlay(visible = debugLogVisible)
     }
 
     // ========== 对话框 ==========

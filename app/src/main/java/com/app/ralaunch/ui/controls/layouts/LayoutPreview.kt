@@ -56,7 +56,6 @@ internal fun LayoutPreview(pack: ControlPackInfo, modifier: Modifier = Modifier)
                             ControlLayoutView(context, canvasWidth, canvasHeight).apply {
                                 inputBridge = DummyInputBridge()
                                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                                setLayerType(View.LAYER_TYPE_NONE, null)
                                 loadLayout(current)
                             }
                         },

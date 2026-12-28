@@ -6,15 +6,11 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
-import timber.log.Timber
 import android.view.View
 import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 import com.app.ralaunch.utils.controls.sendBinding
-import com.app.ralaunch.utils.controls.textures.TextureLoader
-import com.app.ralaunch.utils.controls.textures.TextureRenderer
-import com.app.ralaunch.config.AppConfig
 import java.io.File
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -35,33 +31,24 @@ class VirtualJoystick(
     override var controlData: ControlData = data
         set(value) {
             field = value
-            initPaints()
-            // 重新计算摇杆圆心大小（因为 stickKnobSize 可能已改变）
-            if (mRadius > 0) {
-                // 直接使用 stickKnobSize，0是有效值（可以让摇杆圆心不可见）
-                mStickRadius = mRadius * castedData.stickKnobSize
-            }
+            updateAppearance()
             invalidate()
         }
 
     private val castedData: ControlData.Joystick
         get() = controlData as ControlData.Joystick
     
-    // 纹理相关
-    private var textureLoader: TextureLoader? = null
-    private var assetsDir: File? = null
-    private val bgBoundsRectF = RectF()
-    private val knobBoundsRectF = RectF()
-    private val bgClipPath = Path()
-    private val knobClipPath = Path()
-    
-    /** 设置控件包资源目录（用于加载纹理） */
+    private val baseTexture = ControlBackgroundTexture(this)
+    private val knobTexture = ControlBackgroundTexture(this)
+    private val baseBounds = RectF()
+    private val knobBounds = RectF()
+    private val baseClip = Path()
+    private val knobClip = Path()
+    private var mouseDown = false
+
     override fun setPackAssetsDir(dir: File?) {
-        assetsDir = dir
-        if (dir != null && textureLoader == null) {
-            textureLoader = TextureLoader.getInstance(context)
-        }
-        invalidate()
+        baseTexture.setPackAssetsDir(dir)
+        knobTexture.setPackAssetsDir(dir)
     }
 
     companion object {
@@ -98,17 +85,12 @@ class VirtualJoystick(
     }
 
 
-    private fun triggerVibration(isPress: Boolean) {
-        if (isPress) {
-            VibrationManager.vibrateOneShot(50, 30)
-        }
-        // 释放时不振动
-    }
-
-    // 绘制相关
-    private lateinit var mBackgroundPaint: Paint
-    private lateinit var mStickPaint: Paint
-    private lateinit var mStrokePaint: Paint
+    private val basePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val knobPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private var idleColor = 0
+    private var drawBorder = false
 
     // 摇杆状态
     private var mCenterX = 0f
@@ -121,103 +103,41 @@ class VirtualJoystick(
     private var mIsTouching = false
     private var mActivePointerId = -1 // 跟踪的触摸点 ID
 
-    // 屏幕尺寸（用于右摇杆绝对位置计算）
-    private var mScreenWidth = 0
-    private var mScreenHeight = 0
+    private var directionBindings = emptyArray<Array<ControlData.KeyCode>>()
 
-    // 运行时从全局设置读取的鼠标速度和范围
-    private var mGlobalMouseSpeed = 80.0f
-    private var mGlobalMouseRangeLeft = 0.0f
-    private var mGlobalMouseRangeTop = 0.0f
-    private var mGlobalMouseRangeRight = 1.0f
-    private var mGlobalMouseRangeBottom = 1.0f
-
-    init {
-        // 获取屏幕尺寸（用于右摇杆绝对位置计算）
-        val metrics = context.resources.displayMetrics
-        mScreenWidth = metrics.widthPixels
-        mScreenHeight = metrics.heightPixels
-
-
-        // 读取全局设置（攻击模式、鼠标速度、鼠标范围）
-        try {
-            mGlobalMouseSpeed = AppConfig.c.mouseRightStickSpeed.toFloat()
-            mGlobalMouseRangeLeft = AppConfig.c.mouseRightStickRangeLeft
-            mGlobalMouseRangeTop = AppConfig.c.mouseRightStickRangeTop
-            mGlobalMouseRangeRight = AppConfig.c.mouseRightStickRangeRight
-            mGlobalMouseRangeBottom = AppConfig.c.mouseRightStickRangeBottom
-
-
-            // 验证范围有效性（从中心扩展模式）
-            // 阈值范围 0.0-1.0：0.0=中心点, 1.0=全屏（最大）
-            // 实际扩展距离 = 阈值 * 50%（因为从中心到边缘是屏幕的50%）
-            var needsReset = false
-
-
-            // 检查是否有无效值（负数或超过最大值1.0）
-            if (mGlobalMouseRangeLeft < 0 || mGlobalMouseRangeLeft > 1.0 || mGlobalMouseRangeTop < 0 || mGlobalMouseRangeTop > 1.0 || mGlobalMouseRangeRight < 0 || mGlobalMouseRangeRight > 1.0 || mGlobalMouseRangeBottom < 0 || mGlobalMouseRangeBottom > 1.0) {
-                Timber.w("Invalid mouse range detected (must be 0.0-1.0), resetting to full screen. Current: (" + mGlobalMouseRangeLeft + "," + mGlobalMouseRangeTop + "," + mGlobalMouseRangeRight + "," + mGlobalMouseRangeBottom + ")")
-
-
-                // 重置为全屏：100%
-                mGlobalMouseRangeLeft = 1.0f
-                mGlobalMouseRangeTop = 1.0f
-                mGlobalMouseRangeRight = 1.0f
-                mGlobalMouseRangeBottom = 1.0f
-                needsReset = true
-            }
-
-
-            // 保存修正后的值（只在检测到无效值时才保存）
-            if (needsReset) {
-                AppConfig.updateSave {
-                    it.copy(
-                        mouseRightStickRangeLeft = mGlobalMouseRangeLeft,
-                        mouseRightStickRangeTop = mGlobalMouseRangeTop,
-                        mouseRightStickRangeRight = mGlobalMouseRangeRight,
-                        mouseRightStickRangeBottom = mGlobalMouseRangeBottom
-                    )
-                }
-            }
-
-            Timber.i("Global settings loaded: speed=" + mGlobalMouseSpeed + ", range=(" + mGlobalMouseRangeLeft + "," + mGlobalMouseRangeTop + "," + mGlobalMouseRangeRight + "," + mGlobalMouseRangeBottom + ")")
-        } catch (_: Exception) {
-            mGlobalMouseSpeed = 80.0f // 默认速度80（范围60-200）
-            mGlobalMouseRangeLeft = 0.0f
-            mGlobalMouseRangeTop = 0.0f
-            mGlobalMouseRangeRight = 1.0f
-            mGlobalMouseRangeBottom = 1.0f
+    private fun updateAppearance() {
+        val data = castedData
+        val keys = data.joystickKeys
+        fun binding(first: Int, second: Int = -1): Array<ControlData.KeyCode> {
+            val primary = keys.getOrNull(first) ?: ControlData.KeyCode.UNKNOWN
+            val secondary = keys.getOrNull(second)
+            return if (secondary == null || secondary == primary) arrayOf(primary) else arrayOf(primary, secondary)
         }
-
-        // 设置透明背景，确保只显示绘制的圆形
-        setBackgroundColor(Color.TRANSPARENT)
-
-        // 禁用裁剪，让方向指示线可以完整显示
-        clipToOutline = false
-        clipBounds = null
-
-        initPaints()
-    }
-
-    private fun initPaints() {
-        mBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = -0x828283 // 不透明的灰色（RGB: 125, 125, 125）
-            style = Paint.Style.FILL
-            alpha = (castedData.opacity * 255).toInt()
-        }
-
-        mStickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = -0x828283
-            style = Paint.Style.FILL
-            alpha = (castedData.stickOpacity * 255).toInt()
-        }
-
-        mStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = 0x00000000 // 透明
-            style = Paint.Style.STROKE
-            strokeWidth = 0f
-            alpha = (castedData.borderOpacity * 255).toInt()
-        }
+        // Index zero is DIR_NONE. Diagonals retain vertical-before-horizontal dispatch.
+        directionBindings = arrayOf(
+            emptyArray(), binding(0), binding(0, 1), binding(1), binding(2, 1),
+            binding(2), binding(2, 3), binding(3), binding(0, 3)
+        )
+        val dark = Color.luminance(data.bgColor) < 0.5f
+        val custom = Color.alpha(data.strokeColor) > 0
+        val alpha = (data.opacity * 255).toInt()
+        idleColor = if (dark) -0x828283 else Color.LTGRAY
+        basePaint.color = -0x828283
+        borderPaint.color = if (custom) data.strokeColor else if (dark) Color.WHITE else Color.BLACK
+        borderPaint.alpha = if (custom) (data.borderOpacity * 255).toInt() else (alpha * 0.3f).toInt()
+        borderPaint.strokeWidth = dpToPx(if (custom) data.strokeWidth else 1.5f)
+        drawBorder = data.strokeWidth > 0 || !custom
+        highlightPaint.color = Color.WHITE
+        highlightPaint.alpha = ((data.stickOpacity * 255).toInt() * 0.4f).toInt()
+        highlightPaint.strokeWidth = dpToPx(1f)
+        val r = mRadius * STICK_BACKGROUND_SIZE
+        baseBounds.set(mCenterX - r, mCenterY - r, mCenterX + r, mCenterY + r)
+        baseClip.rewind()
+        baseClip.addCircle(mCenterX, mCenterY, r, Path.Direction.CW)
+        mStickRadius = mRadius * data.stickKnobSize
+        knobBounds.set(-mStickRadius, -mStickRadius, mStickRadius, mStickRadius)
+        knobClip.rewind()
+        knobClip.addCircle(0f, 0f, mStickRadius, Path.Direction.CW)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -237,145 +157,47 @@ class VirtualJoystick(
         mRadius = min(w, h) / 2f
 
 
-        // RadialGamePad 风格：摇杆圆心是半径的 50%（0.5f * radius）
-        // 直接使用 stickKnobSize，0是有效值（可以让摇杆圆心不可见）
-        mStickRadius = mRadius * castedData.stickKnobSize
+        updateAppearance()
         resetStick()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-
-        val centerX = width / 2f
-        val centerY = height / 2f
-
-        // 应用旋转
-        if (castedData.rotation != 0f) {
+        val data = castedData
+        val texture = data.texture
+        drawRotated(canvas, data.rotation) {
+            val base = if (mIsTouching && texture.backgroundPressed.enabled) texture.backgroundPressed else texture.background
+            val knob = if (mIsTouching && texture.knobPressed.enabled) texture.knobPressed else texture.knob
+            val radius = mRadius * STICK_BACKGROUND_SIZE
+            val textured = baseTexture.draw(canvas, base, baseBounds, data.opacity, baseClip)
+            if (!textured) {
+                val alpha = (data.opacity * 255).toInt()
+                basePaint.alpha = if (knob.enabled) alpha else (alpha * 0.8f).toInt()
+                canvas.drawCircle(mCenterX, mCenterY, radius, basePaint)
+                if (!knob.enabled && drawBorder) canvas.drawCircle(mCenterX, mCenterY, radius, borderPaint)
+            }
+            if (mStickRadius <= 0f) return@drawRotated
+            // Move the canvas, not the cached path and bitmap bounds.
             canvas.save()
-            canvas.rotate(castedData.rotation, centerX, centerY)
-        }
-
-        // RadialGamePad 风格：背景圆使用 75% 半径
-        val backgroundRadius = mRadius * STICK_BACKGROUND_SIZE
-        
-        // 检查是否有纹理
-        val hasTexture = castedData.texture.hasAnyTexture && assetsDir != null && textureLoader != null
-        
-        if (hasTexture) {
-            // 更新背景边界和裁剪路径
-            bgBoundsRectF.set(
-                mCenterX - backgroundRadius,
-                mCenterY - backgroundRadius,
-                mCenterX + backgroundRadius,
-                mCenterY + backgroundRadius
-            )
-            bgClipPath.reset()
-            bgClipPath.addCircle(mCenterX, mCenterY, backgroundRadius, Path.Direction.CW)
-            
-            // 更新摇杆头边界和裁剪路径
-            knobBoundsRectF.set(
-                mStickX - mStickRadius,
-                mStickY - mStickRadius,
-                mStickX + mStickRadius,
-                mStickY + mStickRadius
-            )
-            knobClipPath.reset()
-            knobClipPath.addCircle(mStickX, mStickY, mStickRadius, Path.Direction.CW)
-            
-            // 使用纹理渲染
-            TextureRenderer.renderJoystick(
-                canvas = canvas,
-                textureLoader = textureLoader!!,
-                assetsDir = assetsDir,
-                textureConfig = castedData.texture,
-                backgroundBounds = bgBoundsRectF,
-                knobBounds = knobBoundsRectF,
-                isPressed = mIsTouching,
-                backgroundClipPath = bgClipPath,
-                knobClipPath = knobClipPath,
-                backgroundOpacityMultiplier = castedData.opacity,
-                knobOpacityMultiplier = castedData.stickOpacity
-            )
-            
-            // 如果纹理没有完全覆盖，仍然绘制默认形状作为fallback
-            if (!castedData.texture.background.enabled) {
-                mBackgroundPaint.alpha = (castedData.opacity * 255).toInt()
-                canvas.drawCircle(mCenterX, mCenterY, backgroundRadius, mBackgroundPaint)
-            }
-            if (!castedData.texture.knob.enabled) {
-                mStickPaint.alpha = (castedData.stickOpacity * 255).toInt()
-                canvas.drawCircle(mStickX, mStickY, mStickRadius, mStickPaint)
-            }
-        } else {
-            // 绘制具有深度感的背景 (自动适配深浅主题)
-            val bgAlpha = (castedData.opacity * 255).toInt()
-            val knobAlpha = (castedData.stickOpacity * 255).toInt()
-            
-            // 自动检测深浅色主题 (根据背景亮度)
-            val isDarkTheme = Color.luminance(castedData.bgColor) < 0.5f
-            // 如果用户设置了非透明的边框颜色，则使用用户设置的；否则自动计算
-            val userStrokeColor = castedData.strokeColor
-            val hasUserStrokeColor = (userStrokeColor ushr 24) > 0 // alpha > 0
-            val baseStrokeColor = if (hasUserStrokeColor) userStrokeColor else (if (isDarkTheme) Color.WHITE else Color.BLACK)
-            val baseKnobColor = if (isDarkTheme) -0x828283 else Color.LTGRAY.toInt()
-
-            // 绘制底座阴影/发光
-            mBackgroundPaint.alpha = (bgAlpha * 0.8f).toInt()
-            canvas.drawCircle(mCenterX, mCenterY, backgroundRadius, mBackgroundPaint)
-            
-            // 绘制底座边框 (用户设置颜色或自动计算)
-            mStrokePaint.apply {
-                color = baseStrokeColor
-                alpha = if (hasUserStrokeColor) {
-                    (castedData.borderOpacity * 255).toInt()
-                } else {
-                    (bgAlpha * 0.3f).toInt()
+            canvas.translate(mStickX, mStickY)
+            if (!knobTexture.draw(canvas, knob, knobBounds, data.stickOpacity, knobClip)) {
+                knobPaint.color = when {
+                    textured -> -0x828283
+                    mIsTouching -> 0xFF6200EE.toInt()
+                    else -> idleColor
                 }
-                strokeWidth = if (hasUserStrokeColor) dpToPx(castedData.strokeWidth) else dpToPx(1.5f)
-                style = Paint.Style.STROKE
+                knobPaint.alpha = (data.stickOpacity * 255).toInt()
+                canvas.drawCircle(0f, 0f, mStickRadius, knobPaint)
+                if (!textured) canvas.drawCircle(0f, 0f, mStickRadius * 0.8f, highlightPaint)
             }
-            if (castedData.strokeWidth > 0 || !hasUserStrokeColor) {
-                canvas.drawCircle(mCenterX, mCenterY, backgroundRadius, mStrokePaint)
-            }
-
-            // 绘制摇杆头 (增加按下时的发光感)
-            val knobColor = if (mIsTouching) 0xFF6200EE.toInt() else baseKnobColor
-            mStickPaint.apply {
-                color = knobColor
-                alpha = knobAlpha
-            }
-            canvas.drawCircle(mStickX, mStickY, mStickRadius, mStickPaint)
-            
-            // 摇杆头高光 (保持白色，增加通透感)
-            mStrokePaint.apply {
-                color = Color.WHITE
-                alpha = (knobAlpha * 0.4f).toInt()
-                strokeWidth = dpToPx(1f)
-            }
-            canvas.drawCircle(mStickX, mStickY, mStickRadius * 0.8f, mStrokePaint)
-        }
-
-        // 恢复旋转
-        if (castedData.rotation != 0f) {
             canvas.restore()
         }
     }
 
     override fun isTouchInBounds(x: Float, y: Float): Boolean {
-        // 将父视图坐标转换为本地坐标
-        val childRect = android.graphics.Rect()
-        getHitRect(childRect)
-        val localX = x - childRect.left
-        val localY = y - childRect.top
-        
-        // 检查触摸点是否在圆形区域内
-        // 注意：虽然绘制时背景圆使用75%半径（backgroundRadius），但触摸区域使用100%半径（mRadius）
-        // 这是为了提供更大的触摸区域，提升用户体验。onTouchEvent中也使用mRadius进行检查。
-        val dx = localX - mCenterX
-        val dy = localY - mCenterY
-        val distance = sqrt((dx * dx + dy * dy).toDouble()).toFloat()
-        
-        return distance <= mRadius
+        val dx = x - this.x - mCenterX
+        val dy = y - this.y - mCenterY
+        return dx * dx + dy * dy <= mRadius * mRadius
     }
 
     // ==================== ControlView 接口方法 ====================
@@ -399,9 +221,9 @@ class VirtualJoystick(
         // 记录触摸点
         mActivePointerId = pointerId
 
-        handleMove(x, y)
         mIsTouching = true
-        triggerVibration(true)
+        handleMove(x, y)
+        VibrationManager.vibrateOneShot(50, 30)
         return true
     }
 
@@ -417,42 +239,21 @@ class VirtualJoystick(
             mActivePointerId = -1
             handleRelease()
             mIsTouching = false
-            triggerVibration(false)
         }
     }
 
     override fun cancelAllTouches() {
         mActivePointerId = -1
-
-        // 强制调用 handleRelease 并重置所有状态
-        if (mIsTouching || mCurrentDirection != DIR_NONE) {
-            handleRelease()
-        }
-
+        if (!mIsTouching && !mouseDown && mCurrentDirection == DIR_NONE) return
         mIsTouching = false
-        mCurrentDirection = DIR_NONE
-        resetStick()
-        triggerVibration(false)
-        invalidate()
+        handleRelease()
     }
 
     override fun onDetachedFromWindow() {
+        cancelAllTouches()
         super.onDetachedFromWindow()
-        // 如果还在触摸状态，执行释放逻辑
-        if (mIsTouching) {
-            handleRelease()
-        }
-
-        // 重置所有状态
-        mIsTouching = false
-        mActivePointerId = -1
-        mCurrentDirection = DIR_NONE
-        resetStick()
     }
 
-    /**
-     * 获取方向对应的角度（用于绘制指示线）
-     */
     private fun getAngleForDirection(direction: Int): Float {
         return when (direction) {
             DIR_RIGHT -> 0f
@@ -503,22 +304,9 @@ class VirtualJoystick(
         // 根据模式发送不同的输入事件
         when (castedData.mode) {
             ControlData.Joystick.Mode.MOUSE -> {
-                // 直接判断是否在死区外（有效区域），而不是通过方向变化判断
-                val inActiveZone = (distance >= mRadius * DEADZONE_PERCENT)
-
-                // 检测攻击状态变化：进入/离开死区时启动/停止攻击
-                if (inActiveZone) {
-                    sendMouseClickDown()
-                } else {
-                    sendMouseClickUp()
-                }
-
-                // 更新方向（用于其他逻辑，如UI显示）
-                val newDirection = calculateDirection(dx, dy, distance)
-                mCurrentDirection = newDirection
-
-                // 发送鼠标绝对移动（只有当摇杆位置变化时才移动）
-                sendMousePos(dx, dy, distance)
+                val active = distance >= mRadius * DEADZONE_PERCENT
+                setMouseDown(active)
+                if (active) moveMouseFromCenter(mInputBridge, dx, dy)
             }
             ControlData.Joystick.Mode.GAMEPAD -> {
                 // SDL控制器模式：发送模拟摇杆输入
@@ -532,7 +320,7 @@ class VirtualJoystick(
             }
         }
 
-        invalidate()
+        postInvalidateOnAnimation()
     }
 
     private fun handleRelease() {
@@ -542,7 +330,7 @@ class VirtualJoystick(
         when (castedData.mode) {
             ControlData.Joystick.Mode.MOUSE -> {
                 // 鼠标模式
-                sendMouseClickUp()
+                setMouseDown(false)
                 mCurrentDirection = DIR_NONE
             }
             ControlData.Joystick.Mode.KEYBOARD -> {
@@ -560,7 +348,7 @@ class VirtualJoystick(
             }
         }
 
-        invalidate()
+        postInvalidateOnAnimation()
     }
 
     private fun resetStick() {
@@ -629,8 +417,8 @@ class VirtualJoystick(
         if (direction == mCurrentDirection) return
 
         // 切换到斜向时保留已按住的方向，避免重复触发滚轮或特殊操作。
-        val previous = directionKeys(mCurrentDirection)
-        val next = directionKeys(direction)
+        val previous = directionBindings[mCurrentDirection + 1]
+        val next = directionBindings[direction + 1]
         for (key in previous) {
             if (key !in next) mInputBridge.sendBinding(key, false)
         }
@@ -640,75 +428,10 @@ class VirtualJoystick(
         mCurrentDirection = direction
     }
 
-    private fun directionKeys(direction: Int): Set<ControlData.KeyCode> {
-        val keys = castedData.joystickKeys
-        return when (direction) {
-            DIR_UP -> setOf(keys[0])
-            DIR_UP_RIGHT -> setOf(keys[0], keys[1])
-            DIR_RIGHT -> setOf(keys[1])
-            DIR_DOWN_RIGHT -> setOf(keys[2], keys[1])
-            DIR_DOWN -> setOf(keys[2])
-            DIR_DOWN_LEFT -> setOf(keys[2], keys[3])
-            DIR_LEFT -> setOf(keys[3])
-            DIR_UP_LEFT -> setOf(keys[0], keys[3])
-            else -> emptySet()
-        }
-    }
-
-    private fun sendMouseClickDown() {
-        mInputBridge.sendMouseButton(ControlData.KeyCode.MOUSE_LEFT, true)
-    }
-
-    private fun sendMouseClickUp() {
-        mInputBridge.sendMouseButton(ControlData.KeyCode.MOUSE_LEFT, false)
-    }
-
-    /**
-     * 发送虚拟鼠标移动事件（用于右摇杆鼠标移动模式）
-     *
-     * 功能：
-     * - 摇杆静止不动时 → 鼠标不移动
-     * - 摇杆位置变化时 → 鼠标跟随移动
-     * - 使用绝对位置计算，类似 VirtualTouchPad
-     */
-    private fun sendMousePos(dx: Float, dy: Float, distance: Float) {
-        // 死区检测：在死区内时，不移动鼠标
-        val deadzone: Float = mRadius * DEADZONE_PERCENT
-        if (distance < deadzone) {
-            return
-        }
-
-        // 获取设置管理器以读取鼠标速度
-        val mouseMoveRatio = AppConfig.c.mouseRightStickSpeed.toFloat() / 100f
-
-        // 计算绝对鼠标位置（基于屏幕中心 + 摇杆偏移）
-        var onScreenMouseX: Float = (mScreenWidth / 2) + (dx * mouseMoveRatio)
-        var onScreenMouseY: Float = (mScreenHeight / 2) + (dy * mouseMoveRatio)
-
-        // 计算用户设置的 range 边界（从中心扩展模式）
-        var minRangeX = (0.5f - AppConfig.c.mouseRightStickRangeLeft / 2) * mScreenWidth
-        var maxRangeX = (0.5f + AppConfig.c.mouseRightStickRangeRight / 2) * mScreenWidth
-        var minRangeY = (0.5f - AppConfig.c.mouseRightStickRangeTop / 2) * mScreenHeight
-        var maxRangeY = (0.5f + AppConfig.c.mouseRightStickRangeBottom / 2) * mScreenHeight
-
-        // 验证范围有效性
-        if (minRangeX >= maxRangeX || minRangeY >= maxRangeY) {
-            minRangeX = mScreenWidth * 0.5f
-            maxRangeX = mScreenWidth * 0.5f
-            minRangeY = mScreenHeight * 0.5f
-            maxRangeY = mScreenHeight * 0.5f
-        }
-
-        // 限制到用户设置的范围
-        onScreenMouseX = Math.clamp(onScreenMouseX, minRangeX, maxRangeX)
-        onScreenMouseY = Math.clamp(onScreenMouseY, minRangeY, maxRangeY)
-
-        // 限制到屏幕边界
-        onScreenMouseX = Math.clamp(onScreenMouseX, 0f, mScreenWidth.toFloat() - 1)
-        onScreenMouseY = Math.clamp(onScreenMouseY, 0f, mScreenHeight.toFloat() - 1)
-
-        // 发送绝对鼠标位置
-        mInputBridge.sendMousePosition(onScreenMouseX, onScreenMouseY)
+    private fun setMouseDown(down: Boolean) {
+        if (mouseDown == down) return
+        mouseDown = down
+        mInputBridge.sendMouseButton(ControlData.KeyCode.MOUSE_LEFT, down)
     }
 
     /**
@@ -742,26 +465,5 @@ class VirtualJoystick(
         } else {
             mInputBridge.sendXboxLeftStick(normalizedX, normalizedY)
         }
-    }
-
-    /**
-     * 获取方向名称（用于日志）
-     */
-    private fun getDirectionName(direction: Int): String {
-        when (direction) {
-            DIR_UP -> return "UP"
-            DIR_UP_RIGHT -> return "UP_RIGHT"
-            DIR_RIGHT -> return "RIGHT"
-            DIR_DOWN_RIGHT -> return "DOWN_RIGHT"
-            DIR_DOWN -> return "DOWN"
-            DIR_DOWN_LEFT -> return "DOWN_LEFT"
-            DIR_LEFT -> return "LEFT"
-            DIR_UP_LEFT -> return "UP_LEFT"
-            else -> return "NONE"
-        }
-    }
-
-    private fun dpToPx(dp: Float): Float {
-        return dp * resources.displayMetrics.density
     }
 }

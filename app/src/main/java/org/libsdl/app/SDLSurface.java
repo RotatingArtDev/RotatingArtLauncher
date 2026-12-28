@@ -238,8 +238,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
 
             SDLActivity.onNativeMouse(mouseButton, action, x, y, motionListener.inRelativeMode());
         } else {
-            // 简化的触摸事件处理 - SDL 层会处理虚拟控件的过滤
-            // 所有触摸事件都发送给 SDL，SDL 层会根据 consumed fingers 列表决定是否转换为鼠标事件
+            // ControlLayout 已将游戏触点投影成独立的 MotionEvent 序列。
 
             // if touch events are disabled in settings, do not report any touches
             if (!AppConfig.INSTANCE.getC().getTouchEventEnabled()) {

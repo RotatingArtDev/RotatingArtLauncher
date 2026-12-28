@@ -24,14 +24,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.ralaunch.config.AppConfig
+import com.app.ralaunch.models.AppSettings
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.utils.logging.ConsoleManager
 import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.ui.controls.editor.EditorMenuButton
 import com.app.ralaunch.ui.controls.editor.EditorTools
 import kotlin.math.roundToInt
 
 @Stable
-internal class FloatingMenuState {
+internal class FloatingMenuState(val controlsVisible: () -> Boolean) {
     var isExpanded by mutableStateOf(false)
     var isGhostMode by mutableStateOf(false)
     var isPaletteVisible by mutableStateOf(false)
@@ -40,10 +44,6 @@ internal class FloatingMenuState {
     var isFloatingBallVisible by mutableStateOf(true)
     var isControlInUse by mutableStateOf(false)
     var isDragging by mutableStateOf(false)
-    var isFpsDisplayEnabled by mutableStateOf(false)
-    var isTouchEventEnabled by mutableStateOf(true)
-    var isControlsVisible by mutableStateOf(true)
-    var isDebugLogEnabled by mutableStateOf(false)
     var availablePacks by mutableStateOf<List<Pair<String, String>>>(emptyList())
     var activePackId by mutableStateOf<String?>(null)
     var isLayoutPickerVisible by mutableStateOf(false)
@@ -74,15 +74,17 @@ internal fun FloatingControlMenu(
     callbacks: FloatingMenuCallbacks,
     propertyPanelVisible: Boolean
 ) {
+    val showBall = state.isFloatingBallVisible && !state.isExpanded && !propertyPanelVisible
+    var draggingBall by remember(showBall) { mutableStateOf(false) }
     BoxWithConstraints(
         Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp).graphicsLayer {
-            alpha = if (state.isControlInUse || state.isDragging || state.isGhostMode) 0.35f else 1f
+            alpha = if (state.isControlInUse || draggingBall || state.isDragging || state.isGhostMode) 0.35f else 1f
         }
     ) {
         EditorMenuButton(
-            visible = state.isFloatingBallVisible && !state.isExpanded && !propertyPanelVisible,
+            visible = showBall,
             onClick = { state.isExpanded = true },
-            onDragging = { state.isDragging = it }
+            onDragging = { draggingBall = it }
         )
         if (state.isInEditMode) {
             EditorTools(
@@ -195,12 +197,18 @@ private fun InGameMenu(
 private fun InGameMenuItems(state: FloatingMenuState, callbacks: FloatingMenuCallbacks) {
     val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
     val canSwitch = state.availablePacks.size > 1
+    val controlsVisible = state.controlsVisible()
+    val fpsEnabled by remember { AppConfig.flowOf(AppSettings::fpsDisplayEnabled) }
+        .collectAsStateWithLifecycle(AppConfig.c.fpsDisplayEnabled)
+    val touchEnabled by remember { AppConfig.flowOf(AppSettings::touchEventEnabled) }
+        .collectAsStateWithLifecycle(AppConfig.c.touchEventEnabled)
+    val debugEnabled by ConsoleManager.debugLogVisible.collectAsStateWithLifecycle()
     SegmentedListItem(
         onClick = callbacks::onToggleControls,
         colors = colors,
         shapes = ListItemDefaults.segmentedShapes(0, if (canSwitch) 2 else 1),
-        leadingContent = { Icon(if (state.isControlsVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, null) }
-    ) { Text(if (state.isControlsVisible) Strings.editor.hideControls else Strings.editor.showControls) }
+        leadingContent = { Icon(if (controlsVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, null) }
+    ) { Text(if (controlsVisible) Strings.editor.hideControls else Strings.editor.showControls) }
     if (canSwitch) {
         val name = state.availablePacks.find { it.first == state.activePackId }?.second ?: Strings.editor.notSelected
         SegmentedListItem(
@@ -212,9 +220,9 @@ private fun InGameMenuItems(state: FloatingMenuState, callbacks: FloatingMenuCal
         ) { Text(Strings.editor.layoutSwitch) }
     }
     Spacer(Modifier.height(4.dp))
-    MenuSwitchItem(0, Icons.Default.Speed, Strings.editor.fpsDisplay, state.isFpsDisplayEnabled, callbacks::onFpsDisplayChanged)
-    MenuSwitchItem(1, Icons.Default.TouchApp, Strings.editor.touchControls, state.isTouchEventEnabled, callbacks::onTouchEventChanged)
-    MenuSwitchItem(2, Icons.Default.BugReport, Strings.editor.debugLog, state.isDebugLogEnabled) { callbacks.onToggleDebugLog() }
+    MenuSwitchItem(0, Icons.Default.Speed, Strings.editor.fpsDisplay, fpsEnabled, callbacks::onFpsDisplayChanged)
+    MenuSwitchItem(1, Icons.Default.TouchApp, Strings.editor.touchControls, touchEnabled, callbacks::onTouchEventChanged)
+    MenuSwitchItem(2, Icons.Default.BugReport, Strings.editor.debugLog, debugEnabled) { callbacks.onToggleDebugLog() }
     Spacer(Modifier.height(4.dp))
     SegmentedListItem(
         onClick = {

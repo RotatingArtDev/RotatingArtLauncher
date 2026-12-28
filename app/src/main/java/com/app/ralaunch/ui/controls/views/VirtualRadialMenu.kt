@@ -2,12 +2,9 @@ package com.app.ralaunch.ui.controls.views
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -21,7 +18,6 @@ import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.utils.VibrationManager
 import com.app.ralaunch.utils.controls.KeyMapper
 import com.app.ralaunch.utils.controls.sendBinding
-import com.app.ralaunch.utils.controls.textures.TextureLoader
 import java.io.File
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -40,24 +36,10 @@ class VirtualRadialMenu(
     private val mInputBridge: ControlInputBridge
 ) : View(context), ControlView {
 
-    companion object {
-    }
-
-
     override var controlData: ControlData = data
         set(value) {
             field = value
-            // 编辑器预览展开状态变化时，自动切换展开/收起
-            val newData = value as? ControlData.RadialMenu
-            if (newData != null) {
-                if (newData.editorPreviewExpanded && mExpandProgress == 0f) {
-                    mExpandProgress = 1f
-                    mIsExpanded = true
-                } else if (!newData.editorPreviewExpanded && mExpandProgress == 1f && mActivePointerId < 0) {
-                    mExpandProgress = 0f
-                    mIsExpanded = false
-                }
-            }
+            if (mActivePointerId < 0) resetExpansion()
             initPaints()
             invalidate()
         }
@@ -65,53 +47,46 @@ class VirtualRadialMenu(
     private val castedData: ControlData.RadialMenu
         get() = controlData as ControlData.RadialMenu
 
-    // 纹理相关
-    private var textureLoader: TextureLoader? = null
     private var assetsDir: File? = null
+    private var icons = emptyArray<ControlBackgroundTexture>()
+    private var indices = emptyArray<String>()
+    private val iconBounds = RectF()
+    private val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val indexBgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val collapsedPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val deadZonePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     override fun setPackAssetsDir(dir: File?) {
         assetsDir = dir
-        if (dir != null && textureLoader == null) {
-            textureLoader = TextureLoader.getInstance(context)
-        }
-        invalidate()
+        for (icon in icons) icon.setPackAssetsDir(dir)
     }
 
     // 绘制相关
     private lateinit var mBackgroundPaint: Paint
-    private lateinit var mSectorPaint: Paint
     private lateinit var mSelectedPaint: Paint
     private lateinit var mSelectedGlowPaint: Paint
     private lateinit var mDividerPaint: Paint
     private lateinit var mTextPaint: TextPaint
     private lateinit var mStrokePaint: Paint
-    private lateinit var mCenterIconPaint: Paint
     private lateinit var mEditorSelectedPaint: Paint       // 编辑器选中扇区画笔
     private lateinit var mEditorSelectedGlowPaint: Paint   // 编辑器选中扇区发光画笔
     private lateinit var mSectorIndexPaint: TextPaint       // 扇区序号画笔
     private val mRectF = RectF()
-    private val mSectorPath = Path()
 
     // 状态
     private var mIsExpanded = false
     private var mExpandProgress = 0f // 0.0 = 收起, 1.0 = 展开
     private var mSelectedSector = -1 // 当前选中的扇区 (-1 = 无)
-    private var mPrevSelectedSector = -1 // 上一个选中的扇区（用于过渡动画）
     private var mActivePointerId = -1
-    private var mTouchStartX = 0f
-    private var mTouchStartY = 0f
-    private var mCurrentTouchX = 0f
-    private var mCurrentTouchY = 0f
 
-    // 图标缓存
-    private val mIconCache = mutableMapOf<String, Bitmap?>()
+    private val pendingReleases = mutableMapOf<ControlData.KeyCode, Runnable>()
 
     // 动画
     private var mExpandAnimator: ValueAnimator? = null
-    private var mSectorHighlightProgress = 0f // 选中扇区高亮过渡
-    private var mSectorHighlightAnimator: ValueAnimator? = null
 
     init {
+        resetExpansion()
         initPaints()
     }
 
@@ -129,16 +104,22 @@ class VirtualRadialMenu(
             )
         }
 
-        // 扇区画笔
-        mSectorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.FILL
-            color = Color.argb(
-                (data.opacity * 0.8f * 255).toInt(),
-                Color.red(data.bgColor),
-                Color.green(data.bgColor),
-                Color.blue(data.bgColor)
-            )
+        if (icons.size != data.sectors.size) {
+            icons = Array(data.sectors.size) { ControlBackgroundTexture(this).apply { setPackAssetsDir(this@VirtualRadialMenu.assetsDir) } }
+            indices = Array(data.sectors.size) { (it + 1).toString() }
         }
+        hintPaint.color = Color.argb((data.opacity * 80).toInt(), 255, 255, 255)
+        hintPaint.strokeWidth = dpToPx(0.5f)
+        // Unit gradients are scaled on the canvas during animation, including overshoot.
+        fun gradient(edgeAlpha: Int, stop: Float) = RadialGradient(
+            0f, 0f, 1f,
+            intArrayOf(mBackgroundPaint.color, Color.argb((data.opacity * edgeAlpha).toInt(),
+                Color.red(data.bgColor), Color.green(data.bgColor), Color.blue(data.bgColor))),
+            floatArrayOf(stop, 1f), Shader.TileMode.CLAMP
+        )
+        collapsedPaint.shader = gradient(200, 0.3f)
+        collapsedPaint.alpha = mBackgroundPaint.alpha
+        deadZonePaint.shader = gradient(220, 0.5f)
 
         // 选中扇区画笔
         mSelectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -184,14 +165,6 @@ class VirtualRadialMenu(
             typeface = Typeface.DEFAULT_BOLD
         }
 
-        // 中心图标画笔（绘制 ◎ 标志）
-        mCenterIconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = data.textColor
-            alpha = (data.textOpacity * 200).toInt()
-            strokeWidth = dpToPx(1.5f)
-        }
-
         // 编辑器选中扇区画笔（蓝色高亮，区别于游戏中的白色选中）
         mEditorSelectedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.FILL
@@ -210,22 +183,13 @@ class VirtualRadialMenu(
         }
     }
 
-    /**
-     * 加载扇区图标（带缓存）
-     */
-    private fun loadSectorIcon(iconPath: String, size: Int): Bitmap? {
-        if (iconPath.isEmpty()) return null
-        val cacheKey = "${iconPath}_${size}"
-        return mIconCache.getOrPut(cacheKey) {
-            val loader = textureLoader ?: return@getOrPut null
-            val dir = assetsDir ?: return@getOrPut null
-            val fullPath = File(dir, iconPath).absolutePath
-            loader.loadTexture(fullPath, size, size)
-        }
-    }
-
-    private fun dpToPx(dp: Float): Float {
-        return dp * resources.displayMetrics.density
+    private fun drawGradient(canvas: Canvas, x: Float, y: Float, radius: Float, paint: Paint) {
+        if (radius <= 0f) return
+        canvas.save()
+        canvas.translate(x, y)
+        canvas.scale(radius, radius)
+        canvas.drawCircle(0f, 0f, 1f, paint)
+        canvas.restore()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -254,27 +218,9 @@ class VirtualRadialMenu(
     private fun drawCollapsedState(canvas: Canvas, centerX: Float, centerY: Float, radius: Float) {
         val data = castedData
 
-        // 绘制渐变背景圆
-        val bgGradient = RadialGradient(
-            centerX, centerY, radius,
-            intArrayOf(
-                Color.argb((data.opacity * 255).toInt(), Color.red(data.bgColor), Color.green(data.bgColor), Color.blue(data.bgColor)),
-                Color.argb((data.opacity * 200).toInt(), Color.red(data.bgColor), Color.green(data.bgColor), Color.blue(data.bgColor))
-            ),
-            floatArrayOf(0.3f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        mBackgroundPaint.shader = bgGradient
-        canvas.drawCircle(centerX, centerY, radius, mBackgroundPaint)
-        mBackgroundPaint.shader = null
-
-        // 绘制扇区暗示线（收起时提示这是轮盘）
-        val hintAlpha = (data.opacity * 80).toInt()
-        val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = Color.argb(hintAlpha, 255, 255, 255)
-            strokeWidth = dpToPx(0.5f)
-        }
+        drawGradient(canvas, centerX, centerY, radius, collapsedPaint)
+        mStrokePaint.alpha = (data.borderOpacity * 255).toInt()
+        mTextPaint.typeface = Typeface.DEFAULT_BOLD
         val hintRadius = radius * 0.6f
         val sectorCount = data.sectorCount
         for (i in 0 until sectorCount) {
@@ -321,64 +267,14 @@ class VirtualRadialMenu(
             val isSelected = i == mSelectedSector
             val isEditorSelected = isEditorPreview && i == editorSelSector
 
-            // 编辑器选中高亮（蓝色，优先级低于游戏中的选中高亮）
-            if (isEditorSelected && !isSelected) {
-                // 外层发光
-                mSectorPath.reset()
-                mSectorPath.moveTo(centerX, centerY)
-                mRectF.set(
-                    centerX - expandedRadius,
-                    centerY - expandedRadius,
-                    centerX + expandedRadius,
-                    centerY + expandedRadius
-                )
-                mSectorPath.arcTo(mRectF, startAngle, sectorAngle)
-                mSectorPath.close()
-                canvas.drawPath(mSectorPath, mEditorSelectedGlowPaint)
-
-                // 内层高亮
-                mSectorPath.reset()
-                val highlightRadius = expandedRadius * 0.97f
-                mSectorPath.moveTo(centerX, centerY)
-                mRectF.set(
-                    centerX - highlightRadius,
-                    centerY - highlightRadius,
-                    centerX + highlightRadius,
-                    centerY + highlightRadius
-                )
-                mSectorPath.arcTo(mRectF, startAngle, sectorAngle)
-                mSectorPath.close()
-                canvas.drawPath(mSectorPath, mEditorSelectedPaint)
-            }
-
-            // 游戏中选中高亮（带发光效果）
-            if (isSelected) {
-                // 外层发光
-                mSectorPath.reset()
-                mSectorPath.moveTo(centerX, centerY)
-                mRectF.set(
-                    centerX - expandedRadius,
-                    centerY - expandedRadius,
-                    centerX + expandedRadius,
-                    centerY + expandedRadius
-                )
-                mSectorPath.arcTo(mRectF, startAngle, sectorAngle)
-                mSectorPath.close()
-                canvas.drawPath(mSectorPath, mSelectedGlowPaint)
-
-                // 内层高亮
-                mSectorPath.reset()
-                val highlightRadius = expandedRadius * 0.97f
-                mSectorPath.moveTo(centerX, centerY)
-                mRectF.set(
-                    centerX - highlightRadius,
-                    centerY - highlightRadius,
-                    centerX + highlightRadius,
-                    centerY + highlightRadius
-                )
-                mSectorPath.arcTo(mRectF, startAngle, sectorAngle)
-                mSectorPath.close()
-                canvas.drawPath(mSectorPath, mSelectedPaint)
+            if (isSelected || isEditorSelected) {
+                val glow = if (isSelected) mSelectedGlowPaint else mEditorSelectedGlowPaint
+                val fill = if (isSelected) mSelectedPaint else mEditorSelectedPaint
+                mRectF.set(centerX - expandedRadius, centerY - expandedRadius,
+                    centerX + expandedRadius, centerY + expandedRadius)
+                canvas.drawArc(mRectF, startAngle, sectorAngle, true, glow)
+                mRectF.inset(expandedRadius * 0.03f, expandedRadius * 0.03f)
+                canvas.drawArc(mRectF, startAngle, sectorAngle, true, fill)
             }
 
             // 扇区分隔线
@@ -401,23 +297,18 @@ class VirtualRadialMenu(
                 val labelX = centerX + (labelRadius * cos(midAngleRad)).toFloat()
                 val labelY = centerY + (labelRadius * sin(midAngleRad)).toFloat()
 
-                // 尝试加载图标
-                val iconSize = (dpToPx(20f) * mExpandProgress).toInt().coerceAtLeast(1)
-                val icon = if (sector.iconPath.isNotEmpty()) loadSectorIcon(sector.iconPath, iconSize) else null
-
+                // Decode at final resolution once, not once per animated pixel size.
+                val iconSize = dpToPx(20f).toInt().coerceAtLeast(1)
+                val icon = if (sector.iconPath.isNotEmpty()) {
+                    icons.getOrNull(i)?.load(sector.iconPath, iconSize, iconSize)
+                } else null
                 val isHighlighted = isSelected || isEditorSelected
-
-                if (icon != null && !icon.isRecycled) {
-                    // 绘制图标
-                    val iconPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        alpha = (255 * mExpandProgress).toInt()
-                    }
-                    canvas.drawBitmap(
-                        icon,
-                        labelX - icon.width / 2f,
-                        labelY - icon.height / 2f - dpToPx(4f),
-                        iconPaint
-                    )
+                if (icon != null) {
+                    val half = iconSize * mExpandProgress / 2f
+                    val y = labelY - dpToPx(4f)
+                    iconBounds.set(labelX - half, y - half, labelX + half, y + half)
+                    iconPaint.alpha = (255 * mExpandProgress).toInt().coerceIn(0, 255)
+                    canvas.drawBitmap(icon, null, iconBounds, iconPaint)
                     // 图标下方绘制标签
                     val label = sector.label
                     if (label.isNotEmpty()) {
@@ -426,7 +317,7 @@ class VirtualRadialMenu(
                         if (isHighlighted) {
                             mTextPaint.typeface = Typeface.DEFAULT_BOLD
                         }
-                        val textYPos = labelY + icon.height / 2f + dpToPx(2f)
+                        val textYPos = labelY + half + dpToPx(2f)
                         canvas.drawText(label, labelX, textYPos, mTextPaint)
                         mTextPaint.typeface = Typeface.DEFAULT_BOLD
                     }
@@ -456,14 +347,7 @@ class VirtualRadialMenu(
                     val indexY = centerY + (indexRadius * sin(midAngleRad)).toFloat()
                     
                     // 序号背景圆
-                    val indexBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        style = Paint.Style.FILL
-                        color = if (isEditorSelected) {
-                            Color.argb(200, 66, 165, 245) // 选中时蓝色
-                        } else {
-                            Color.argb(120, 0, 0, 0) // 未选中时黑色半透明
-                        }
-                    }
+                    indexBgPaint.color = if (isEditorSelected) Color.argb(200, 66, 165, 245) else Color.argb(120, 0, 0, 0)
                     val indexCircleRadius = dpToPx(7f)
                     canvas.drawCircle(indexX, indexY, indexCircleRadius, indexBgPaint)
                     
@@ -471,25 +355,12 @@ class VirtualRadialMenu(
                     mSectorIndexPaint.textSize = dpToPx(8f)
                     mSectorIndexPaint.color = Color.WHITE
                     val indexTextY = indexY - (mSectorIndexPaint.descent() + mSectorIndexPaint.ascent()) / 2
-                    canvas.drawText("${i + 1}", indexX, indexTextY, mSectorIndexPaint)
+                    canvas.drawText(indices.getOrNull(i) ?: (i + 1).toString(), indexX, indexTextY, mSectorIndexPaint)
                 }
             }
         }
 
-        // 中心死区（渐变填充）
-        val deadZoneGradient = RadialGradient(
-            centerX, centerY, deadZoneRadius,
-            intArrayOf(
-                Color.argb((data.opacity * 255).toInt(), Color.red(data.bgColor), Color.green(data.bgColor), Color.blue(data.bgColor)),
-                Color.argb((data.opacity * 220).toInt(), Color.red(data.bgColor), Color.green(data.bgColor), Color.blue(data.bgColor))
-            ),
-            floatArrayOf(0.5f, 1f),
-            Shader.TileMode.CLAMP
-        )
-        mBackgroundPaint.shader = deadZoneGradient
-        mBackgroundPaint.alpha = 255
-        canvas.drawCircle(centerX, centerY, deadZoneRadius, mBackgroundPaint)
-        mBackgroundPaint.shader = null
+        drawGradient(canvas, centerX, centerY, deadZoneRadius, deadZonePaint)
 
         // 中心文字 (选中扇区的标签或轮盘名)
         // 优先显示游戏选中扇区，其次编辑器选中扇区
@@ -530,19 +401,6 @@ class VirtualRadialMenu(
             mStrokePaint.alpha = (data.borderOpacity * 255 * mExpandProgress).toInt()
             canvas.drawCircle(centerX, centerY, expandedRadius - dpToPx(1f), mStrokePaint)
             canvas.drawCircle(centerX, centerY, deadZoneRadius, mStrokePaint)
-        }
-
-        // 触摸位置指示（柔和光点）
-        if (mActivePointerId >= 0 && mSelectedSector >= 0) {
-            val indicatorPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.FILL
-                shader = RadialGradient(
-                    mCurrentTouchX, mCurrentTouchY, dpToPx(12f),
-                    intArrayOf(Color.argb(180, 255, 255, 255), Color.TRANSPARENT),
-                    null, Shader.TileMode.CLAMP
-                )
-            }
-            canvas.drawCircle(mCurrentTouchX, mCurrentTouchY, dpToPx(12f), indicatorPaint)
         }
     }
 
@@ -597,8 +455,17 @@ class VirtualRadialMenu(
         if (keycode == ControlData.KeyCode.UNKNOWN) return
 
         VibrationManager.vibrateOneShot(30, 50)
+        pendingReleases.remove(keycode)?.let {
+            removeCallbacks(it)
+            mInputBridge.sendBinding(keycode, false)
+        }
+        val release = Runnable {
+            pendingReleases.remove(keycode)
+            mInputBridge.sendBinding(keycode, false)
+        }
+        pendingReleases[keycode] = release
+        postDelayed(release, 60)
         mInputBridge.sendBinding(keycode, true)
-        postDelayed({ mInputBridge.sendBinding(keycode, false) }, 60)
     }
 
     // ControlView 接口实现
@@ -633,10 +500,6 @@ class VirtualRadialMenu(
         // 检查是否在收起状态的圆内
         if (!mIsExpanded && distance <= baseRadius) {
             mActivePointerId = pointerId
-            mTouchStartX = x
-            mTouchStartY = y
-            mCurrentTouchX = x
-            mCurrentTouchY = y
             
             // 展开轮盘
             animateExpand(true)
@@ -646,8 +509,6 @@ class VirtualRadialMenu(
         // 如果已展开，检查是否在展开范围内
         if (mIsExpanded && distance <= baseRadius * castedData.expandedScale) {
             mActivePointerId = pointerId
-            mCurrentTouchX = x
-            mCurrentTouchY = y
             mSelectedSector = calculateSelectedSector(x, y)
             invalidate()
             return true
@@ -658,48 +519,47 @@ class VirtualRadialMenu(
 
     override fun handleTouchMove(pointerId: Int, x: Float, y: Float) {
         if (pointerId != mActivePointerId) return
-        
-        mCurrentTouchX = x
-        mCurrentTouchY = y
-        
         val newSector = calculateSelectedSector(x, y)
-        if (newSector != mSelectedSector) {
-            mPrevSelectedSector = mSelectedSector
-            mSelectedSector = newSector
-            // 扇区变化时震动提示
-            if (newSector >= 0) {
-                VibrationManager.vibrateOneShot(15, 30)
-            }
-        }
-        
-        invalidate()
+        if (newSector == mSelectedSector) return
+        mSelectedSector = newSector
+        if (newSector >= 0) VibrationManager.vibrateOneShot(15, 30)
+        postInvalidateOnAnimation()
     }
 
     override fun releaseTouch(pointerId: Int) {
         if (pointerId != mActivePointerId) return
-        
-        // 触发选中扇区的按键
-        if (mSelectedSector >= 0) {
-            triggerSectorKey(mSelectedSector)
-            // 选中反馈震动
+        val selection = mSelectedSector
+        mActivePointerId = -1
+        mSelectedSector = -1
+        // Finish local state before a special binding can synchronously hide the controls.
+        animateExpand(false)
+        if (selection >= 0) {
+            triggerSectorKey(selection)
             VibrationManager.vibrateOneShot(30, 80)
         }
-        
-        // 收起轮盘
-        animateExpand(false)
-        
-        mActivePointerId = -1
-        mPrevSelectedSector = -1
-        mSelectedSector = -1
-        invalidate()
+    }
+
+    private fun resetExpansion() {
+        mExpandAnimator?.cancel()
+        mExpandAnimator = null
+        mIsExpanded = castedData.editorPreviewExpanded
+        mExpandProgress = if (mIsExpanded) 1f else 0f
     }
 
     override fun cancelAllTouches() {
-        if (mActivePointerId >= 0) {
-            animateExpand(false)
-            mActivePointerId = -1
-            mSelectedSector = -1
-            invalidate()
+        mActivePointerId = -1
+        mSelectedSector = -1
+        resetExpansion()
+        while (pendingReleases.isNotEmpty()) {
+            val key = pendingReleases.keys.first()
+            pendingReleases.remove(key)?.let { removeCallbacks(it) }
+            mInputBridge.sendBinding(key, false)
         }
+        invalidate()
+    }
+
+    override fun onDetachedFromWindow() {
+        cancelAllTouches()
+        super.onDetachedFromWindow()
     }
 }

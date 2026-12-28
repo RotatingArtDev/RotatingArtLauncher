@@ -5,6 +5,7 @@ import com.app.ralaunch.models.ControlLayout
 import com.app.ralaunch.models.ControlPackInfo
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -17,10 +18,15 @@ import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.nio.file.Path
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
+import kotlin.io.path.isDirectory
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
 import kotlin.io.path.outputStream
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -29,16 +35,16 @@ class ControlPackManagerTest {
     @get:Rule
     val temporaryFolder = TemporaryFolder()
 
-    private fun newRoot(): java.nio.file.Path =
+    private fun newRoot(): Path =
         temporaryFolder.newFolder("ControlPacks${System.nanoTime()}").toPath()
 
     /** 在 installed/<id> 下写入 manifest 与 layout（模拟磁盘上的既有包）。 */
     private fun writePack(
-        root: java.nio.file.Path,
+        root: Path,
         id: String,
         name: String = id,
         layoutName: String = name
-    ): java.nio.file.Path =
+    ): Path =
         root.resolve(ControlPackManager.INSTALLED_DIR_NAME).resolve(id).createDirectories().also { dir ->
             dir.resolve(ControlPackInfo.MANIFEST_FILE_NAME)
                 .writeText("""{"id":"$id","name":"$name"}""")
@@ -46,7 +52,7 @@ class ControlPackManagerTest {
                 .writeText("""{"name":"$layoutName","version":3,"controls":[]}""")
         }
 
-    private fun writeZip(zipPath: java.nio.file.Path, vararg entries: Pair<String, String>) {
+    private fun writeZip(zipPath: Path, vararg entries: Pair<String, String>) {
         ZipOutputStream(zipPath.outputStream().buffered()).use { zip ->
             entries.forEach { (name, content) ->
                 zip.putNextEntry(ZipEntry(name))
@@ -56,7 +62,7 @@ class ControlPackManagerTest {
         }
     }
 
-    private fun stateJson(root: java.nio.file.Path): String =
+    private fun stateJson(root: Path): String =
         root.resolve(AppConstants.Files.CONTROL_PACK_MANAGER).readText()
 
     @Test
@@ -141,8 +147,9 @@ class ControlPackManagerTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { ControlPackManager.select("ghost") }
         }
+        ControlPackManager.select("pack_a")
         ControlPackManager.select(null)
-        assertNull(Json.parseToJsonElement(stateJson(root)).jsonObject["selectedPackId"] as? String)
+        assertNull(Json.parseToJsonElement(stateJson(root)).jsonObject["selectedPackId"]?.jsonPrimitive?.contentOrNull)
         // 状态清除后读取侧仍回退首个包
         assertEquals("pack_a", ControlPackManager.selectedPackId)
     }
@@ -171,6 +178,29 @@ class ControlPackManagerTest {
         assertTrue(ControlPackManager.quickSwitchIds.isEmpty())
         ControlPackManager.initialize(root)
         assertTrue(ControlPackManager.quickSwitchIds.isEmpty())
+    }
+
+    @Test
+    fun `loading copying and saving preserve zero and near-zero opacity`() = runBlocking {
+        val root = newRoot()
+        val dir = writePack(root, "pack_a")
+        dir.resolve(ControlPackInfo.LAYOUT_FILE_NAME).writeText(
+            """{"name":"A","version":3,"controls":[
+                {"type":"button","opacity":0.0,"borderOpacity":0.0,"textOpacity":0.0},
+                {"type":"text","opacity":0.01,"borderOpacity":0.005,"textOpacity":0.015}
+            ]}"""
+        )
+        ControlPackManager.initialize(root)
+        val layout = requireNotNull(ControlPackManager.layout("pack_a"))
+        val copy = layout.deepCopy()
+        ControlPackManager.save("pack_a", copy)
+        val reloaded = requireNotNull(ControlPackManager.layout("pack_a"))
+        for (snapshot in listOf(layout, copy, reloaded)) {
+            assertEquals(
+                listOf(Triple(0f, 0f, 0f), Triple(0.01f, 0.005f, 0.015f)),
+                snapshot.controls.map { Triple(it.opacity, it.borderOpacity, it.textOpacity) }
+            )
+        }
     }
 
     @Test
@@ -254,7 +284,7 @@ class ControlPackManagerTest {
         assertEquals("Zipped", ControlPackManager.layout("pack_zip")?.name)
         assertEquals(
             setOf("tex.png"),
-            ControlPackManager.assetsDirectory("pack_zip")!!.toFile().listFiles()!!.map { it.name }.toSet()
+            ControlPackManager.assetsDirectory("pack_zip")!!.listDirectoryEntries().map { it.name }.toSet()
         )
         // 替换安装同 id 包
         writeZip(
@@ -309,6 +339,83 @@ class ControlPackManagerTest {
     }
 
     @Test
+    fun `failed replacements preserve installed files and settings after restart`() = runBlocking {
+        val root = newRoot()
+        val dir = writePack(root, "pack_a", "Original")
+        val texture = dir.resolve("assets").createDirectories().resolve("tex.png")
+        texture.writeText("original texture")
+        ControlPackManager.initialize(root)
+        ControlPackManager.setQuickSwitch("pack_a", true)
+        val zip = root.resolve("replacement.zip")
+        val manifest = "manifest.json" to """{"id":"pack_a","name":"New"}"""
+        val layout = "layout.json" to """{"name":"New"}"""
+        for (entries in listOf(
+            listOf(manifest),
+            listOf(manifest, "layout.json" to "invalid"),
+            listOf(manifest, layout, "../outside" to "bad"),
+            listOf(manifest, layout, "assets\\..\\..\\outside" to "bad"),
+            listOf(manifest, layout, "./layout.json" to "duplicate")
+        )) {
+            writeZip(zip, *entries.toTypedArray())
+            assertTrue(ControlPackManager.install(zip).isFailure)
+            assertEquals("Original", ControlPackManager.get("pack_a")?.name)
+            assertEquals("Original", ControlPackManager.layout("pack_a")?.name)
+            assertEquals("original texture", texture.readText())
+        }
+        assertTrue(root.listDirectoryEntries(".pack-*").isEmpty())
+        ControlPackManager.initialize(root)
+        assertEquals("Original", ControlPackManager.layout("pack_a")?.name)
+        assertEquals(listOf("pack_a"), ControlPackManager.quickSwitchIds)
+    }
+
+    @Test
+    fun `failed manifest commit restores previous layout`() = runBlocking {
+        val root = newRoot()
+        val dir = writePack(root, "pack_a", "Original")
+        ControlPackManager.initialize(root)
+        val manifest = dir.resolve("manifest.json")
+        manifest.deleteExisting()
+        manifest.createDirectories().resolve("block").writeText("occupied")
+        assertThrows(java.io.IOException::class.java) {
+            runBlocking { ControlPackManager.rename("pack_a", "New") }
+        }
+        assertEquals("Original", ControlPackManager.layout("pack_a")?.name)
+        assertEquals("Original", ControlPackManager.get("pack_a")?.name)
+    }
+
+    @Test
+    fun `failed settings commit restores removed directory and selection`() = runBlocking {
+        val root = newRoot()
+        writePack(root, "pack_a")
+        writePack(root, "pack_b")
+        ControlPackManager.initialize(root)
+        ControlPackManager.select("pack_b")
+        ControlPackManager.setQuickSwitch("pack_b", true)
+        val state = root.resolve(AppConstants.Files.CONTROL_PACK_MANAGER)
+        state.deleteExisting()
+        state.createDirectories().resolve("block").writeText("occupied")
+        assertThrows(java.io.IOException::class.java) {
+            runBlocking { ControlPackManager.remove("pack_b") }
+        }
+        assertEquals("pack_b", ControlPackManager.selectedPackId)
+        assertEquals(listOf("pack_b"), ControlPackManager.quickSwitchIds)
+        assertNotNull(ControlPackManager.layout("pack_b"))
+    }
+
+    @Test
+    fun `preview images stay inside their own pack`() {
+        val root = newRoot()
+        val dir = writePack(root, "pack_a")
+        dir.resolve("manifest.json").writeText(
+            """{"id":"pack_a","name":"A","previewImagePaths":["preview.png","../outside.png"]}"""
+        )
+        dir.resolve("preview.png").writeText("preview")
+        dir.parent.resolve("outside.png").writeText("outside")
+        ControlPackManager.initialize(root)
+        assertEquals(listOf(dir.resolve("preview.png")), ControlPackManager.previewImages("pack_a"))
+    }
+
+    @Test
     fun `export then install roundtrips layout and assets`() = runBlocking {
         val root = newRoot()
         writePack(root, "pack_a", "A")
@@ -327,6 +434,15 @@ class ControlPackManagerTest {
 
         assertEquals("A", ControlPackManager.layout("pack_a")?.name)
         assertEquals("png-bytes", ControlPackManager.assetsDirectory("pack_a")!!.resolve("tex.png").readText())
+    }
+
+    @Test
+    fun `export rejects destinations inside the pack before opening them`() = runBlocking {
+        val root = newRoot()
+        val dir = writePack(root, "pack_a")
+        ControlPackManager.initialize(root)
+        assertTrue(ControlPackManager.export("pack_a", dir.resolve("layout.json")).isFailure)
+        assertEquals("pack_a", ControlPackManager.layout("pack_a")?.name)
     }
 
     @Test
@@ -355,7 +471,7 @@ class ControlPackManagerTest {
         writePack(root, "pack_a", "A")
         ControlPackManager.initialize(root)
 
-        for (id in listOf("", " ", "..", "../outside", "/absolute")) {
+        for (id in listOf("", " ", "..", "../outside", "/absolute", "trailing/", "nested\\id")) {
             assertThrows(IllegalArgumentException::class.java) { ControlPackManager.storagePath(id) }
         }
         assertEquals(
@@ -385,7 +501,7 @@ class ControlPackManagerTest {
         val assetsDir = ControlPackManager.createAssetsDirectory("pack_a")
 
         assertNotNull(assetsDir)
-        assertTrue(java.nio.file.Files.isDirectory(assetsDir))
+        assertTrue(assetsDir!!.isDirectory())
         assertEquals(
             ControlPackManager.directory("pack_a").resolve(ControlPackInfo.ASSETS_DIR_NAME),
             assetsDir

@@ -1,23 +1,18 @@
 package com.app.ralaunch.utils.controls
 
-import com.app.ralaunch.models.ControlData
+import com.app.ralaunch.models.ControlData.KeyCode
 import com.app.ralaunch.utils.controls.bridges.ControlInputBridge
 
+/** Commands survive button release: the IME and touchpad mode have their own lifetimes. */
 object ControlSpecialActionHandler {
-    fun handlePress(
-        keycode: ControlData.KeyCode,
-        inputBridge: ControlInputBridge
-    ): Boolean {
-        return when (keycode) {
-            ControlData.KeyCode.SPECIAL_KEYBOARD -> {
-                inputBridge.startTextInput()
-                true
-            }
-            ControlData.KeyCode.SPECIAL_TOUCHPAD_RIGHT_BUTTON -> {
+    fun handlePress(keycode: KeyCode, inputBridge: ControlInputBridge): Boolean {
+        when (keycode) {
+            KeyCode.SPECIAL_KEYBOARD -> inputBridge.startTextInput()
+            KeyCode.SPECIAL_TOUCHPAD_RIGHT_BUTTON -> {
                 ControlsSharedState.isTouchPadRightButton = !ControlsSharedState.isTouchPadRightButton
-                true
             }
-            else -> false
+            else -> return false
         }
+        return true
     }
 }

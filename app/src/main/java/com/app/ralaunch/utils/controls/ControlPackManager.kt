@@ -1,7 +1,5 @@
 package com.app.ralaunch.utils.controls
 
-import com.app.ralaunch.config.AppConstants
-import com.app.ralaunch.jsonconfig.ControlPackManagerStateFlowJsonConfigGenerated
 import com.app.ralaunch.models.ControlLayout
 import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.models.ControlPackManagerState
@@ -13,23 +11,16 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
-import org.apache.commons.compress.archivers.zip.ZipArchiveOutputStream
-import org.apache.commons.compress.archivers.zip.ZipFile
 import timber.log.Timber
-import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import kotlin.io.path.ExperimentalPathApi
-import kotlin.io.path.Path
 import kotlin.io.path.createDirectories
-import kotlin.io.path.deleteRecursively
 import kotlin.io.path.exists
-import kotlin.io.path.isDirectory
 
 /**
  * 控件包管理单例；应用启动时经 [initialize] 固定受管理目录，进程内共享同一份状态。
  * 与 [com.app.ralaunch.utils.GameManager] / [com.app.ralaunch.utils.ModuleManager] 同构：
- * initialize 之后内存状态是唯一事实来源，读取不触盘；所有变更经 mutex 串行化并
+ * initialize 之后内存状态是唯一事实来源，列表与选择读取不触盘；所有变更经 mutex 串行化并
  * 在磁盘写入成功后才发布。
  *
  * 磁盘布局（受管理目录由调用方注入）：
@@ -57,29 +48,24 @@ import kotlin.io.path.isDirectory
  * ControlPackManager.remove(pack.id)
  * ```
  */
-@OptIn(ExperimentalPathApi::class)
 object ControlPackManager {
 
     /** 已安装的控件包目录名 */
     const val INSTALLED_DIR_NAME = "installed"
 
     @Volatile
-    private var rootDirectoryValue: Path? = null
+    private lateinit var storage: ControlPackStorage
 
     @Volatile
-    private var stateConfigValue: ControlPackManagerStateFlowJsonConfigGenerated? = null
+    private lateinit var settings: ControlPackManagerState
 
     /** 受管理根目录；[initialize] 之前访问会抛出 [IllegalStateException]。 */
     val rootDirectory: Path
-        get() = requireNotNull(rootDirectoryValue) { "ControlPackManager is not initialized" }
+        get() = storage.root
 
     /** 已安装控件包目录（根目录下的 installed/）；[initialize] 之前访问会抛出 [IllegalStateException]。 */
     val packsDirectory: Path
-        get() = rootDirectory.resolve(INSTALLED_DIR_NAME)
-
-    /** 状态 pack_manager.json：整个管理器固定一份（同 GameManager 模式）。 */
-    private val stateConfig: ControlPackManagerStateFlowJsonConfigGenerated
-        get() = requireNotNull(stateConfigValue) { "ControlPackManager is not initialized" }
+        get() = storage.installed
 
     private val mutex = Mutex()
     private val packState = MutableStateFlow<List<ControlPackInfo>>(emptyList())
@@ -88,13 +74,9 @@ object ControlPackManager {
     @Synchronized
     fun initialize(rootDirectory: Path) {
         val root = rootDirectory.createDirectories().toRealPath()
-        rootDirectoryValue = root
-        root.resolve(INSTALLED_DIR_NAME).createDirectories()
-        stateConfigValue = object : ControlPackManagerStateFlowJsonConfigGenerated() {
-            override val configPath = root.resolve(AppConstants.Files.CONTROL_PACK_MANAGER).toString()
-        }
-        stateConfig.load()
-        packState.value = scanLocked()
+        storage = ControlPackStorage(root)
+        settings = storage.loadSettings()
+        packState.value = storage.scan()
     }
 
     /** 每个订阅者取得独立列表快照；条目不可变，浅拷贝即可。 */
@@ -110,7 +92,7 @@ object ControlPackManager {
      * 只做读取侧归一化，不回写状态文件。
      */
     val selectedPackId: String?
-        get() = stateConfig.value.selectedPackId
+        get() = settings.selectedPackId
             ?.takeIf { id -> packState.value.any { it.id == id } }
             ?: packState.value.firstOrNull()?.id
 
@@ -120,7 +102,7 @@ object ControlPackManager {
 
     /** 游戏内快速切换的控件包 id 列表（已过滤卸载的包）。 */
     val quickSwitchIds: List<String>
-        get() = stateConfig.value.quickSwitchPackIds.filter { id -> packState.value.any { it.id == id } }
+        get() = settings.quickSwitchPackIds.filter { id -> packState.value.any { it.id == id } }
 
     /** 游戏内快速切换的控件包信息列表。 */
     val quickSwitchPacks: List<ControlPackInfo>
@@ -128,7 +110,7 @@ object ControlPackManager {
 
     /** 重扫磁盘并发布内存状态；管理目录被外部直接改动后调用。 */
     suspend fun refresh() = withContext(Dispatchers.IO) {
-        mutex.withLock { packState.value = scanLocked() }
+        mutex.withLock { packState.value = storage.scan() }
     }
 
     /** 设置当前选中的控件包；[id] 必须已登记，传 null 清除选中。 */
@@ -166,8 +148,7 @@ object ControlPackManager {
         mutex.withLock {
             require(name.isNotBlank()) { "Control pack name must not be blank" }
             var id = "pack_${System.currentTimeMillis()}"
-            while (storagePath(id).exists()) id = "${id}_x"
-            val dir = storagePath(id).createDirectories()
+            while (storagePath(id).exists(NOFOLLOW_LINKS)) id = "${id}_x"
             val now = System.currentTimeMillis()
             val info = ControlPackInfo(
                 id = id,
@@ -177,9 +158,7 @@ object ControlPackManager {
                 createdAt = now,
                 updatedAt = now
             )
-            info.saveTo(dir.resolve(ControlPackInfo.MANIFEST_FILE_NAME))
-            val layout = ControlLayout(name = name).also { it.id = id }
-            layout.saveTo(dir.resolve(ControlPackInfo.LAYOUT_FILE_NAME))
+            storage.create(info)
             publishLocked(info)
             Timber.i("Created control pack: %s (%s)", id, name)
             info
@@ -190,10 +169,8 @@ object ControlPackManager {
     suspend fun save(id: String, layout: ControlLayout) = withContext(Dispatchers.IO) {
         mutex.withLock {
             val current = requireNotNull(get(id)) { Strings.controlPack.notFound(id) }
-            val dir = directory(id)
-            layout.saveTo(dir.resolve(ControlPackInfo.LAYOUT_FILE_NAME))
             val updated = current.copy(name = layout.name, updatedAt = System.currentTimeMillis())
-            updated.saveTo(dir.resolve(ControlPackInfo.MANIFEST_FILE_NAME))
+            storage.update(updated, layout)
             publishLocked(updated)
         }
     }
@@ -203,13 +180,8 @@ object ControlPackManager {
         mutex.withLock {
             require(newName.isNotBlank()) { "Control pack name must not be blank" }
             val current = requireNotNull(get(id)) { Strings.controlPack.notFound(id) }
-            val dir = directory(id)
-            layout(id)?.let { existing ->
-                existing.name = newName
-                existing.saveTo(dir.resolve(ControlPackInfo.LAYOUT_FILE_NAME))
-            }
             val updated = current.copy(name = newName, updatedAt = System.currentTimeMillis())
-            updated.saveTo(dir.resolve(ControlPackInfo.MANIFEST_FILE_NAME))
+            storage.update(updated, layout(id)?.apply { name = newName })
             publishLocked(updated)
         }
     }
@@ -218,15 +190,15 @@ object ControlPackManager {
     suspend fun remove(id: String): Boolean = withContext(Dispatchers.IO) {
         mutex.withLock {
             if (packState.value.none { it.id == id }) return@withContext false
-            directory(id).deleteRecursively()
-            val remaining = packState.value.filterNot { it.id == id }
-            persistStateLocked { state ->
-                state.copy(
-                    selectedPackId = state.selectedPackId?.takeIf { it != id },
-                    quickSwitchPackIds = state.quickSwitchPackIds - id
-                )
+            storage.remove(id) {
+                persistStateLocked { state ->
+                    state.copy(
+                        selectedPackId = state.selectedPackId?.takeIf { it != id },
+                        quickSwitchPackIds = state.quickSwitchPackIds - id
+                    )
+                }
             }
-            packState.value = remaining
+            packState.value = packState.value.filterNot { it.id == id }
             Timber.i("Deleted control pack: %s", id)
             true
         }
@@ -235,58 +207,19 @@ object ControlPackManager {
     // ========== 内容读取 ==========
 
     /** 读取控件包的布局配置；包未登记或布局文件缺失/非法时为 null。 */
-    fun layout(id: String): ControlLayout? {
-        get(id) ?: return null
-        val layoutFile = storagePath(id).resolve(ControlPackInfo.LAYOUT_FILE_NAME)
-        if (!layoutFile.exists()) return null
-        return try {
-            ControlLayout.loadFrom(layoutFile)?.also { it.id = id }
-        } catch (e: Exception) {
-            Timber.e(e, "Failed to load pack layout: %s", id)
-            null
-        }
-    }
+    fun layout(id: String): ControlLayout? = get(id)?.let { storage.layout(id) }
 
-    /** 控件包目录的校验路径（必须已存在于磁盘）。 */
-    fun directory(id: String): Path {
-        val dir = storagePath(id).toRealPath()
-        require(dir.parent == packsDirectory && dir.isDirectory()) {
-            Strings.controlPack.invalidDirectory(id)
-        }
-        return dir
-    }
+    fun directory(id: String): Path = storage.directory(id)
 
-    /** 控件包目录的校验路径（仅校验 id 为单段相对名，允许尚不存在，供下载/安装写入）。 */
-    fun storagePath(id: String): Path {
-        val relative = Path(id)
-        require(id.isNotBlank() && !relative.isAbsolute && relative.nameCount == 1 &&
-            id != "." && id != "..") { Strings.controlPack.invalidId(id) }
-        return packsDirectory.resolve(relative)
-    }
+    fun storagePath(id: String): Path = storage.path(id)
 
-    /** 纹理资源目录（仅当存在时）。 */
-    fun assetsDirectory(id: String): Path? {
-        get(id) ?: return null
-        return storagePath(id).resolve(ControlPackInfo.ASSETS_DIR_NAME)
-            .takeIf { it.isDirectory() }
-    }
+    fun previewImages(id: String): List<Path> = get(id)?.let { storage.previews(it) }.orEmpty()
 
-    /** 获取或创建纹理资源目录；包未登记时返回 null。 */
-    fun createAssetsDirectory(id: String): Path? {
-        if (get(id) == null) {
-            Timber.w("Pack directory does not exist: %s", id)
-            return null
-        }
-        return storagePath(id).resolve(ControlPackInfo.ASSETS_DIR_NAME)
-            .createDirectories()
-    }
+    fun assetsDirectory(id: String): Path? = get(id)?.let { storage.assets(id) }
 
-    /** 图标文件路径（仅当存在时）。 */
-    fun iconPath(id: String): Path? {
-        get(id) ?: return null
-        return storagePath(id).resolve(ControlPackInfo.ICON_FILE_NAME)
-            .takeIf { it.exists() }
-    }
+    fun createAssetsDirectory(id: String): Path? = get(id)?.let { storage.assets(id, create = true) }
+
+    fun iconPath(id: String): Path? = get(id)?.let { storage.icon(id) }
 
     // ========== 导入导出 ==========
 
@@ -298,59 +231,7 @@ object ControlPackManager {
     suspend fun install(sourceZip: Path): Result<ControlPackInfo> = withContext(Dispatchers.IO) {
         mutex.withLock {
             runCatching {
-                ZipFile.builder().setPath(sourceZip).get().use { zip ->
-                    var manifestEntry = zip.getEntry(ControlPackInfo.MANIFEST_FILE_NAME)
-                    var prefixToRemove = ""
-                    if (manifestEntry == null) {
-                        manifestEntry = zip.entries.asSequence().find { entry ->
-                            entry.name.endsWith("/${ControlPackInfo.MANIFEST_FILE_NAME}") ||
-                                entry.name.endsWith("\\${ControlPackInfo.MANIFEST_FILE_NAME}")
-                        }
-                        if (manifestEntry != null) {
-                            prefixToRemove = manifestEntry.name
-                                .substringBeforeLast(ControlPackInfo.MANIFEST_FILE_NAME)
-                            Timber.i("Found manifest in subdirectory: %s", prefixToRemove)
-                        }
-                    }
-                    requireNotNull(manifestEntry) { Strings.controlPack.missingManifest }
-
-                    val manifestContent = zip.getInputStream(manifestEntry).bufferedReader().readText()
-                    val info = requireNotNull(
-                        ControlPackInfo.fromJson(manifestContent)
-                    ) { Strings.controlPack.invalidManifest }
-
-                    // storagePath 校验 id 为单段相对名，防目录穿越
-                    val packDir = storagePath(info.id)
-                    packDir.deleteRecursively()
-                    packDir.createDirectories()
-
-                    zip.entries.asSequence().forEach { entry ->
-                        var entryName = entry.name
-                        if (prefixToRemove.isNotEmpty() && entryName.startsWith(prefixToRemove)) {
-                            entryName = entryName.removePrefix(prefixToRemove)
-                        }
-                        if (entryName.isEmpty()) return@forEach
-
-                        val targetFile = packDir.resolve(entryName).normalize()
-                        require(targetFile.startsWith(packDir)) {
-                            Strings.controlPack.unsafeEntry(entry.name)
-                        }
-                        if (entry.isDirectory) {
-                            targetFile.createDirectories()
-                        } else {
-                            targetFile.parent?.createDirectories()
-                            zip.getInputStream(entry).use { input ->
-                                Files.newOutputStream(targetFile).use { output ->
-                                    input.copyTo(output)
-                                }
-                            }
-                        }
-                    }
-
-                    publishLocked(info)
-                    Timber.i("Installed pack from file: %s (%s)", info.name, info.id)
-                    info
-                }
+                storage.install(sourceZip).also { publishLocked(it) }
             }.onFailure { e ->
                 Timber.e(e, "Failed to install pack from file")
             }
@@ -362,17 +243,7 @@ object ControlPackManager {
         mutex.withLock {
             runCatching {
                 require(packState.value.any { it.id == id }) { Strings.controlPack.notFound(id) }
-                val packDir = directory(id)
-                ZipArchiveOutputStream(Files.newOutputStream(target)).use { zip ->
-                    Files.walk(packDir).use { stream ->
-                        stream.filter { Files.isRegularFile(it) }.forEach { file ->
-                            val entryName = packDir.relativize(file).toString().replace('\\', '/')
-                            zip.putArchiveEntry(ZipArchiveEntry(entryName))
-                            Files.newInputStream(file).use { it.copyTo(zip) }
-                            zip.closeArchiveEntry()
-                        }
-                    }
-                }
+                ControlPackArchive.write(directory(id), target)
                 Timber.i("Exported pack to file: %s -> %s", id, target)
                 target
             }.onFailure { e ->
@@ -383,29 +254,6 @@ object ControlPackManager {
 
     // ========== 内部实现 ==========
 
-    /** 在 mutex 内调用；重扫 installed/ 并按 id 字典序返回合法包列表。 */
-    private fun scanLocked(): List<ControlPackInfo> {
-        val metas = mutableListOf<ControlPackInfo>()
-        Files.newDirectoryStream(packsDirectory).use { stream ->
-            for (path in stream) {
-                if (Files.isSymbolicLink(path)) {
-                    Timber.w("Skipping control pack symbolic link: %s", path)
-                    continue
-                }
-                if (!path.isDirectory()) continue
-                val info = ControlPackInfo.fromFile(
-                    path.resolve(ControlPackInfo.MANIFEST_FILE_NAME)
-                )
-                if (info == null || info.id != path.fileName.toString()) {
-                    Timber.w("Skipping invalid control pack directory: %s", path)
-                    continue
-                }
-                metas += info
-            }
-        }
-        return metas.sortedBy { it.id }
-    }
-
     /** 在 mutex 内调用；用同 id 新条目原位替换（或末尾追加）后按 id 字典序发布。 */
     private fun publishLocked(updated: ControlPackInfo) {
         packState.value =
@@ -414,7 +262,8 @@ object ControlPackManager {
 
     /** 在 mutex 内调用；状态文件写入成功后才返回，异常传给变更操作的调用方。 */
     private fun persistStateLocked(transform: (ControlPackManagerState) -> ControlPackManagerState) {
-        stateConfig.update { transform(it) }
-        check(stateConfig.save()) { Strings.controlPack.saveStateFailed }
+        val next = transform(settings)
+        storage.saveSettings(next)
+        settings = next
     }
 }

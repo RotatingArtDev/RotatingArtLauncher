@@ -556,6 +556,7 @@
   "controlPack.customLayout": "自定义布局",
   "controlPack.invalidDirectory": "控件包目录无效：${id}",
   "controlPack.invalidId": "控件包 ID 无效：${id}",
+  "controlPack.invalidLayout": "layout.json 缺失或格式无效",
   "controlPack.invalidManifest": "manifest.json 格式无效",
   "controlPack.missingManifest": "控件包缺少 manifest.json",
   "controlPack.notFound": "找不到控件包：${id}",

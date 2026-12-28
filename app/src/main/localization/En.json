@@ -556,6 +556,7 @@
   "controlPack.customLayout": "Custom Layout",
   "controlPack.invalidDirectory": "Invalid directory for control pack: ${id}",
   "controlPack.invalidId": "Invalid control pack ID: ${id}",
+  "controlPack.invalidLayout": "Missing or invalid layout.json",
   "controlPack.invalidManifest": "Invalid manifest.json",
   "controlPack.missingManifest": "The control pack is missing manifest.json",
   "controlPack.notFound": "Control pack not found: ${id}",

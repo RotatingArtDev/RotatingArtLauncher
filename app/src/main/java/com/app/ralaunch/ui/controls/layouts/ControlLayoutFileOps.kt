@@ -1,71 +1,63 @@
 package com.app.ralaunch.ui.controls.layouts
 
+import android.content.Context
 import android.net.Uri
 import android.widget.Toast
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.utils.controls.ControlPackManager
-import java.nio.file.Files
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import java.io.IOException
+import java.nio.file.Path
+import kotlin.io.path.createTempFile
 import kotlin.io.path.deleteIfExists
+import kotlin.io.path.inputStream
+import kotlin.io.path.outputStream
 
-/**
- * 导出控件包为 ZIP 文件
- */
-internal suspend fun exportPackToZip(
-    context: android.content.Context,
-    uri: Uri,
-    packId: String
-) {
-    try {
-        val tempFile = context.cacheDir.toPath().resolve("export_temp.zip")
-
-        val result = ControlPackManager.export(packId, tempFile)
-
-        result.onSuccess { exportedFile ->
-            context.contentResolver.openOutputStream(uri)?.use { outputStream ->
-                Files.newInputStream(exportedFile).use { inputStream ->
-                    inputStream.copyTo(outputStream)
-                }
+/** 每次传输独占临时文件，文件选择器返回的流也只在 IO 线程读写。 */
+private suspend fun <T> Context.withPackZip(block: suspend (Path) -> T): Result<T> =
+    withContext(Dispatchers.IO) {
+        try {
+            val zip = createTempFile(cacheDir.toPath(), "control-pack-", ".zip")
+            try {
+                Result.success(block(zip))
+            } finally {
+                runCatching { zip.deleteIfExists() }.onFailure { Timber.w(it, "Cannot clean %s", zip) }
             }
-            Toast.makeText(context, Strings.layouts.exportSuccess, Toast.LENGTH_SHORT).show()
-        }.onFailure { error ->
-            Toast.makeText(context, Strings.layouts.exportFailed(error.message ?: ""), Toast.LENGTH_SHORT).show()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
         }
-
-        tempFile.deleteIfExists()
-    } catch (e: Exception) {
-        Toast.makeText(context, Strings.layouts.exportFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
     }
+
+internal suspend fun exportPackToZip(context: Context, uri: Uri, packId: String) {
+    val result = context.withPackZip { zip ->
+        ControlPackManager.export(packId, zip).getOrThrow()
+        val output = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException(uri.toString())
+        output.use { sink -> zip.inputStream().use { it.copyTo(sink) } }
+    }
+    val message = result.fold(
+        onSuccess = { Strings.layouts.exportSuccess },
+        onFailure = { Strings.layouts.exportFailed(it.message.orEmpty()) }
+    )
+    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
 
-/**
- * 从 URI 导入控件包
- */
-internal suspend fun importPackFromUri(
-    context: android.content.Context,
-    uri: Uri,
-    onSuccess: () -> Unit
-) {
-    try {
-        val tempFile = context.cacheDir.toPath().resolve("import_temp.zip")
-
-        context.contentResolver.openInputStream(uri)?.use { inputStream ->
-            Files.newOutputStream(tempFile).use { outputStream ->
-                inputStream.copyTo(outputStream)
-            }
-        }
-
-        val result = ControlPackManager.install(tempFile)
-
-        result.onSuccess { packInfo ->
-            onSuccess()
-            Toast.makeText(context, Strings.layouts.importSuccess(packInfo.name), Toast.LENGTH_SHORT).show()
-        }.onFailure { error ->
-            Toast.makeText(context, Strings.layouts.importFailed(error.message ?: ""), Toast.LENGTH_SHORT).show()
-        }
-
-        tempFile.deleteIfExists()
-
-    } catch (e: Exception) {
-        Toast.makeText(context, Strings.layouts.importFailed(e.message ?: ""), Toast.LENGTH_SHORT).show()
+internal suspend fun importPackFromUri(context: Context, uri: Uri, onSuccess: () -> Unit) {
+    val result = context.withPackZip { zip ->
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException(uri.toString())
+        input.use { source -> zip.outputStream().use { source.copyTo(it) } }
+        ControlPackManager.install(zip).getOrThrow()
     }
+    val message = result.fold(
+        onSuccess = { pack ->
+            onSuccess()
+            Strings.layouts.importSuccess(pack.name)
+        },
+        onFailure = { Strings.layouts.importFailed(it.message.orEmpty()) }
+    )
+    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
 }
