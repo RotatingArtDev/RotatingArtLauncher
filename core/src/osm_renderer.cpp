@@ -10,6 +10,7 @@
  */
 
 #include "osm_renderer.hpp"
+#include "sdl/first_frame.h"
 #include "logger.hpp"
 
 #include <stdlib.h>
@@ -360,7 +361,9 @@ void osm_swap_buffers(void) {
     }
 
     /* Unlock and post to display */
-    ANativeWindow_unlockAndPost(g_osm.window);
+    if (ANativeWindow_unlockAndPost(g_osm.window) == 0) {
+        RAL_NotifyFramePresented();
+    }
 }
 
 void osm_renderer_destroy(void) {

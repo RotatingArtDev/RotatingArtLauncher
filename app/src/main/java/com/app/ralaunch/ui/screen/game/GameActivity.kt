@@ -24,6 +24,7 @@ import com.app.ralaunch.config.AppConfig
 import timber.log.Timber
 import com.app.ralaunch.utils.DensityAdapter
 import com.app.ralaunch.utils.LocaleManager
+import com.app.ralaunch.utils.logging.ConsoleManager
 import com.app.ralaunch.utils.logging.CrashHandler
 import com.app.ralaunch.models.ThemeMode
 import org.libsdl.app.SDLActivity
@@ -37,6 +38,7 @@ class GameActivity : SDLActivity(), GameContract.View {
 
     companion object {
         private const val EXTRA_REQUEST = "game_launch_request"
+        private const val COMMAND_FIRST_FRAME = 0x8001 // core/src/sdl/first_frame.c
 
         @JvmStatic
         var instance: GameActivity? = null
@@ -78,6 +80,7 @@ class GameActivity : SDLActivity(), GameContract.View {
 
         forceLandscapeOrientation()
         initializeFullscreenManager()
+        ConsoleManager.setDebugLogVisible(true)
         initializeVirtualControls()
         requestHighRefreshRate("onCreate")
         Timber.i("=== GameActivity Process Started ===")
@@ -147,6 +150,7 @@ class GameActivity : SDLActivity(), GameContract.View {
         Timber.d("GameActivity.onDestroy() called")
 
         virtualControlsManager.stop()
+        ConsoleManager.setDebugLogVisible(false)
         presenter.detach()
 
         super.onDestroy()
@@ -165,6 +169,12 @@ class GameActivity : SDLActivity(), GameContract.View {
 
     override fun setOrientationBis(w: Int, h: Int, resizable: Boolean, hint: String?) {
         super.setOrientationBis(w, h, resizable, "LandscapeLeft LandscapeRight")
+    }
+
+    override fun onUnhandledMessage(command: Int, param: Any?): Boolean {
+        if (command != COMMAND_FIRST_FRAME) return super.onUnhandledMessage(command, param)
+        ConsoleManager.setDebugLogVisible(false)
+        return true
     }
 
     override fun getMainFunction(): String = "SDL_main"

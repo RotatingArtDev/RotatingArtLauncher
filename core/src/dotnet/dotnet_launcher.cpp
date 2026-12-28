@@ -3,6 +3,7 @@
 #include <mutex>
 
 #include "logger.hpp"
+#include "console_log.hpp"
 #include "dotnet/dotnet_launcher.hpp"
 
 #include "dotnethost/nethost.hpp"
@@ -69,6 +70,9 @@ int DotnetLauncher::hostfxr_launch(const std::string& assembly_path,
             LOGE("Dotnet root path is empty");
             return -1;
         }
+
+        ConsoleLog stdoutLog("DOTNET_ANDROID_STDOUT_FD", "stdout", spdlog::level::info);
+        ConsoleLog stderrLog("DOTNET_ANDROID_STDERR_FD", "stderr", spdlog::level::err);
 
         LOGI("Loading hostfxr...");
         auto hostfxr = dotnethost::Nethost::load_hostfxr();

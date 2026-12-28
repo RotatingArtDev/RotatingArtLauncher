@@ -15,7 +15,8 @@ object AppConstants {
     object InitKeys {
         const val LEGAL_AGREED = "legal_agreed"
         const val PERMISSIONS_GRANTED = "permissions_granted"
-        const val COMPONENTS_EXTRACTED = "components_extracted"
+        // 旧版内置 CoreCLR 不支持独立的 Console 文件描述符，升级后需安装新包。
+        const val COMPONENTS_EXTRACTED = "components_extracted_coreclr_10.0.16"
     }
     
     // ==================== 目录名称 ====================
