@@ -11,6 +11,8 @@ internal object InstallPluginRegistry {
         CelesteInstallPlugin()
     )
 
+    fun supportsLoader(gameId: String): Boolean = plugins.any { it.loader.gameId == gameId }
+
     fun detectGame(file: GameFile): Pair<GameInstallPlugin, GameDetectResult>? =
         plugins.firstNotNullOfOrNull { plugin -> plugin.detectGame(file)?.let { plugin to it } }
 

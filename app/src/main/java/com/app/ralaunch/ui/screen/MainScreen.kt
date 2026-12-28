@@ -94,6 +94,7 @@ private object KeepPageOnFocus : BringIntoViewSpec {
 internal fun MainPager(
     startTab: MainTab,
     onEditGame: (String) -> Unit,
+    onUpdateModLoader: (String) -> Unit,
     onAnnouncements: () -> Unit,
     onOpenSettings: (SettingsPage) -> Unit
 ) {
@@ -175,7 +176,9 @@ internal fun MainPager(
             ) { page ->
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pageScrollSpec) {
                     when (tabs[page]) {
-                        MainTab.Games -> GameListScreen(onEditGame, onAnnouncements, onImport = { select(MainTab.ImportGame) })
+                        MainTab.Games -> GameListScreen(
+                            onEditGame, onUpdateModLoader, onAnnouncements, onImport = { select(MainTab.ImportGame) }
+                        )
                         MainTab.ImportGame -> GameInstallScreen()
                         MainTab.Controls -> ControlsScreen()
                         MainTab.Plugins -> PluginsScreen()

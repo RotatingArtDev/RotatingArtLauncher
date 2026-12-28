@@ -44,6 +44,16 @@ interface GameInstallPlugin {
         gameStorageRoot: Path,
         callback: (InstallProgress) -> Unit
     ): GameItem
+
+    /** 此插件对应的加载器。 */
+    val loader: GameDefinition
+
+    /** 更新已有安装；[gameDir] 是现有加载器启动文件所在目录。 */
+    suspend fun updateModLoader(
+        file: GameFile,
+        gameDir: Path,
+        callback: (InstallProgress) -> Unit
+    )
 }
 
 data class InstallProgress(

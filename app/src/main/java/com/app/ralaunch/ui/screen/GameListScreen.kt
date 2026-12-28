@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -12,7 +11,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -32,13 +33,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.SearchablePane
-import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.utils.GameManager
+import com.app.ralaunch.utils.installer.GameInstaller
+import java.io.File
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.io.File
 
 /*******************************************************************************
  * RotatingArtLauncher - GameListScreen
@@ -66,6 +68,7 @@ import java.io.File
 @Composable
 fun GameListScreen(
     onEditGame: (String) -> Unit,
+    onUpdateModLoader: (String) -> Unit,
     onAnnouncements: () -> Unit,
     onImport: () -> Unit,
     modifier: Modifier = Modifier
@@ -77,6 +80,7 @@ fun GameListScreen(
 
     GameListContent(
         games = games,
+        onUpdateClick = { onUpdateModLoader(it.id) },
         onAnnouncements = onAnnouncements,
         onImport = onImport,
         onLaunchClick = { game ->
@@ -140,6 +144,7 @@ private fun GameListContent(
     onImport: () -> Unit,
     onLaunchClick: (GameItem) -> Unit,
     onEditClick: (GameItem) -> Unit,
+    onUpdateClick: (GameItem) -> Unit,
     onDeleteClick: (GameItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -185,6 +190,9 @@ private fun GameListContent(
                             GameActions(
                                 onLaunchClick = { onLaunchClick(game) },
                                 onEditClick = { onEditClick(game) },
+                                onUpdateClick = if (GameInstaller.canUpdateModLoader(game)) {
+                                    { onUpdateClick(game) }
+                                } else null,
                                 onDeleteClick = { onDeleteClick(game) }
                             )
                         }
@@ -200,6 +208,7 @@ private fun GameListContent(
 private fun GameActions(
     onLaunchClick: () -> Unit,
     onEditClick: () -> Unit,
+    onUpdateClick: (() -> Unit)?,
     onDeleteClick: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -246,6 +255,17 @@ private fun GameActions(
                             onEditClick()
                         }
                     )
+                    if (onUpdateClick != null) {
+                        DropdownMenuItem(
+                            shape = MenuDefaults.middleItemShape,
+                            text = { Text(Strings.main.updateModLoader) },
+                            leadingIcon = { Icon(Icons.Filled.Refresh, null) },
+                            onClick = {
+                                expanded = false
+                                onUpdateClick()
+                            }
+                        )
+                    }
                     DropdownMenuItem(
                         shape = MenuDefaults.trailingItemShape,
                         text = { Text(Strings.delete) },
@@ -352,6 +372,7 @@ fun PreviewGameListContent() {
         onImport = {},
         onLaunchClick = {},
         onEditClick = {},
+        onUpdateClick = {},
         onDeleteClick = {}
     )
 }

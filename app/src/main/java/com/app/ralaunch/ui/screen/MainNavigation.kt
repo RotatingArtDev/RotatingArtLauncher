@@ -15,6 +15,7 @@ internal sealed interface MainRoute {
     @Serializable data object Home : MainRoute
     @Serializable data object Announcements : MainRoute
     @Serializable data class Settings(val page: SettingsPage) : MainRoute
+    @Serializable data class UpdateModLoader(val gameId: String) : MainRoute
     @Serializable data class EditGame(val gameId: String) : MainRoute
 }
 
@@ -22,6 +23,7 @@ internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: M
     composable<MainRoute.Home> {
         MainPager(
             startTab = startTab,
+            onUpdateModLoader = { id -> navController.navigate(MainRoute.UpdateModLoader(id)) },
             onEditGame = { id -> navController.navigate(MainRoute.EditGame(id)) },
             onAnnouncements = { navController.navigate(MainRoute.Announcements) },
             onOpenSettings = { page -> navController.navigate(MainRoute.Settings(page)) { launchSingleTop = true } }
@@ -29,6 +31,11 @@ internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: M
     }
     composable<MainRoute.Settings> { entry ->
         SettingsDetailScreen(entry.toRoute<MainRoute.Settings>().page) {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
+    }
+    composable<MainRoute.UpdateModLoader> { entry ->
+        ModLoaderUpdateScreen(entry.toRoute<MainRoute.UpdateModLoader>().gameId) {
             if (navController.currentBackStackEntry == entry) navController.popBackStack()
         }
     }

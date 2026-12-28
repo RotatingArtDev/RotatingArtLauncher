@@ -10,13 +10,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteRecursively
+import kotlin.io.path.isRegularFile
+import kotlin.io.path.name
 
 /** 安装任务随调用协程取消；每次安装独立分配目录，保存成功才提交。 */
 object GameInstaller {
+    private val updateMutex = Mutex()
+
     sealed interface Result {
         data class Success(val gameItem: GameItem) : Result
         data class Failure(val message: String, val cause: Throwable) : Result
@@ -30,9 +37,40 @@ object GameInstaller {
         gameFile: GameFile,
         modLoaderFile: GameFile? = null,
         callback: (InstallProgress) -> Unit = {}
-    ): Result = withContext(Dispatchers.IO) {
+    ): Result = runInstall { install(InstallPlan.resolve(gameFile, modLoaderFile), callback) }
+
+    fun canUpdateModLoader(game: GameItem): Boolean =
+        game.modLoaderEnabled && InstallPluginRegistry.supportsLoader(game.gameId)
+
+    suspend fun updateModLoader(
+        id: String,
+        file: GameFile,
+        callback: (InstallProgress) -> Unit = {}
+    ): Result = runInstall {
+        val (plugin, match) = requireNotNull(file.modLoaderMatch) { Strings.main.invalidModLoader }
+        require(file.gameMatch == null) { Strings.main.invalidModLoader }
+        updateMutex.withLock {
+            val game = requireNotNull(GameManager.get(id)) { Strings.main.gameNotFound(id) }
+            require(game.modLoaderEnabled && match.definition.gameId == game.gameId) {
+                Strings.importScreen.incompatibleModLoader
+            }
+            val root = GameManager.directory(id)
+            val executable = root.resolve(game.gameExePathRelative).toRealPath()
+            require(executable.startsWith(root) && executable.name == plugin.loader.launchTarget && executable.isRegularFile()) {
+                Strings.importScreen.incompatibleModLoader
+            }
+            val context = currentCoroutineContext()
+            plugin.updateModLoader(file, executable.parent) { event ->
+                if (event.canCancel) context.ensureActive()
+                callback(event)
+            }
+            Result.Success(game)
+        }
+    }
+
+    private suspend fun runInstall(action: suspend () -> Result.Success): Result = withContext(Dispatchers.IO) {
         try {
-            install(InstallPlan.resolve(gameFile, modLoaderFile), callback)
+            action()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -62,7 +100,7 @@ object GameInstaller {
             val saved = withContext(NonCancellable) {
                 GameManager.save(item).also { committed = true }
             }
-            applyStaticPatches(saved)
+            applyStaticPatches(saved.gameId, root.resolve(saved.gameExePathRelative).parent)
             // 提交已经完成，观察者异常不应把成功的安装报告为失败。
             try {
                 callback(InstallProgress(Strings.installer.complete, 100, canCancel = false))
@@ -100,17 +138,12 @@ object GameInstaller {
         }
     }
 
-    /**
-     * 安装收尾：把适用的已启用静态补丁直接覆盖到游戏目录（纯覆盖、不可还原）。
-     * 静态补丁只在安装阶段应用一次，启动阶段不再执行；失败只记日志，不影响安装结果。
-     */
-    private fun applyStaticPatches(gameItem: GameItem) {
+    /** 新装时处理游戏目录，更新时只处理暂存的加载器文件，启动阶段不再执行。 */
+    internal fun applyStaticPatches(gameId: String, gameDirectory: Path, payload: Path = gameDirectory) {
         try {
-            val gameDirectory = GameManager.directory(gameItem.id)
-                .resolve(gameItem.gameExePathRelative).parent.toAbsolutePath().normalize()
-            val patches = StaticPatchModuleHandler.getApplicableAndEnabledStaticPatches(gameItem.gameId)
+            val patches = StaticPatchModuleHandler.getApplicableAndEnabledStaticPatches(gameId)
             if (patches.isEmpty()) return
-            val replacedCount = StaticPatchModuleHandler.applyToGameDirectory(patches, gameDirectory)
+            val replacedCount = StaticPatchModuleHandler.applyToGameDirectory(patches, gameDirectory, payload)
             Timber.i("已应用 ${patches.size} 个静态补丁，替换了 $replacedCount 个文件")
         } catch (e: Exception) {
             Timber.e(e, "应用静态补丁失败")

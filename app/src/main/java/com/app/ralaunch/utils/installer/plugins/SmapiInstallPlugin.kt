@@ -11,6 +11,7 @@ import com.app.ralaunch.utils.installer.GameFile
 import com.app.ralaunch.utils.installer.GameFileInspector
 import com.app.ralaunch.utils.installer.InstallProgress
 import com.app.ralaunch.utils.installer.ModLoaderDetectResult
+import com.app.ralaunch.utils.installer.ModLoaderUpdater
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Path
@@ -48,7 +49,8 @@ class SmapiInstallPlugin : BaseInstallPlugin() {
     override val pluginId = "smapi"
     override val displayName: String
         get() = Strings.installer.smapi.name
-    override val supportedGames get() = listOf(GameDefinition.STARDEW_VALLEY, GameDefinition.SMAPI)
+    override val loader get() = GameDefinition.SMAPI
+    override val supportedGames get() = listOf(GameDefinition.STARDEW_VALLEY, loader)
 
     override fun detectGame(gameFile: GameFile): GameDetectResult? {
         // GOG 安装器：game_data.zip 内 gameinfo 首行为游戏名
@@ -81,7 +83,7 @@ class SmapiInstallPlugin : BaseInstallPlugin() {
             zip.hasEntryNamed("SMAPI.Installer.dll")
         // 已安装格式：StardewModdingAPI 主程序
         if (isInstallerFormat || zip.hasEntryNamed("StardewModdingAPI.dll")) {
-            return ModLoaderDetectResult(GameDefinition.SMAPI, detectSmapiVersion(zip))
+            return ModLoaderDetectResult(loader, detectSmapiVersion(zip))
         }
 
         return null
@@ -109,25 +111,33 @@ class SmapiInstallPlugin : BaseInstallPlugin() {
         storageRoot: Path,
         callback: (InstallProgress) -> Unit
     ): Path {
-        callback(
-            InstallProgress(
-                Strings.installer.smapi.installing,
-                55
-            )
-        )
-
-        if (isSmapiInstaller(modLoaderFile.container)) {
-            installSmapiFromInstaller(modLoaderFile, gameDir, callback)
-        } else {
-            installSmapi(modLoaderFile, gameDir, callback)
-        }
-
+        installSmapiPackage(modLoaderFile, gameDir, callback)
         val externalModsDir = getSmapiModsDirectory()
         runCatching { externalModsDir.createDirectories() }.onFailure {
             Timber.w(it, "无法创建外部模组目录 %s，回退到游戏目录", externalModsDir)
             gameDir.resolve("Mods").createDirectories()
         }
         return gameDir
+    }
+
+    override suspend fun updateModLoader(file: GameFile, gameDir: Path, callback: (InstallProgress) -> Unit) {
+        ModLoaderUpdater.merge(loader, gameDir, callback) { stage ->
+            installSmapiPackage(file, stage, callback)
+        }
+    }
+
+    private suspend fun installSmapiPackage(
+        file: GameFile,
+        stage: Path,
+        callback: (InstallProgress) -> Unit
+    ): Path {
+        callback(InstallProgress(Strings.installer.smapi.installing, 55))
+        if (isSmapiInstaller(file.container)) {
+            installSmapiFromInstaller(file, stage, callback)
+        } else {
+            installSmapi(file, stage, callback)
+        }
+        return stage
     }
 
     private suspend fun installSmapi(modLoaderFile: GameFile, outputDir: Path, callback: (InstallProgress) -> Unit) {

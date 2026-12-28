@@ -232,6 +232,7 @@
   "installer.celeste.everest.withDetail": "Installing Everest: ${detail}",
   "installer.celeste.everest.miniInstaller": "Running Everest MiniInstaller...",
   "installer.celeste.everest.miniInstallerPatchMissing": "Everest MiniInstaller patch not found, or duplicate patch IDs detected",
+  "installer.celeste.everest.missingBackup": "The original backup orig/Celeste.exe is missing. Reimport Celeste with Everest.",
   "installer.celeste.everest.miniInstallerFailed": "Everest MiniInstaller failed, error code: ${code}",
 
   "installer.smapi.name": "Stardew Valley / SMAPI",
@@ -892,6 +893,10 @@
   "layouts.setDefault": "Set as Default",
   "layouts.showQuickActions": "Show quick actions",
 
+  "main.updateModLoader": "Update mod loader",
+  "main.modLoaderUpdateCancelled": "Mod loader update cancelled",
+  "main.modLoaderUpdated": "Mod loader updated",
+  "main.invalidModLoader": "The mod loader package is invalid or incomplete.",
   "main.gameDeleted": "Game and files deleted",
   "main.launchGame": "Launch Game",
   "main.noGameSelected": "No Game Selected",

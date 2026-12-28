@@ -41,6 +41,7 @@ object StaticPatchModuleHandler : ModuleHandler<StaticPatch>("static_patch", { m
 
     /**
      * 把一组静态补丁的文件覆盖到游戏目录，返回成功替换的文件数。
+     * 原地更新时传入 [payload]，只修补更新包中出现的相对路径，避免扫描和改写用户模组。
      *
      * 按 [StaticPatchManifest.priority] 升序应用、后写胜出（priority 越高最终生效）。
      * 每个 [StaticPatchManifest.FileEntry]：
@@ -51,8 +52,9 @@ object StaticPatchModuleHandler : ModuleHandler<StaticPatch>("static_patch", { m
      * 单条/单文件失败不中断其余替换。无备份、无还原：
      * 禁用/卸载后已替换文件保持现状，需重装游戏还原。
      */
-    fun applyToGameDirectory(patches: List<StaticPatch>, gameDirectory: Path): Int {
+    fun applyToGameDirectory(patches: List<StaticPatch>, gameDirectory: Path, payload: Path = gameDirectory): Int {
         val gameDir = gameDirectory.toAbsolutePath().normalize()
+        val scanDir = payload.toAbsolutePath().normalize()
         var replacedCount = 0
 
         for (patch in patches.sortedBy { it.manifest.priority }) {
@@ -83,9 +85,12 @@ object StaticPatchModuleHandler : ModuleHandler<StaticPatch>("static_patch", { m
                             continue
                         }
                         var entryCount = 0
-                        Files.walk(gameDir).use { stream ->
-                            stream.filter { it.isRegularFile() }.forEach { file ->
-                                if (!regex.matches(gameDir.relativize(file).toString())) return@forEach
+                        Files.walk(scanDir).use { stream ->
+                            stream.filter { it.isRegularFile() }.forEach { candidate ->
+                                val relative = scanDir.relativize(candidate)
+                                if (!regex.matches(relative.toString())) return@forEach
+                                val file = gameDir.resolve(relative)
+                                if (!file.isRegularFile()) return@forEach
                                 try {
                                     Files.copy(source, file, StandardCopyOption.REPLACE_EXISTING)
                                     replacedCount++
@@ -102,6 +107,7 @@ object StaticPatchModuleHandler : ModuleHandler<StaticPatch>("static_patch", { m
                             Timber.w("Skip escaping static patch target: %s!%s", patch.id, entry.target)
                             continue
                         }
+                        if (scanDir != gameDir && !scanDir.resolve(gameDir.relativize(target)).isRegularFile()) continue
                         target.parent?.createDirectories()
                         Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING)
                         replacedCount++

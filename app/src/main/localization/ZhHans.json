@@ -232,6 +232,7 @@
   "installer.celeste.everest.withDetail": "安装 Everest: ${detail}",
   "installer.celeste.everest.miniInstaller": "执行 Everest MiniInstaller...",
   "installer.celeste.everest.miniInstallerPatchMissing": "未找到 Everest MiniInstaller 修补程序，或者存在多个同 ID 修补程序",
+  "installer.celeste.everest.missingBackup": "缺少原版备份 orig/Celeste.exe，请重新导入蔚蓝和 Everest。",
   "installer.celeste.everest.miniInstallerFailed": "Everest MiniInstaller 执行失败，错误码：${code}",
 
   "installer.smapi.name": "星露谷物语 / SMAPI",
@@ -892,6 +893,10 @@
   "layouts.setDefault": "设为默认",
   "layouts.showQuickActions": "显示快捷操作",
 
+  "main.updateModLoader": "更新模组加载器",
+  "main.modLoaderUpdateCancelled": "已取消模组加载器更新",
+  "main.modLoaderUpdated": "模组加载器已更新",
+  "main.invalidModLoader": "模组加载器安装包无效或不完整。",
   "main.gameDeleted": "游戏及文件已删除",
   "main.launchGame": "启动游戏",
   "main.noGameSelected": "未选择游戏",

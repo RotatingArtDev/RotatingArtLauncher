@@ -1,5 +1,6 @@
 package com.app.ralaunch.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -43,11 +44,11 @@ import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
@@ -55,16 +56,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,11 +80,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.ralaunch.R
-import com.app.ralaunch.utils.installer.InstallProgress
+import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.Pane
 import com.app.ralaunch.ui.component.PaneBottomPadding
+import com.app.ralaunch.utils.GameManager
+import com.app.ralaunch.utils.installer.InstallProgress
 import kotlinx.coroutines.delay
 
 /*******************************************************************************
@@ -108,30 +113,42 @@ import kotlinx.coroutines.delay
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *******************************************************************************/
 
-/**
- * 游戏导入页面 - 纯 Material Design 3，无 ViewModel
- *
- * 文件选择走 SAF（OpenDocument），检测与安装直接基于 content URI 的文件内容，
- * 不复制缓存、不依赖文件名。
- * 状态与导入任务挂在 [GameInstallController] 单例上，页面切换/旋转不中断导入。
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun GameInstallScreen(modifier: Modifier = Modifier) {
+    InstallPane(viewModel { GameInstallController() }, modifier)
+}
+
+@Composable
+internal fun ModLoaderUpdateScreen(gameId: String, onBack: () -> Unit) {
+    val game = remember(gameId) { GameManager.get(gameId) }
+    if (game == null) {
+        Pane(Strings.main.updateModLoader, onBack = onBack) { Text(Strings.main.gameNotFound(gameId)) }
+        return
+    }
+    InstallPane(viewModel(key = gameId) { GameInstallController(game) }, onBack = onBack)
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun InstallPane(controller: GameInstallController, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+    val target = controller.target
+    val updating = target != null
     val context = LocalContext.current
 
     val gamePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        uri?.let { GameInstallController.pick(context, it, ImportSlot.GAME) }
+        uri?.let { controller.pick(context, it, ImportSlot.GAME) }
     }
     val modLoaderPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
-        uri?.let { GameInstallController.pick(context, it, ImportSlot.MOD_LOADER) }
+        uri?.let { controller.pick(context, it, ImportSlot.MOD_LOADER) }
     }
 
-    val screenState by GameInstallController.state.collectAsStateWithLifecycle()
+    val screenState by controller.state.collectAsStateWithLifecycle()
+    val running = screenState.showsProgress && !screenState.failed
+    BackHandler(enabled = updating && running) {}
     val guideState = rememberSaveableStateHolder()
     val pickGame = { gamePicker.launch(ImportSlot.GAME.mimeTypes) }
     val pickModLoader = { modLoaderPicker.launch(ImportSlot.MOD_LOADER.mimeTypes) }
@@ -139,7 +156,11 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        Pane(Strings.importScreen.title) {
+        Pane(
+            title = if (updating) Strings.main.updateModLoader else Strings.importScreen.title,
+            onBack = onBack,
+            backEnabled = !running
+        ) {
             AnimatedContent(
                 targetState = screenState,
                 contentKey = { it.showsProgress },
@@ -154,9 +175,9 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(PaneBottomPadding)) {
                     val installation = state.installation
                     if (installation == null) {
-                        FilePickers(state, pickGame, pickModLoader)
+                        FilePickers(state, target, pickGame, pickModLoader, controller::clearModLoader)
                     } else {
-                        ImportProgressPanel(installation, state.failed)
+                        ImportProgressPanel(installation, state.failed, updating)
                     }
                     val terminal = state.failedTerminal ?: installation?.terminal
                     AnimatedVisibility(visible = terminal != null) {
@@ -174,7 +195,7 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                         label = "Import message"
                     ) { message ->
                         if (message != null) {
-                            ImportMessage(message)
+                            ImportMessage(message, controller::dismissError)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -183,15 +204,15 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                     Button(
                         onClick = {
                             when {
-                                state.failed -> GameInstallController.dismissError()
-                                state.showsProgress -> GameInstallController.cancel()
-                                else -> GameInstallController.startImport(context.applicationContext)
+                                state.failed -> controller.dismissError()
+                                state.showsProgress -> controller.cancel()
+                                else -> controller.start(context.applicationContext)
                             }
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = height),
                         shapes = ButtonDefaults.shapesFor(height),
                         contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
-                        enabled = screenState.failed || screenState.canCancel || screenState.canStart
+                        enabled = screenState.failed || screenState.canCancel || screenState.canStart(updating)
                     ) {
                         val iconModifier = Modifier.size(ButtonDefaults.iconSizeFor(height))
                         if (state.failed) {
@@ -205,7 +226,7 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                         Text(
                             text = when {
                                 state.failed -> Strings.close
-                                !state.showsProgress -> Strings.importScreen.start
+                                !state.showsProgress -> if (updating) Strings.main.updateModLoader else Strings.importScreen.start
                                 state.canCancel -> Strings.cancel
                                 else -> Strings.installer.finishing
                             },
@@ -213,7 +234,7 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                         )
                     }
 
-                    if (installation == null) {
+                    if (installation == null && !updating) {
                         Spacer(Modifier.height(24.dp))
                         guideState.SaveableStateProvider("guide") {
                             ImportGuidePanel()
@@ -249,34 +270,48 @@ private fun ImportTerminal(output: String, followOutput: Boolean) {
 @Composable
 private fun FilePickers(
     state: GameInstallState,
+    target: GameItem?,
     onGame: () -> Unit,
-    onModLoader: () -> Unit
+    onModLoader: () -> Unit,
+    onClear: () -> Unit
 ) {
-    FilePickItem(
-        title = Strings.importScreen.gameFile,
-        hint = Strings.importScreen.gameFileHint,
-        icon = Icons.Outlined.SportsEsports,
-        file = state.gameFile,
-        loading = state.loadingSlot == ImportSlot.GAME,
-        enabled = !state.busy,
-        onClick = onGame
-    )
+    if (target == null) {
+        FilePickItem(
+            title = Strings.importScreen.gameFile,
+            hint = Strings.importScreen.gameFileHint,
+            icon = Icons.Outlined.SportsEsports,
+            file = state.gameFile,
+            loading = state.loadingSlot == ImportSlot.GAME,
+            enabled = !state.busy,
+            onClick = onGame
+        )
+    } else {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            GameIcon(target.iconPathFull, Modifier.size(48.dp))
+            Spacer(Modifier.width(16.dp))
+            Column {
+                Text(target.displayedName, style = MaterialTheme.typography.titleMedium)
+                Text(target.gameId, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
     Spacer(Modifier.height(4.dp))
     FilePickItem(
         title = Strings.importScreen.modLoaderFile,
-        hint = Strings.importScreen.modLoaderHint,
+        hint = if (target == null) Strings.importScreen.modLoaderHint else "${target.gameId} (.zip)",
+        standalone = target != null,
         icon = Icons.Outlined.Build,
         file = state.modLoaderFile,
         loading = state.loadingSlot == ImportSlot.MOD_LOADER,
         enabled = !state.busy,
-        onClear = GameInstallController::clearModLoader,
+        onClear = onClear,
         onClick = onModLoader
     )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ImportMessage(message: String) {
+private fun ImportMessage(message: String, onDismiss: () -> Unit) {
     Surface(
         modifier = Modifier.padding(top = 8.dp),
         shape = MaterialTheme.shapes.large,
@@ -296,7 +331,7 @@ private fun ImportMessage(message: String) {
                     .padding(vertical = 6.dp)
             )
             IconButton(
-                onClick = GameInstallController::dismissError,
+                onClick = onDismiss,
                 shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(Icons.Filled.Close, contentDescription = Strings.importScreen.close)
@@ -481,6 +516,7 @@ private fun FilePickItem(
     loading: Boolean,
     enabled: Boolean,
     onClick: () -> Unit,
+    standalone: Boolean = false,
     onClear: (() -> Unit)? = null
 ) {
     val optional = onClear != null
@@ -492,7 +528,8 @@ private fun FilePickItem(
         enabled = enabled,
         modifier = Modifier.heightIn(min = 92.dp),
         verticalAlignment = Alignment.CenterVertically,
-        shapes = ListItemDefaults.segmentedShapes(if (optional) 1 else 0, 2),
+        shapes = if (standalone) ListItemDefaults.segmentedShapes(0, 1)
+            else ListItemDefaults.segmentedShapes(if (optional) 1 else 0, 2),
         colors = ListItemDefaults.segmentedColors(
             containerColor = container,
             contentColor = content,
@@ -538,7 +575,7 @@ private fun FilePickItem(
                 Text(title, style = MaterialTheme.typography.labelMedium)
             }
             Text(
-                text = file?.detectedName ?: title,
+                text = file?.definition?.detectedName ?: title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
@@ -548,7 +585,7 @@ private fun FilePickItem(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ImportProgressPanel(state: InstallProgress, failed: Boolean) {
+private fun ImportProgressPanel(state: InstallProgress, failed: Boolean, updating: Boolean) {
     val progress = state.progress.coerceIn(0, 100)
     val fraction by animateFloatAsState(progress / 100f, label = "Import progress")
     Surface(
@@ -561,7 +598,11 @@ private fun ImportProgressPanel(state: InstallProgress, failed: Boolean) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = if (failed) Strings.installer.failed else Strings.importScreen.progressTitle,
+                text = when {
+                    failed -> Strings.installer.failed
+                    updating -> Strings.main.updateModLoader
+                    else -> Strings.importScreen.progressTitle
+                },
                 color = if (failed) MaterialTheme.colorScheme.error else LocalContentColor.current,
                 style = MaterialTheme.typography.titleMedium
             )

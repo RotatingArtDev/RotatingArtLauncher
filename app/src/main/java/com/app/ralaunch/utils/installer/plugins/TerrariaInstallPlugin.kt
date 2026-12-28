@@ -9,6 +9,7 @@ import com.app.ralaunch.utils.installer.GameFile
 import com.app.ralaunch.utils.installer.GameFileInspector
 import com.app.ralaunch.utils.installer.InstallProgress
 import com.app.ralaunch.utils.installer.ModLoaderDetectResult
+import com.app.ralaunch.utils.installer.ModLoaderUpdater
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
@@ -26,7 +27,8 @@ class TerrariaInstallPlugin : BaseInstallPlugin() {
     override val pluginId = "terraria"
     override val displayName: String
         get() = Strings.installer.terraria.name
-    override val supportedGames get() = listOf(GameDefinition.TERRARIA, GameDefinition.TMODLOADER)
+    override val loader get() = GameDefinition.TMODLOADER
+    override val supportedGames get() = listOf(GameDefinition.TERRARIA, loader)
 
     override fun detectGame(gameFile: GameFile): GameDetectResult? {
         // GOG 安装器：game_data.zip 内 gameinfo 首行为游戏名
@@ -52,12 +54,13 @@ class TerrariaInstallPlugin : BaseInstallPlugin() {
         // ZIP：tModLoader 发行包特征（主程序 + deps 清单）
         val zip = modLoaderFile.container as? GameFileInspector.Container.Zip ?: return null
         return if (zip.hasEntryNamed("tModLoader.dll") && zip.hasEntryNamed("tModLoader.deps.json")) {
-            ModLoaderDetectResult(GameDefinition.TMODLOADER)
+            ModLoaderDetectResult(loader)
         } else {
             null
         }
     }
 
+    @OptIn(ExperimentalPathApi::class)
     override suspend fun installModLoader(
         modLoaderFile: GameFile,
         gameDir: Path,
@@ -75,54 +78,55 @@ class TerrariaInstallPlugin : BaseInstallPlugin() {
         val tModLoaderExeParent = loaderParent.resolve("tModLoader")
         tModLoaderExeParent.createDirectories()
 
-        callback(
-            InstallProgress(
-                Strings.installer.terraria.tModLoader.installing,
-                55
-            )
-        )
-        installTModLoader(modLoaderFile, tModLoaderExeParent, callback)
-
+        val stage = createTempDirectory(loaderParent, "temp_tmodloader_")
+        try {
+            val source = extractTModLoader(modLoaderFile, stage, callback)
+            callback(InstallProgress(Strings.installer.terraria.tModLoader.copyFiles, 88))
+            copyDirectory(source, tModLoaderExeParent)
+        } finally {
+            stage.deleteRecursively()
+        }
         return tModLoaderExeParent
     }
 
-    @OptIn(ExperimentalPathApi::class)
-    private suspend fun installTModLoader(modLoaderFile: GameFile, outputDir: Path, callback: (InstallProgress) -> Unit) {
-        val tempDir = createTempDirectory(outputDir.parent, "temp_tmodloader_")
+    override suspend fun updateModLoader(file: GameFile, gameDir: Path, callback: (InstallProgress) -> Unit) {
+        ModLoaderUpdater.merge(loader, gameDir, callback) { stage ->
+            extractTModLoader(file, stage, callback)
+        }
+    }
 
-        try {
-            when (
-                val result = ArchiveExtractor.builder()
-                    .from(modLoaderFile.source)
-                    .to(tempDir)
-                    .callback { event ->
-                        if (event is ArchiveExtractor.Event.Progress) {
-                            val progressInt = 55 + (event.progress * 30).toInt().coerceIn(0, 30)
-                            callback(
-                                InstallProgress(
-                                    Strings.installer.terraria.tModLoader.withDetail(event.message),
-                                    progressInt
-                                )
+    private suspend fun extractTModLoader(
+        file: GameFile,
+        stage: Path,
+        callback: (InstallProgress) -> Unit
+    ): Path {
+        callback(InstallProgress(Strings.installer.terraria.tModLoader.installing, 55))
+        when (
+            val result = ArchiveExtractor.builder()
+                .from(file.source)
+                .to(stage)
+                .callback { event ->
+                    if (event is ArchiveExtractor.Event.Progress) {
+                        val progressInt = 55 + (event.progress * 30).toInt().coerceIn(0, 30)
+                        callback(
+                            InstallProgress(
+                                Strings.installer.terraria.tModLoader.withDetail(event.message),
+                                progressInt
                             )
-                        }
-                    }
-                    .build()
-                    .extract()
-            ) {
-                is ArchiveExtractor.Result.Failure -> throw Exception(result.message)
-                is ArchiveExtractor.Result.Success -> {
-                    val sourceDir = findTModLoaderRoot(tempDir)
-                    callback(
-                        InstallProgress(
-                            Strings.installer.terraria.tModLoader.copyFiles,
-                            88
                         )
-                    )
-                    copyDirectory(sourceDir, outputDir)
+                    }
                 }
+                .build()
+                .extract()
+        ) {
+            is ArchiveExtractor.Result.Failure -> throw Exception(result.message)
+            is ArchiveExtractor.Result.Success -> {
+                val root = findTModLoaderRoot(stage)
+                require(root.resolve(loader.launchTarget).isRegularFile() && root.resolve("tModLoader.deps.json").isRegularFile()) {
+                    Strings.main.invalidModLoader
+                }
+                return root
             }
-        } finally {
-            tempDir.deleteRecursively()
         }
     }
 
