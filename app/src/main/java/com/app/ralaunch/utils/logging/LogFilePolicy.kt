@@ -3,12 +3,14 @@ package com.app.ralaunch.utils.logging
 import java.io.File
 
 object LogFilePolicy {
-    private val logcat = Regex("""logcat(?:-game|-launcher|-crash)?(?:\.1)?\.log""")
-    private val rotatingLog = Regex("""ralaunch(?:-game|-launcher)?(?:\.([12]))?\.log""")
+    internal val processes = listOf("", "game", "launcher", "installer")
+    private val suffixes = processes.filter { it.isNotEmpty() }.joinToString("|")
+    private val logcat = Regex("""logcat(?:-(?:$suffixes|crash))?(?:\.1)?\.log""")
+    private val rotatingLog = Regex("""ralaunch(?:-(?:$suffixes))?(?:\.([12]))?\.log""")
 
     fun appLogFileName(process: String = ""): String = when (process) {
         "" -> "ralaunch.log"
-        "game", "launcher" -> "ralaunch-$process.log"
+        in processes -> "ralaunch-$process.log"
         else -> throw IllegalArgumentException("Unknown log process: $process")
     }
 

@@ -1,6 +1,8 @@
 
 #include <jni.h>
+#include <cstdlib>
 #include <mutex>
+#include <optional>
 
 #include "logger.hpp"
 #include "console_log.hpp"
@@ -71,8 +73,12 @@ int DotnetLauncher::hostfxr_launch(const std::string& assembly_path,
             return -1;
         }
 
-        ConsoleLog stdoutLog("DOTNET_ANDROID_STDOUT_FD", "stdout", spdlog::level::info);
-        ConsoleLog stderrLog("DOTNET_ANDROID_STDERR_FD", "stderr", spdlog::level::err);
+        // The installer supplies its own console pipe before initializing CoreCLR.
+        std::optional<ConsoleLog> stdoutLog, stderrLog;
+        if (!std::getenv("DOTNET_ANDROID_STDOUT_FD"))
+            stdoutLog.emplace("DOTNET_ANDROID_STDOUT_FD", "stdout", spdlog::level::info);
+        if (!std::getenv("DOTNET_ANDROID_STDERR_FD"))
+            stderrLog.emplace("DOTNET_ANDROID_STDERR_FD", "stderr", spdlog::level::err);
 
         LOGI("Loading hostfxr...");
         auto hostfxr = dotnethost::Nethost::load_hostfxr();

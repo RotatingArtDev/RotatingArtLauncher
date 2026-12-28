@@ -16,7 +16,8 @@ class LogFilePolicyTest {
         val names = mapOf(
             "" to "ralaunch.log",
             "game" to "ralaunch-game.log",
-            "launcher" to "ralaunch-launcher.log"
+            "launcher" to "ralaunch-launcher.log",
+            "installer" to "ralaunch-installer.log"
         )
         for ((process, name) in names) {
             assertEquals(name, LogFilePolicy.appLogFileName(process))
@@ -48,7 +49,7 @@ class LogFilePolicyTest {
 
     @Test
     fun onlyTwoNumberedBackupsAreManagedPerProcess() {
-        for (base in listOf("ralaunch", "ralaunch-game", "ralaunch-launcher")) {
+        for (base in listOf("ralaunch", "ralaunch-game", "ralaunch-launcher", "ralaunch-installer")) {
             for (index in listOf(3, 10, 19)) {
                 assertFalse(LogFilePolicy.isManagedLogFile(dir.newFile("$base.$index.log")))
             }

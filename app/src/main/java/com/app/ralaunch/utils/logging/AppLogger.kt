@@ -120,7 +120,7 @@ object AppLogger {
         }
     }
 
-    private val activeNames = listOf("", "game", "launcher").map(LogFilePolicy::appLogFileName)
+    private val activeNames = LogFilePolicy.processes.map(LogFilePolicy::appLogFileName)
     private external fun nativeInit()
     private external fun nativeConfigure(path: ByteArray?, priority: Int, sizeMb: Int)
     private external fun nativeLog(priority: Int, message: ByteArray)

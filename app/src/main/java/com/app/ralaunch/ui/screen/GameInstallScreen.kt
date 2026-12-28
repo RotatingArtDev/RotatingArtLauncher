@@ -55,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,11 +68,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -139,10 +142,10 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
         Pane(Strings.importScreen.title) {
             AnimatedContent(
                 targetState = screenState,
-                contentKey = { it.isImporting },
+                contentKey = { it.showsProgress },
                 modifier = Modifier.fillMaxSize(),
                 transitionSpec = {
-                    val direction = if (targetState.isImporting) 1 else -1
+                    val direction = if (targetState.showsProgress) 1 else -1
                     (fadeIn() + slideInVertically { direction * it / 10 }) togetherWith
                         (fadeOut() + slideOutVertically { -direction * it / 10 })
                 },
@@ -153,7 +156,11 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                     if (installation == null) {
                         FilePickers(state, pickGame, pickModLoader)
                     } else {
-                        ImportProgressPanel(installation)
+                        ImportProgressPanel(installation, state.failed)
+                    }
+                    val terminal = state.failedTerminal ?: installation?.terminal
+                    AnimatedVisibility(visible = terminal != null) {
+                        ImportTerminal(terminal.orEmpty(), followOutput = !installation?.terminal.isNullOrBlank())
                     }
 
                     AnimatedContent(
@@ -175,16 +182,21 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                     val height = ButtonDefaults.MediumContainerHeight
                     Button(
                         onClick = {
-                            if (state.isImporting) GameInstallController.cancel()
-                            else GameInstallController.startImport(context.applicationContext)
+                            when {
+                                state.failed -> GameInstallController.dismissError()
+                                state.showsProgress -> GameInstallController.cancel()
+                                else -> GameInstallController.startImport(context.applicationContext)
+                            }
                         },
                         modifier = Modifier.fillMaxWidth().heightIn(min = height),
                         shapes = ButtonDefaults.shapesFor(height),
                         contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
-                        enabled = if (state.isImporting) screenState.canCancel else screenState.canStart
+                        enabled = screenState.failed || screenState.canCancel || screenState.canStart
                     ) {
                         val iconModifier = Modifier.size(ButtonDefaults.iconSizeFor(height))
-                        if (state.isImporting) {
+                        if (state.failed) {
+                            Icon(Icons.Filled.Close, contentDescription = null, modifier = iconModifier)
+                        } else if (state.showsProgress) {
                             LoadingIndicator(iconModifier, color = LocalContentColor.current)
                         } else {
                             Icon(Icons.Filled.Download, contentDescription = null, modifier = iconModifier)
@@ -192,7 +204,8 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                         Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
                         Text(
                             text = when {
-                                !state.isImporting -> Strings.importScreen.start
+                                state.failed -> Strings.close
+                                !state.showsProgress -> Strings.importScreen.start
                                 state.canCancel -> Strings.cancel
                                 else -> Strings.installer.finishing
                             },
@@ -209,6 +222,27 @@ fun GameInstallScreen(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ImportTerminal(output: String, followOutput: Boolean) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(scroll.maxValue, followOutput) {
+        if (followOutput) scroll.scrollTo(scroll.maxValue)
+    }
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).height(200.dp),
+        shape = MaterialTheme.shapes.medium,
+        color = Color.Black
+    ) {
+        Text(
+            text = output,
+            modifier = Modifier.padding(12.dp).verticalScroll(scroll),
+            color = Color.White,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace
+        )
     }
 }
 
@@ -514,7 +548,7 @@ private fun FilePickItem(
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ImportProgressPanel(state: InstallProgress) {
+private fun ImportProgressPanel(state: InstallProgress, failed: Boolean) {
     val progress = state.progress.coerceIn(0, 100)
     val fraction by animateFloatAsState(progress / 100f, label = "Import progress")
     Surface(
@@ -527,7 +561,8 @@ private fun ImportProgressPanel(state: InstallProgress) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = Strings.importScreen.progressTitle,
+                text = if (failed) Strings.installer.failed else Strings.importScreen.progressTitle,
+                color = if (failed) MaterialTheme.colorScheme.error else LocalContentColor.current,
                 style = MaterialTheme.typography.titleMedium
             )
             Text(

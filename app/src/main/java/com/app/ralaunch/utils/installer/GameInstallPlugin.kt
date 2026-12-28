@@ -46,7 +46,12 @@ interface GameInstallPlugin {
     ): GameItem
 }
 
-data class InstallProgress(val message: String, val progress: Int, val canCancel: Boolean = true)
+data class InstallProgress(
+    val message: String,
+    val progress: Int,
+    val canCancel: Boolean = true,
+    val terminal: String? = null
+)
 
 /**
  * 游戏检测结果

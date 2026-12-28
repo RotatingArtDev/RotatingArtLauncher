@@ -89,6 +89,7 @@ android {
     }
 
     buildFeatures {
+        aidl = true
         prefab = true
         compose = true
         buildConfig = true

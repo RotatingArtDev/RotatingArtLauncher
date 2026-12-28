@@ -80,6 +80,8 @@ class RALApp : Application() {
 
         // 初始化运行时管理器（runtimes 目录固定后才能被各组件直接使用）
         RuntimeManager.initialize()
+        // 安装子进程只运行一次 CoreCLR，不要同时重新部署正在使用的补丁。
+        if (getProcessName() == "$packageName:installer") return
         RendererManager.initialize()
 
         // 初始化游戏管理器（games 目录固定后才能被各组件直接使用）

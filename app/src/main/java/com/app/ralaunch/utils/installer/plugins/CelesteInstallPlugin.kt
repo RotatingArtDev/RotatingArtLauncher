@@ -11,7 +11,7 @@ import com.app.ralaunch.utils.installer.GameFileInspector
 import com.app.ralaunch.utils.installer.InstallProgress
 import com.app.ralaunch.utils.installer.ModLoaderDetectResult
 import com.app.ralaunch.utils.modules.PatchModuleHandler
-import com.app.ralaunch.utils.runtime.RuntimeLauncher
+import com.app.ralaunch.utils.launch.runInstaller
 import java.nio.file.Path
 import kotlin.io.path.Path
 import kotlin.io.path.writeText
@@ -87,12 +87,8 @@ class CelesteInstallPlugin : BaseInstallPlugin() {
         }
 
         // 执行 Everest MiniInstaller
-        callback(
-            InstallProgress(
-                Strings.installer.celeste.everest.miniInstaller,
-                90
-            )
-        )
+        val step = InstallProgress(Strings.installer.celeste.everest.miniInstaller, 90, terminal = "")
+        callback(step)
 
         val patches = PatchModuleHandler.getPatchesByIds(
             listOf("ral.everest.miniinstaller.fix")
@@ -104,15 +100,13 @@ class CelesteInstallPlugin : BaseInstallPlugin() {
             )
         }
 
-        val patchResult = RuntimeLauncher.launch(
-            executable = outputDir.resolve("MiniInstaller.dll"),
-            environment = patchEnvironment(patches)
-        )
-        if (patchResult.exitCode != 0) {
-            throw Exception(
-                Strings.installer.celeste.everest.miniInstallerFailed(patchResult.exitCode),
-                patchResult.error?.let { IllegalStateException(it) }
-            )
+        var terminal = ""
+        val exitCode = runInstaller(outputDir.resolve("MiniInstaller.dll"), patchEnvironment(patches)) { chunk ->
+            terminal = (terminal + chunk).takeLast(16 * 1024)
+            callback(step.copy(terminal = terminal))
+        }
+        if (exitCode != 0) {
+            throw Exception(Strings.installer.celeste.everest.miniInstallerFailed(exitCode))
         }
 
         outputDir.resolve("everest-launch.txt")

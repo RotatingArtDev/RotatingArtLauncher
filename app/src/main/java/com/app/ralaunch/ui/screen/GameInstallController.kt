@@ -51,12 +51,36 @@ internal data class GameInstallState(
     val modLoaderFile: PickedFile? = null,
     val loadingSlot: ImportSlot? = null,
     val installation: InstallProgress? = null,
+    val failedTerminal: String? = null,
     val errorMessage: String? = null
 ) {
-    val isImporting get() = installation != null
-    val busy get() = isImporting || loadingSlot != null
+    val showsProgress get() = installation != null
+    val failed get() = failedTerminal != null
+    val busy get() = showsProgress || loadingSlot != null
     val canStart get() = !busy && gameFile != null
     val canCancel get() = installation?.canCancel == true
+
+    fun withFailure(failure: GameInstaller.Result.Failure): GameInstallState {
+        val step = checkNotNull(installation)
+        // 子进程保留输出尾部；无控制台的安装器显示异常和出错位置。
+        val output = buildString {
+            if (!step.terminal.isNullOrBlank()) {
+                appendLine(step.terminal.trimEnd())
+            }
+            append(failure.cause)
+            if (failure.cause.message != failure.message) append("\n${failure.message}")
+            if (step.terminal.isNullOrBlank()) {
+                failure.cause.stackTrace.take(3).forEach { append("\n  at $it") }
+                failure.cause.cause?.let { append("\nCaused by: $it") }
+            }
+        }
+        return copy(
+            installation = step.copy(canCancel = false),
+            failedTerminal = output
+        )
+    }
+
+    fun dismissError() = copy(installation = if (failed) null else installation, failedTerminal = null, errorMessage = null)
 }
 
 /** 进程级导入任务，页面切换或旋转不会打断安装。 */
@@ -117,17 +141,15 @@ internal object GameInstallController {
                 val result = GameInstaller.install(game.gameFile, selection.modLoaderFile?.gameFile) { event ->
                     mutableState.update { it.copy(installation = event) }
                 }
-                val message = when (result) {
+                when (result) {
                     is GameInstaller.Result.Success -> {
                         mutableState.value = GameInstallState()
-                        Strings.importScreen.addedSuccess
+                        Toast.makeText(appContext, Strings.importScreen.addedSuccess, Toast.LENGTH_SHORT).show()
                     }
                     is GameInstaller.Result.Failure -> {
-                        mutableState.value = selection.copy(errorMessage = result.message)
-                        Strings.importScreen.failed(result.message)
+                        mutableState.update { it.withFailure(result) }
                     }
                 }
-                Toast.makeText(appContext, message, Toast.LENGTH_SHORT).show()
             } catch (e: CancellationException) {
                 mutableState.value = selection.copy(errorMessage = Strings.installer.cancelled)
                 throw e
@@ -146,7 +168,7 @@ internal object GameInstallController {
     }
 
     fun dismissError() {
-        mutableState.update { it.copy(errorMessage = null) }
+        mutableState.update { it.dismissError() }
     }
 
     private fun queryDisplayName(context: Context, uri: Uri): String? {
