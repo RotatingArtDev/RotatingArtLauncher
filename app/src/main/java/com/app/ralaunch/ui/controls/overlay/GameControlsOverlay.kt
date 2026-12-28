@@ -233,9 +233,10 @@ private fun GameOverlayContent(
         if (menuState.isInEditMode) EditorPanelLayer(
             controlId = selectedControl?.id,
             panelAlpha = if (menuState.isGhostMode) 0.35f else 1f
-        ) {
+        ) { canvasSize ->
             val copySuffix = Strings.editor.copySuffix
             PropertyPanel(
+                canvasSize = canvasSize,
                 control = selectedControl.takeIf { isPropertyPanelVisible },
                 onUpdate = { updatedControl ->
                     // 更新控件数据 - 使用 id 作为标识

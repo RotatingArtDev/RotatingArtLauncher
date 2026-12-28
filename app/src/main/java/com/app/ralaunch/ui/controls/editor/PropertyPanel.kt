@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -39,9 +40,14 @@ import kotlin.math.roundToInt
 
 private val PropertyPanelWidth = 376.dp
 
+private class PanelPlacement(val openLeft: Boolean, minX: Int) {
+    var offset by mutableStateOf(if (openLeft) Offset(minX.toFloat(), 0f) else Offset.Zero)
+}
+
 @Composable
 internal fun BoxWithConstraintsScope.PropertyPanel(
     control: ControlData?,
+    canvasSize: IntSize,
     onDuplicate: () -> Unit,
     onDelete: () -> Unit,
     onUpdate: (ControlData) -> Unit,
@@ -54,13 +60,22 @@ internal fun BoxWithConstraintsScope.PropertyPanel(
     val panelWidth = minOf(maxWidth, PropertyPanelWidth)
     val minX = with(LocalDensity.current) { panelWidth.roundToPx() } - constraints.maxWidth
     val maxY = constraints.maxHeight * 0.65f
-    var offset by remember(minX, maxY) { mutableStateOf(Offset.Zero) }
+    // 只在打开时选边，调整坐标时不跳位，退出动画沿用原位置。
+    var lastPlacement by remember { mutableStateOf(PanelPlacement(false, 0)) }
+    val placement = remember(control?.id, canvasSize, minX, maxY) {
+        if (control == null) return@remember lastPlacement
+        // x 相对画布宽度，控件宽度相对画布高度。
+        val centerX = control.x * canvasSize.width + control.width * canvasSize.height / 2f
+        PanelPlacement(centerX > canvasSize.width / 2f, minX)
+    }
+    SideEffect { lastPlacement = placement }
+    val openLeft = placement.openLeft
     AnimatedVisibility(
         visible = control != null,
-        enter = slideInHorizontally { it } + fadeIn(),
-        exit = slideOutHorizontally { it } + fadeOut(),
+        enter = slideInHorizontally { if (openLeft) -it else it } + fadeIn(),
+        exit = slideOutHorizontally { if (openLeft) -it else it } + fadeOut(),
         modifier = modifier.align(AbsoluteAlignment.CenterRight)
-            .absoluteOffset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
+            .absoluteOffset { with(placement.offset) { IntOffset(x.roundToInt(), y.roundToInt()) } }
     ) {
         Surface(
             modifier = Modifier.width(panelWidth).fillMaxHeight(),
@@ -74,10 +89,11 @@ internal fun BoxWithConstraintsScope.PropertyPanel(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        Modifier.weight(1f).heightIn(min = 48.dp).pointerInput(minX, maxY) {
+                        Modifier.weight(1f).heightIn(min = 48.dp).pointerInput(placement) {
                             detectDragGestures { change, delta ->
                                 change.consume()
-                                offset = Offset(
+                                val offset = placement.offset
+                                placement.offset = Offset(
                                     (offset.x + delta.x).coerceIn(minX.coerceAtMost(0).toFloat(), 0f),
                                     (offset.y + delta.y).coerceIn(0f, maxY)
                                 )

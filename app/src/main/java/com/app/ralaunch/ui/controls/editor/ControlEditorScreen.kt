@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.app.ralaunch.models.ControlData
@@ -88,7 +89,7 @@ fun ControlEditorScreen(
 
         if (isGridVisible) EditorGrid()
 
-        EditorPanelLayer(selectedControl?.id.takeIf { isPropertyPanelVisible }, chromeAlpha) {
+        EditorPanelLayer(selectedControl?.id.takeIf { isPropertyPanelVisible }, chromeAlpha) { canvasSize ->
             // 点击空白区域关闭菜单和属性面板
             if (isMenuExpanded || isPropertyPanelVisible) {
                 Box(
@@ -128,6 +129,7 @@ fun ControlEditorScreen(
             )
 
             PropertyPanel(
+                canvasSize = canvasSize,
                 control = selectedControl.takeIf { isPropertyPanelVisible },
                 onUpdate = state::updateControl,
                 onClose = { state.selectControl(null) },
@@ -182,15 +184,17 @@ fun ControlEditorScreen(
 internal fun EditorPanelLayer(
     controlId: String?,
     panelAlpha: Float,
-    content: @Composable BoxWithConstraintsScope.() -> Unit
+    content: @Composable BoxWithConstraintsScope.(IntSize) -> Unit
 ) {
     val interaction = remember(controlId) { MutableInteractionSource() }
     CompositionLocalProvider(LocalMouseRangeInteraction provides interaction) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp)
-                .graphicsLayer { alpha = panelAlpha },
-            content = content
-        )
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val canvasSize = IntSize(constraints.maxWidth, constraints.maxHeight)
+            BoxWithConstraints(
+                Modifier.fillMaxSize().displayCutoutPadding().padding(12.dp)
+                    .graphicsLayer { alpha = panelAlpha }
+            ) { content(canvasSize) }
+        }
     }
     if (controlId != null) key(controlId) { MouseRangePreview(interaction) }
 }
