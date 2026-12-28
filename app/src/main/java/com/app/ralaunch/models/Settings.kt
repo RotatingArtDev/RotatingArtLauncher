@@ -126,6 +126,7 @@ data class AppSettings(
     val verboseLogging: Boolean = false,
     val setThreadAffinityToBigCore: Boolean = false,
     val logFileEnabled: Boolean = true,
+    val captureLogcat: Boolean = false,
     val logFileMaxSizeMb: Int = 10,
     val logLevel: String = "INFO",
 

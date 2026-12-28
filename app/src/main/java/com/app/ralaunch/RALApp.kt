@@ -65,8 +65,13 @@ class RALApp : Application() {
         }
         // 每个进程都在首次组合前初始化，避免全局语言状态落在临时 Compose 快照中。
         StringsResource.refreshLanguage()
-        if (isReporter) return
+        if (isReporter) {
+            // 报告进程只启用独立的 Logcat 管道，不加载原生日志库。
+            runCatching { AppLogger.initLogcat(this) }
+            return
+        }
 
+        AppLogger.initLogcat(this)
         // 按当前进程的配置启用日志文件
         AppLogger.updateLoggingConfig()
 

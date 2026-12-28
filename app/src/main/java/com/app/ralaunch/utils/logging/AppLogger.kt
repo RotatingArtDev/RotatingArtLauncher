@@ -1,7 +1,14 @@
 package com.app.ralaunch.utils.logging
 
-import com.app.ralaunch.utils.StoragePaths
 import android.app.Application
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Process
+import androidx.core.content.ContextCompat
+import com.app.ralaunch.RALApp
+import com.app.ralaunch.utils.StoragePaths
 import com.app.ralaunch.config.AppConfig
 import timber.log.Timber
 import java.io.File
@@ -18,6 +25,30 @@ object AppLogger {
         }
     }
 
+    private const val LOGCAT_CONFIG = "com.app.ralaunch.LOGCAT_CONFIG"
+    private var logcat: LogcatCapture? = null
+    private val processName by lazy { Application.getProcessName().substringAfter(':', "") }
+    private val logDir by lazy { File(StoragePaths.logsDirPathFull()).apply { mkdirs() } }
+    private val logSizeMb: Int
+        get() = AppConfig.value.logFileMaxSizeMb.coerceIn(LOG_FILE_MIN_SIZE_MB, LOG_FILE_MAX_SIZE_MB)
+
+    internal fun initLogcat(app: Application) {
+        val main = processName.isEmpty()
+        val capture = LogcatCapture(logDir, processName, if (main) null else Process.myPid())
+        logcat = capture
+        if (main) return // 主进程在 updateLoggingConfig 中应用配置。
+
+        // 已经运行的子进程不会重新加载 settings.json，单独同步抓取开关和大小限制。
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                if (intent.getBooleanExtra("clear", false)) capture.clear()
+                capture.configure(intent.getBooleanExtra("enabled", false), intent.getLongExtra("limit", 0L))
+            }
+        }
+        ContextCompat.registerReceiver(app, receiver, IntentFilter(LOGCAT_CONFIG), ContextCompat.RECEIVER_NOT_EXPORTED)
+        capture.configure(AppConfig.value.captureLogcat, logSizeMb * 1024L * 1024L)
+    }
+
     @Volatile
     private var activeFile: File? = null
 
@@ -27,8 +58,7 @@ object AppLogger {
         // Load only the shared logging backend, not the game runtime or renderer.
         System.loadLibrary("spdlog")
         nativeInit()
-        val process = Application.getProcessName().substringAfter(':', "")
-        activeFile = File(StoragePaths.logsDirPathFull(), LogFilePolicy.appLogFileName(process))
+        activeFile = File(logDir, LogFilePolicy.appLogFileName(processName))
         Timber.plant(object : Timber.Tree() {
             override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
                 // Timber has already appended the throwable's stack trace.
@@ -39,13 +69,23 @@ object AppLogger {
     }
 
     @Synchronized
-    fun updateLoggingConfig() {
+    fun updateLoggingConfig(clearLogcat: Boolean = false) {
         val file = activeFile ?: return
         val config = AppConfig.value
+        val sizeMb = logSizeMb
+        if (processName.isEmpty()) {
+            val limit = sizeMb * 1024L * 1024L
+            logcat?.configure(config.captureLogcat, limit)
+            val app = RALApp.context()
+            app.sendBroadcast(Intent(LOGCAT_CONFIG).setPackage(app.packageName)
+                .putExtra("enabled", config.captureLogcat)
+                .putExtra("limit", limit)
+                .putExtra("clear", clearLogcat))
+        }
         nativeConfigure(
             file.absolutePath.encodeToByteArray().takeIf { config.logFileEnabled },
             LogLevel.fromName(config.logLevel).priority,
-            config.logFileMaxSizeMb.coerceIn(LOG_FILE_MIN_SIZE_MB, LOG_FILE_MAX_SIZE_MB)
+            sizeMb
         )
     }
 
@@ -53,7 +93,9 @@ object AppLogger {
 
     internal fun drainConsole(): String = nativeRead(true).decodeToString()
 
-    fun getLogFiles(): List<File> = activeFile?.parentFile
+    fun getLogFiles(): List<File> = appLogFiles() + LogFilePolicy.logcatFiles(logDir)
+
+    private fun appLogFiles(): List<File> = activeFile?.parentFile
         ?.listFiles { file -> LogFilePolicy.isManagedLogFile(file) }.orEmpty()
         .sortedByDescending { it.lastModified() }
 
@@ -62,7 +104,9 @@ object AppLogger {
         val current = activeFile ?: return
         nativeClear()
         try {
-            for (file in getLogFiles()) {
+            logcat?.clear()
+            LogFilePolicy.logcatFiles(logDir).forEach { it.delete() }
+            for (file in appLogFiles()) {
                 // Other processes may still have their active file open. Truncate
                 // rather than unlinking the inode their sink continues to use.
                 if (file != current && file.name in activeNames) {
@@ -72,7 +116,7 @@ object AppLogger {
                 }
             }
         } finally {
-            updateLoggingConfig()
+            updateLoggingConfig(clearLogcat = true)
         }
     }
 

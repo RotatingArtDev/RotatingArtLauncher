@@ -1,7 +1,9 @@
 package com.app.ralaunch.ui.screen.settings
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -101,7 +103,8 @@ fun AdvancedScreen() {
     var sharingLogs by remember { mutableStateOf(false) }
     var killUI by remember { mutableStateOf(false) }
     val settings by AppConfig.state.collectAsStateWithLifecycle()
-    val logFileEnabled = settings.logFileEnabled
+    val logSizeEnabled = settings.logFileEnabled || settings.captureLogcat
+    val canReadSystemLogs = context.checkSelfPermission(Manifest.permission.READ_LOGS) == PackageManager.PERMISSION_GRANTED
     val logLevel = settings.logLevel
     val logFileMaxSizeMb = settings.logFileMaxSizeMb
 
@@ -113,15 +116,18 @@ fun AdvancedScreen() {
         if (uri != null) {
             scope.launch {
                 try {
-                    val zipFile = exportLogsToZip(context)
-                    if (zipFile != null) {
-                        context.contentResolver.openOutputStream(uri)
-                            ?.use { outputStream ->
-                                zipFile.inputStream().use { inputStream ->
-                                    inputStream.copyTo(outputStream)
-                                }
+                    val exported = withContext(Dispatchers.IO) {
+                        val zipFile = exportLogsToZip(context) ?: return@withContext false
+                        try {
+                            checkNotNull(context.contentResolver.openOutputStream(uri)).use { output ->
+                                zipFile.inputStream().use { it.copyTo(output) }
                             }
-                        // Clean up temp file
+                            true
+                        } finally {
+                            zipFile.delete()
+                        }
+                    }
+                    if (exported) {
                         snackbarHostState.showSnackbar(
                             message = Strings.settings.advanced.logsExported,
                             duration = SnackbarDuration.Short
@@ -132,7 +138,8 @@ fun AdvancedScreen() {
                             duration = SnackbarDuration.Short
                         )
                     }
-                    zipFile?.delete()
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     snackbarHostState.showSnackbar(
                         message = Strings.settings.advanced.exportFailed(
@@ -162,9 +169,25 @@ fun AdvancedScreen() {
                     description = Strings.settings.advanced.enableLogFileDesc,
                     trailingContent = {
                         Switch(
-                            checked = logFileEnabled,
+                            checked = settings.logFileEnabled,
                             onCheckedChange = {
                                 AppConfig.s.logFileEnabled = it
+                                AppLogger.updateLoggingConfig()
+                            }
+                        )
+                    }
+                )
+
+                SettingItem(
+                    icon = Icons.Rounded.Description,
+                    title = Strings.settings.advanced.captureLogcat,
+                    description = if (canReadSystemLogs) Strings.settings.advanced.captureLogcatDesc
+                        else Strings.settings.advanced.captureLogcatRestricted,
+                    trailingContent = {
+                        Switch(
+                            checked = settings.captureLogcat,
+                            onCheckedChange = {
+                                AppConfig.s.captureLogcat = it
                                 AppLogger.updateLoggingConfig()
                             }
                         )
@@ -188,7 +211,7 @@ fun AdvancedScreen() {
                     icon = Icons.Rounded.Storage,
                     title = Strings.settings.advanced.logMaxSize,
                     description = Strings.settings.advanced.logMaxSizeDesc(logFileMaxSizeMb),
-                    enabled = logFileEnabled,
+                    enabled = logSizeEnabled,
                     value = "${logFileMaxSizeMb}MB",
                     belowContent = {
                         Column(
@@ -201,7 +224,7 @@ fun AdvancedScreen() {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Slider(
-                                    enabled = logFileEnabled,
+                                    enabled = logSizeEnabled,
                                     value = logFileMaxSizeMb.toFloat(),
                                     onValueChange = { newValue ->
                                         // 拖动期间仅更新内存态，松手才落盘
