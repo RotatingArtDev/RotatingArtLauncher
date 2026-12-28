@@ -17,18 +17,24 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.platform.LocalFocusManager
-import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import com.app.ralaunch.strings.StringsResource.Strings
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /*******************************************************************************
  * RotatingArtLauncher - MainScreen
@@ -55,8 +61,8 @@ import com.app.ralaunch.strings.StringsResource.Strings
 
 enum class MainTab { Games, ImportGame, Controls, Plugins, Settings }
 
-internal fun tabAnimationStart(current: Int, target: Int): Int =
-    current.coerceIn(target - 1, target + 1)
+internal fun shouldFadeBetweenTabs(source: Int, target: Int): Boolean =
+    abs(target - source) > 2
 
 private data class TabDestination(
     val label: String,
@@ -96,20 +102,28 @@ internal fun MainPager(
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
     val motion = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    var pageAlpha by remember { mutableFloatStateOf(1f) }
+
     fun select(tab: MainTab) {
         scope.launch {
             val target = tab.ordinal
             pager.scroll(MutatePriority.PreventUserInput) {
-                with(pager) {
-                    updateTargetPage(target)
-                    // Skip intermediate pages, preserving partial scrolls on adjacent moves.
-                    val start = tabAnimationStart(currentPage, target)
-                    if (start != currentPage) updateCurrentPage(start)
+                with(pager) { updateTargetPage(target) }
+                if (shouldFadeBetweenTabs(pager.currentPage, target)) {
+                    val fade = tween<Float>(PageSlideMillis / 2)
+                    try {
+                        animate(1f, 0f, animationSpec = fade) { value, _ -> pageAlpha = value }
+                        with(pager) { updateCurrentPage(target) }
+                        animate(0f, 1f, animationSpec = fade) { value, _ -> pageAlpha = value }
+                    } finally {
+                        pageAlpha = 1f
+                    }
+                } else {
+                    val distance = pager.getOffsetDistanceInPages(target) * pager.layoutInfo.pageSize
+                    var moved = 0f
+                    animate(0f, distance, animationSpec = motion) { value, _ -> moved += scrollBy(value - moved) }
+                    with(pager) { updateCurrentPage(target) }
                 }
-                val distance = pager.getOffsetDistanceInPages(target) * pager.layoutInfo.pageSize
-                var moved = 0f
-                animate(0f, distance, animationSpec = motion) { value, _ -> moved += scrollBy(value - moved) }
-                with(pager) { updateCurrentPage(target) }
             }
         }
     }
@@ -157,6 +171,7 @@ internal fun MainPager(
             HorizontalPager(
                 state = pager,
                 modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding)
+                    .graphicsLayer { alpha = pageAlpha }
             ) { page ->
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pageScrollSpec) {
                     when (tabs[page]) {

@@ -25,12 +25,15 @@ class MainNavigationTest {
     }
 
     @Test
-    fun tabAnimationOnlyCoversTheLastPage() {
-        assertEquals(1, tabAnimationStart(5, 0))
-        assertEquals(4, tabAnimationStart(0, 5))
-        assertEquals(2, tabAnimationStart(3, 1))
-        assertEquals(1, tabAnimationStart(1, 2))
-        assertEquals(2, tabAnimationStart(2, 2))
+    fun tabAnimationFadesOnlyWithMoreThanOneInterveningPage() {
+        for (distance in 0..2) {
+            assertFalse(shouldFadeBetweenTabs(0, distance))
+            assertFalse(shouldFadeBetweenTabs(distance, 0))
+        }
+        for (distance in 3..4) {
+            assertTrue(shouldFadeBetweenTabs(0, distance))
+            assertTrue(shouldFadeBetweenTabs(distance, 0))
+        }
     }
 
     @Test
