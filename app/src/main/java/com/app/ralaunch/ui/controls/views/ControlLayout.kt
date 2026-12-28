@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.util.AttributeSet
 import android.util.Size
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
@@ -144,7 +145,8 @@ class ControlLayout @JvmOverloads constructor(
             val view = control as View
             view.isFocusable = false
             configureMode(view)
-            addView(view, LayoutParams(0, 0))
+            // 控件包坐标以画布左上角为原点，不随界面方向镜像。
+            addView(view, LayoutParams(0, 0, Gravity.TOP or Gravity.LEFT))
         }
         canvasWidth = 0 // 下一次测量时按实际画布统一定位。
         return true

@@ -12,6 +12,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -108,7 +109,7 @@ internal fun FloatingControlMenu(
             val maxY = (constraints.maxHeight - size.height).coerceAtLeast(0)
             AnimatedVisibility(
                 visible = state.isExpanded,
-                modifier = Modifier.absoluteOffset {
+                modifier = Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset {
                     IntOffset(offset.x.roundToInt().coerceIn(0, maxX), offset.y.roundToInt().coerceIn(0, maxY))
                 },
                 enter = fadeIn() + slideInHorizontally { -it / 3 },

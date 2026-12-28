@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -43,7 +44,7 @@ internal fun BoxWithConstraintsScope.EditorMenuButton(
     if (!visible) return
     FloatingActionButton(
         onClick = onClick,
-        modifier = Modifier.size(size)
+        modifier = Modifier.align(AbsoluteAlignment.TopLeft).size(size)
             .absoluteOffset {
                 IntOffset(offset.x.roundToInt().coerceIn(0, maxX), offset.y.roundToInt().coerceIn(0, maxY))
             }

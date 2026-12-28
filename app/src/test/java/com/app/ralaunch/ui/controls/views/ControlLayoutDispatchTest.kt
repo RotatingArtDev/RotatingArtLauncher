@@ -91,6 +91,24 @@ class ControlLayoutDispatchTest {
         }
     }
 
+    @Test fun rtlKeepsPhysicalButtonPositionsAndHitTargetsAfterResize() {
+        val host = create(button(0.1f), button(0.6f).apply { keycode = KeyCode.KEYBOARD_B })
+        host.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        for (scale in 1..2) {
+            host.resize(400 * scale, 200 * scale)
+            assertEquals(View.LAYOUT_DIRECTION_RTL, host.layoutDirection)
+            assertEquals(40 * scale, host.getChildAt(0).left)
+            assertEquals(240 * scale, host.getChildAt(1).left)
+            for ((x, key) in listOf(90 to KeyCode.KEYBOARD_A, 290 to KeyCode.KEYBOARD_B)) {
+                keys.clear()
+                host.touch(ACTION_DOWN, 0 to x * scale)
+                host.touch(ACTION_UP, 0 to x * scale)
+                assertEquals(listOf(key to true, key to false), keys)
+            }
+            assertTrue(game.isEmpty())
+        }
+    }
+
     @Test fun mixedGestureProjectsOnlyGamePointersAndRemapsIndices() {
         val host = create(button())
         host.touch(ACTION_DOWN, 7 to 50)
