@@ -26,8 +26,8 @@ android {
         applicationId = "com.app.ralaunch"
         minSdk = 28
         targetSdk = 37
-        versionCode = 4
-        versionName = "2.1.1"
+        versionCode = 5
+        versionName = "3.0.0"
 
         externalNativeBuild {
             cmake {
