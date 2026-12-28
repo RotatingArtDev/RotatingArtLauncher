@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -404,12 +403,6 @@ private fun ActionButtons(
                 onClick = onRequestPermissions,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    painter = painterResource(android.R.drawable.ic_menu_manage),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(Strings.initialization.grantFileAccess)
             }
         }
@@ -421,12 +414,6 @@ private fun ActionButtons(
                     contentColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Icon(
-                    painter = painterResource(android.R.drawable.ic_menu_close_clear_cancel),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(Strings.initialization.cancelInstall)
             }
         }
@@ -435,12 +422,6 @@ private fun ActionButtons(
                 onClick = onReset,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    painter = painterResource(android.R.drawable.ic_menu_revert),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(Strings.initialization.reinstall)
             }
         }
@@ -450,12 +431,6 @@ private fun ActionButtons(
                 enabled = hasPermissions && !isExtracting && !isComplete,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(
-                    painter = painterResource(android.R.drawable.ic_menu_save),
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
                 Text(Strings.initialization.startInstall)
             }
         }

@@ -2,7 +2,6 @@ package com.app.ralaunch.ui.screen.settings
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -163,7 +162,7 @@ fun LauncherScreen() {
             if (fixResult.success) {
                 assetCheckResult = AssetIntegrityChecker.checkIntegrity(context)
                 snackbarHostState.showSnackbar(
-                    message = "✅ ${fixResult.message}",
+                    message = fixResult.message,
                     duration = SnackbarDuration.Long
                 )
             } else {
@@ -338,25 +337,11 @@ internal fun AssetCheckResultDialog(
                         Spacer(modifier = Modifier.height(16.dp))
 
                         result.issues.forEach { issue ->
-                            Row(
-                                modifier = Modifier.padding(vertical = 4.dp)
-                            ) {
-                                Text(
-                                    text = when (issue.type) {
-                                        AssetIntegrityChecker.CheckResult.IssueType.MISSING_FILE -> "⚠️"
-                                        AssetIntegrityChecker.CheckResult.IssueType.EMPTY_FILE -> "⚠️"
-                                        AssetIntegrityChecker.CheckResult.IssueType.DIRECTORY_MISSING -> "❌"
-                                        AssetIntegrityChecker.CheckResult.IssueType.VERSION_MISMATCH -> "ℹ️"
-                                        AssetIntegrityChecker.CheckResult.IssueType.CORRUPTED_FILE -> "⚠️"
-                                        AssetIntegrityChecker.CheckResult.IssueType.PERMISSION_ERROR -> "🔒"
-                                    },
-                                    modifier = Modifier.padding(end = 8.dp)
-                                )
-                                Text(
-                                    text = issue.description,
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
+                            Text(
+                                text = issue.description,
+                                modifier = Modifier.padding(vertical = 4.dp),
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
 
                         val canFix = result.issues.any { it.canAutoFix }
