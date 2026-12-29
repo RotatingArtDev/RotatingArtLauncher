@@ -4,6 +4,8 @@ set(SDL_VIDEO_OPENGL_EGL ON CACHE BOOL "" FORCE)
 set(SDL_OPENGLES        ON CACHE BOOL "" FORCE)
 
 add_compile_definitions(SDL_VIDEO_OPENGL_GL4ES)
+# RAL: SDL's own source globs already include its RAL_*.c adapters.
+# Only launcher-owned adapters outside the submodule need target_sources below.
 add_subdirectory(${LIBS_DIR}/SDL)
 # SDL_SendKeyboardKey is internal to SDL2; keep the virtual keyboard adapter in that target.
 target_sources(SDL2 PRIVATE

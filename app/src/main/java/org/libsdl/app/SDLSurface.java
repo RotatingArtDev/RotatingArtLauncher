@@ -1,5 +1,6 @@
 package org.libsdl.app;
 
+
 import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.hardware.Sensor;
@@ -8,7 +9,7 @@ import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Build;
 import android.util.DisplayMetrics;
-import timber.log.Timber;
+import org.libsdl.app.ral.Log; // RAL: Route SDL logs through Timber.
 import android.view.Display;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -19,7 +20,6 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.view.WindowManager;
 
-import com.app.ralaunch.config.AppConfig;
 
 /**
     SDLSurface. This is what we draw on, so we need to know when it's created
@@ -29,8 +29,6 @@ import com.app.ralaunch.config.AppConfig;
 */
 public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
     View.OnKeyListener, View.OnTouchListener, SensorEventListener  {
-
-    private static final String TAG = "SDLSurface";
 
     // Sensors
     protected SensorManager mSensorManager;
@@ -85,13 +83,14 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
     // Called when we have a valid drawing surface
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
-
+        Log.v("SDL", "surfaceCreated()");
         SDLActivity.onNativeSurfaceCreated();
     }
 
     // Called when we lose the surface
     @Override
     public void surfaceDestroyed(SurfaceHolder holder) {
+        Log.v("SDL", "surfaceDestroyed()");
 
         // Transition to pause, if needed
         SDLActivity.mNextNativeState = SDLActivity.NativeState.PAUSED;
@@ -105,6 +104,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
     @Override
     public void surfaceChanged(SurfaceHolder holder,
                                int format, int width, int height) {
+        Log.v("SDL", "surfaceChanged()");
 
         if (SDLActivity.mSingleton == null) {
             return;
@@ -130,12 +130,9 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
             SDLActivity.getContext().notifyAll();
         }
 
-        float refreshRate = mDisplay.getRefreshRate();
-        Timber.tag(TAG).i("surfaceChanged: " +
-                width + "x" + height +
-                " (device " + nDeviceWidth + "x" + nDeviceHeight + "), refresh=" + refreshRate + "Hz");
-
-        SDLActivity.nativeSetScreenResolution(width, height, nDeviceWidth, nDeviceHeight, refreshRate);
+        Log.v("SDL", "Window size: " + width + "x" + height);
+        Log.v("SDL", "Device size: " + nDeviceWidth + "x" + nDeviceHeight);
+        SDLActivity.nativeSetScreenResolution(width, height, nDeviceWidth, nDeviceHeight, mDisplay.getRefreshRate());
         SDLActivity.onNativeResize();
 
         // Prevent a screen distortion glitch,
@@ -159,7 +156,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
            double max = Math.max(mWidth, mHeight);
 
            if (max / min < 1.20) {
-
+              Log.v("SDL", "Don't skip on such aspect-ratio. Could be a square resolution.");
               skip = false;
            }
         }
@@ -168,14 +165,14 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
         if (skip) {
             if (Build.VERSION.SDK_INT >= 24 /* Android 7.0 (N) */) {
                 if (SDLActivity.mSingleton.isInMultiWindowMode()) {
-
+                    Log.v("SDL", "Don't skip in Multi-Window");
                     skip = false;
                 }
             }
         }
 
         if (skip) {
-
+           Log.v("SDL", "Skip .. Surface is not ready.");
            mIsSurfaceReady = false;
            return;
         }
@@ -238,14 +235,6 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
 
             SDLActivity.onNativeMouse(mouseButton, action, x, y, motionListener.inRelativeMode());
         } else {
-            // ControlLayout 已将游戏触点投影成独立的 MotionEvent 序列。
-
-            // if touch events are disabled in settings, do not report any touches
-            if (!AppConfig.INSTANCE.getC().getTouchEventEnabled()) {
-                // handle touches
-                return true;
-            }
-
             switch(action) {
                 case MotionEvent.ACTION_MOVE:
                     for (i = 0; i < pointerCount; i++) {
@@ -311,7 +300,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
 
     // Sensor events
     public void enableSensor(int sensortype, boolean enabled) {
-
+        // TODO: This uses getDefaultSensor - what if we have >1 accels?
         if (enabled) {
             mSensorManager.registerListener(this,
                             mSensorManager.getDefaultSensor(sensortype),
@@ -324,7 +313,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
-
+        // TODO
     }
 
     @Override
@@ -368,6 +357,7 @@ public class SDLSurface extends SurfaceView implements SurfaceHolder.Callback,
             SDLActivity.onNativeAccel(-x / SensorManager.GRAVITY_EARTH,
                                       y / SensorManager.GRAVITY_EARTH,
                                       event.values[2] / SensorManager.GRAVITY_EARTH);
+
 
         }
     }

@@ -7,7 +7,7 @@
 
 void RAL_NotifyFramePresented(void)
 {
-    /* Android_GLES_SwapWindow holds Android_ActivityMutex for both backends.
+    /* Both the SDL EGL swap and RAL OSMesa callback hold Android_ActivityMutex.
      * Each game runs in its own process, including across Surface recreation. */
     static SDL_bool sent = SDL_FALSE;
     if (!sent && SDL_AndroidSendMessage(COMMAND_FIRST_FRAME, 0) == 0) {

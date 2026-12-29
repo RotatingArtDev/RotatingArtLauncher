@@ -9,7 +9,7 @@ import android.media.AudioRecord;
 import android.media.AudioTrack;
 import android.media.MediaRecorder;
 import android.os.Build;
-import timber.log.Timber;
+import org.libsdl.app.ral.Log; // RAL: Route SDL logs through Timber.
 
 import java.util.Arrays;
 
@@ -76,6 +76,8 @@ public class SDLAudioManager {
         int sampleSize;
         int frameSize;
 
+        Log.v(TAG, "Opening " + (isCapture ? "capture" : "playback") + ", requested " + desiredFrames + " frames of " + desiredChannels + " channel " + getAudioFormatString(audioFormat) + " audio at " + sampleRate + " Hz");
+
         /* On older devices let's use known good settings */
         if (Build.VERSION.SDK_INT < 21 /* Android 5.0 (LOLLIPOP) */) {
             if (desiredChannels > 2) {
@@ -110,7 +112,7 @@ public class SDLAudioManager {
             sampleSize = 4;
             break;
         default:
-
+            Log.v(TAG, "Requested format " + audioFormat + ", getting ENCODING_PCM_16BIT");
             audioFormat = AudioFormat.ENCODING_PCM_16BIT;
             sampleSize = 2;
             break;
@@ -125,7 +127,7 @@ public class SDLAudioManager {
                 channelConfig = AudioFormat.CHANNEL_IN_STEREO;
                 break;
             default:
-
+                Log.v(TAG, "Requested " + desiredChannels + " channels, getting stereo");
                 desiredChannels = 2;
                 channelConfig = AudioFormat.CHANNEL_IN_STEREO;
                 break;
@@ -157,52 +159,53 @@ public class SDLAudioManager {
                 if (Build.VERSION.SDK_INT >= 23 /* Android 6.0 (M) */) {
                     channelConfig = AudioFormat.CHANNEL_OUT_7POINT1_SURROUND;
                 } else {
-
+                    Log.v(TAG, "Requested " + desiredChannels + " channels, getting 5.1 surround");
                     desiredChannels = 6;
                     channelConfig = AudioFormat.CHANNEL_OUT_5POINT1;
                 }
                 break;
             default:
-
+                Log.v(TAG, "Requested " + desiredChannels + " channels, getting stereo");
                 desiredChannels = 2;
                 channelConfig = AudioFormat.CHANNEL_OUT_STEREO;
                 break;
             }
 
 /*
+            Log.v(TAG, "Speaker configuration (and order of channels):");
 
             if ((channelConfig & 0x00000004) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_FRONT_LEFT");
             }
             if ((channelConfig & 0x00000008) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_FRONT_RIGHT");
             }
             if ((channelConfig & 0x00000010) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_FRONT_CENTER");
             }
             if ((channelConfig & 0x00000020) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_LOW_FREQUENCY");
             }
             if ((channelConfig & 0x00000040) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_BACK_LEFT");
             }
             if ((channelConfig & 0x00000080) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_BACK_RIGHT");
             }
             if ((channelConfig & 0x00000100) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_FRONT_LEFT_OF_CENTER");
             }
             if ((channelConfig & 0x00000200) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_FRONT_RIGHT_OF_CENTER");
             }
             if ((channelConfig & 0x00000400) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_BACK_CENTER");
             }
             if ((channelConfig & 0x00000800) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_SIDE_LEFT");
             }
             if ((channelConfig & 0x00001000) != 0) {
-
+                Log.v(TAG, "   CHANNEL_OUT_SIDE_RIGHT");
             }
 */
         }
@@ -228,7 +231,7 @@ public class SDLAudioManager {
 
                 // see notes about AudioTrack state in audioOpen(), above. Probably also applies here.
                 if (mAudioRecord.getState() != AudioRecord.STATE_INITIALIZED) {
-                    Timber.tag(TAG).e("Failed during initialization of AudioRecord");
+                    Log.e(TAG, "Failed during initialization of AudioRecord");
                     mAudioRecord.release();
                     mAudioRecord = null;
                     return null;
@@ -255,7 +258,7 @@ public class SDLAudioManager {
                 if (mAudioTrack.getState() != AudioTrack.STATE_INITIALIZED) {
                     /* Try again, with safer values */
 
-                    Timber.tag(TAG).e("Failed during initialization of Audio Track");
+                    Log.e(TAG, "Failed during initialization of Audio Track");
                     mAudioTrack.release();
                     mAudioTrack = null;
                     return null;
@@ -273,6 +276,8 @@ public class SDLAudioManager {
             results[2] = mAudioTrack.getChannelCount();
         }
         results[3] = desiredFrames;
+
+        Log.v(TAG, "Opening " + (isCapture ? "capture" : "playback") + ", got " + results[3] + " frames of " + results[2] + " channel " + getAudioFormatString(results[1]) + " audio at " + results[0] + " Hz");
 
         return results;
     }
@@ -351,12 +356,12 @@ public class SDLAudioManager {
      */
     public static void audioWriteFloatBuffer(float[] buffer) {
         if (mAudioTrack == null) {
-            Timber.tag(TAG).e("Attempted to make audio call with uninitialized audio!");
+            Log.e(TAG, "Attempted to make audio call with uninitialized audio!");
             return;
         }
 
         if (android.os.Build.VERSION.SDK_INT < 21 /* Android 5.0 (LOLLIPOP) */) {
-            Timber.tag(TAG).e("Attempted to make an incompatible audio call with uninitialized audio! (floating-point output is supported since Android 5.0 Lollipop)");
+            Log.e(TAG, "Attempted to make an incompatible audio call with uninitialized audio! (floating-point output is supported since Android 5.0 Lollipop)");
             return;
         }
 
@@ -371,7 +376,7 @@ public class SDLAudioManager {
                     // Nom nom
                 }
             } else {
-                Timber.tag(TAG).w("SDL audio: error return from write(float)");
+                Log.w(TAG, "SDL audio: error return from write(float)");
                 return;
             }
         }
@@ -382,7 +387,7 @@ public class SDLAudioManager {
      */
     public static void audioWriteShortBuffer(short[] buffer) {
         if (mAudioTrack == null) {
-            Timber.tag(TAG).e("Attempted to make audio call with uninitialized audio!");
+            Log.e(TAG, "Attempted to make audio call with uninitialized audio!");
             return;
         }
 
@@ -397,7 +402,7 @@ public class SDLAudioManager {
                     // Nom nom
                 }
             } else {
-                Timber.tag(TAG).w("SDL audio: error return from write(short)");
+                Log.w(TAG, "SDL audio: error return from write(short)");
                 return;
             }
         }
@@ -408,7 +413,7 @@ public class SDLAudioManager {
      */
     public static void audioWriteByteBuffer(byte[] buffer) {
         if (mAudioTrack == null) {
-            Timber.tag(TAG).e("Attempted to make audio call with uninitialized audio!");
+            Log.e(TAG, "Attempted to make audio call with uninitialized audio!");
             return;
         }
 
@@ -423,7 +428,7 @@ public class SDLAudioManager {
                     // Nom nom
                 }
             } else {
-                Timber.tag(TAG).w("SDL audio: error return from write(byte)");
+                Log.w(TAG, "SDL audio: error return from write(byte)");
                 return;
             }
         }
@@ -496,7 +501,7 @@ public class SDLAudioManager {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO);
 
         } catch (Exception e) {
-
+            Log.v(TAG, "modify thread properties failed " + e.toString());
         }
     }
 

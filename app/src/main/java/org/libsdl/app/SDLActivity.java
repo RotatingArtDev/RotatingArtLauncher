@@ -25,8 +25,9 @@ import android.os.Handler;
 import android.os.Message;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.Selection;
 import android.util.DisplayMetrics;
-import timber.log.Timber;
+import org.libsdl.app.ral.Log; // RAL: Route SDL logs through Timber.
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.Gravity;
@@ -49,21 +50,22 @@ import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.fragment.app.FragmentActivity;
-
 import java.util.Hashtable;
 import java.util.Locale;
+
 
 /**
     SDL Activity
 */
-public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisibilityChangeListener {
+// RAL: The game overlay needs an AndroidX lifecycle and saved-state owner.
+public class SDLActivity extends androidx.fragment.app.FragmentActivity implements View.OnSystemUiVisibilityChangeListener {
     private static final String TAG = "SDL";
     private static final int SDL_MAJOR_VERSION = 2;
     private static final int SDL_MINOR_VERSION = 30;
     private static final int SDL_MICRO_VERSION = 1;
 /*
     // Display InputType.SOURCE/CLASS of events and devices
+    //
     // SDLActivity.debugSource(device.getSources(), "device[" + device.getName() + "]");
     // SDLActivity.debugSource(event.getSource(), "event");
     public static void debugSource(int sources, String prefix) {
@@ -79,6 +81,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
         if ((s & InputDevice.SOURCE_CLASS_POINTER) != 0)    cls += " POINTER";
         if ((s & InputDevice.SOURCE_CLASS_POSITION) != 0)   cls += " POSITION";
         if ((s & InputDevice.SOURCE_CLASS_TRACKBALL) != 0)  cls += " TRACKBALL";
+
 
         int s2 = s_copy & ~InputDevice.SOURCE_ANY; // keep class bits
         s2 &= ~(  InputDevice.SOURCE_CLASS_BUTTON
@@ -163,6 +166,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
         if (s2 != 0) src += " Some_Unkown";
 
+        Log.v(TAG, prefix + "int=" + s_copy + " CLASS={" + cls + " } source(s):" + src);
     }
 */
 
@@ -316,13 +320,15 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
     // Setup
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
+        Log.v(TAG, "Device: " + Build.DEVICE);
+        Log.v(TAG, "Model: " + Build.MODEL);
+        Log.v(TAG, "onCreate()");
         super.onCreate(savedInstanceState);
 
         try {
             Thread.currentThread().setName("SDLActivity");
         } catch (Exception e) {
-
+            Log.v(TAG, "modify thread properties failed " + e.toString());
         }
 
         // Load shared libraries
@@ -331,11 +337,11 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
             loadLibraries();
             mBrokenLibraries = false; /* success */
         } catch(UnsatisfiedLinkError e) {
-            Timber.tag(TAG).e(e);
+            Log.e(TAG, "Could not load SDL libraries", e); // RAL: Include the stack in game logs.
             mBrokenLibraries = true;
             errorMsgBrokenLib = e.getMessage();
         } catch(Exception e) {
-            Timber.tag(TAG).e(e);
+            Log.e(TAG, "Could not load SDL libraries", e); // RAL: Include the stack in game logs.
             mBrokenLibraries = true;
             errorMsgBrokenLib = e.getMessage();
         }
@@ -409,8 +415,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
         setContentView(mLayout);
 
-        // Keep the theme's initial mode. A queued windowed command would undo
-        // GameActivity's fullscreen setup after onCreate and resize the overlay.
+        // RAL: A queued windowed command would undo GameActivity's fullscreen setup.
         mFullscreenModeActive = (getWindow().getAttributes().flags & WindowManager.LayoutParams.FLAG_FULLSCREEN) != 0;
 
         getWindow().getDecorView().setOnSystemUiVisibilityChangeListener(this);
@@ -420,7 +425,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
         if (intent != null && intent.getData() != null) {
             String filename = intent.getData().getPath();
             if (filename != null) {
-
+                Log.v(TAG, "Got filename: " + filename);
                 SDLActivity.onNativeDropFile(filename);
             }
         }
@@ -451,7 +456,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
     // Events
     @Override
     protected void onPause() {
-
+        Log.v(TAG, "onPause()");
         super.onPause();
 
         if (mHIDDeviceManager != null) {
@@ -464,7 +469,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
     @Override
     protected void onResume() {
-
+        Log.v(TAG, "onResume()");
         super.onResume();
 
         if (mHIDDeviceManager != null) {
@@ -477,7 +482,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
     @Override
     protected void onStop() {
-
+        Log.v(TAG, "onStop()");
         super.onStop();
         if (mHasMultiWindow) {
             pauseNativeThread();
@@ -486,7 +491,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
     @Override
     protected void onStart() {
-
+        Log.v(TAG, "onStart()");
         super.onStart();
         if (mHasMultiWindow) {
             resumeNativeThread();
@@ -526,6 +531,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        Log.v(TAG, "onWindowFocusChanged(): " + hasFocus);
 
         if (SDLActivity.mBrokenLibraries) {
            return;
@@ -550,7 +556,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
     @Override
     public void onLowMemory() {
-
+        Log.v(TAG, "onLowMemory()");
         super.onLowMemory();
 
         if (SDLActivity.mBrokenLibraries) {
@@ -562,7 +568,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
-
+        Log.v(TAG, "onConfigurationChanged()");
         super.onConfigurationChanged(newConfig);
 
         if (SDLActivity.mBrokenLibraries) {
@@ -577,6 +583,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
     @Override
     protected void onDestroy() {
+        Log.v(TAG, "onDestroy()");
 
         if (mHIDDeviceManager != null) {
             HIDDeviceManager.release(mHIDDeviceManager);
@@ -599,7 +606,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
             try {
                 SDLActivity.mSDLThread.join();
             } catch(Exception e) {
-
+                Log.v(TAG, "Problem stopping SDLThread: " + e);
             }
         }
 
@@ -611,8 +618,10 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
     @Override
     public void onBackPressed() {
         // Check if we want to block the back button in case of mouse right click.
+        //
         // If we do, the normal hardware back button will no longer work and people have to use home,
         // but the mouse right click will work.
+        //
         boolean trapBack = SDLActivity.nativeGetHintBoolean("SDL_ANDROID_TRAP_BACK_BUTTON", false);
         if (trapBack) {
             // Exit and let the mouse handler handle this button (if appropriate)
@@ -696,18 +705,16 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
         // Try a transition to resumed state
         if (mNextNativeState == NativeState.RESUMED) {
-            // 添加 mSurface null 检查防止 NullPointerException
-            // 当 SDL_Init 从其他线程调用时，mSurface 可能还未初始化
+            // RAL: Focus may arrive before the game surface is attached.
             if (mSurface != null && mSurface.mIsSurfaceReady && mHasFocus && mIsResumedCalled) {
                 if (mSDLThread == null) {
                     // This is the entry point to the C app.
                     // Start up the C app thread and enable sensor input for the first time
+                    // FIXME: Why aren't we enabling sensor input at start?
 
-                    // [WARN] 关键：为 SDL 主线程设置 16MB 栈大小（防止栈溢出）
-                    // 复杂游戏 + SDL JNI回调 需要更大的栈空间
-                    mSDLThread = new Thread(null, new SDLMain(), "SDLThread", 8 * 1024 * 1024); // 16MB stack
+                    // RAL: Managed games need a larger stack (8 MiB) and high thread priority.
+                    mSDLThread = new Thread(null, new SDLMain(), "SDLThread", 8 * 1024 * 1024);
                     mSDLThread.setPriority(Thread.MAX_PRIORITY);
-                    
                     mSurface.enableSensor(Sensor.TYPE_ACCELEROMETER, true);
                     mSDLThread.start();
 
@@ -722,11 +729,9 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
         }
     }
 
-    protected void Main(String[] args) {
-        String library = getMainSharedObject();
-        String function = getMainFunction();
-
-        nativeRunMain(library, function, args);
+    // RAL: Allow the launcher to start the managed runtime on SDL's main thread.
+    protected void runMain(String library, String function, String[] arguments) {
+        nativeRunMain(library, function, arguments);
     }
 
     // Messages from the SDLMain thread
@@ -761,7 +766,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
         public void handleMessage(Message msg) {
             Context context = SDL.getContext();
             if (context == null) {
-                Timber.tag(TAG).e("error handling message, getContext() returned null");
+                Log.e(TAG, "error handling message, getContext() returned null");
                 return;
             }
             switch (msg.arg1) {
@@ -769,7 +774,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                 if (context instanceof Activity) {
                     ((Activity) context).setTitle((String)msg.obj);
                 } else {
-                    Timber.tag(TAG).e("error handling message, getContext() returned no Activity");
+                    Log.e(TAG, "error handling message, getContext() returned no Activity");
                 }
                 break;
             case COMMAND_CHANGE_WINDOW_STYLE:
@@ -797,7 +802,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                             }
                         }
                     } else {
-                        Timber.tag(TAG).e("error handling message, getContext() returned no Activity");
+                        Log.e(TAG, "error handling message, getContext() returned no Activity");
                     }
                 }
                 break;
@@ -813,6 +818,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
                     mScreenKeyboardShown = false;
 
+                    // RAL: The surface may be gone when the IME closes.
                     if (mSurface != null) {
                         mSurface.requestFocus();
                     }
@@ -834,7 +840,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
             }
             default:
                 if ((context instanceof SDLActivity) && !((SDLActivity) context).onUnhandledMessage(msg.arg1, msg.obj)) {
-                    Timber.tag(TAG).e("error handling message, command is " + msg.arg1);
+                    Log.e(TAG, "error handling message, command is " + msg.arg1);
                 }
             }
         }
@@ -863,7 +869,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                     DisplayMetrics realMetrics = new DisplayMetrics();
                     display.getRealMetrics(realMetrics);
 
-                    // 添加 mSurface null 检查
+                    // RAL: Window commands can arrive before surface creation.
                     boolean bFullscreenLayout = (mSurface != null) &&
                             ((realMetrics.widthPixels == mSurface.getWidth()) &&
                             (realMetrics.heightPixels == mSurface.getHeight()));
@@ -888,14 +894,16 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                     // when called.  That way, we know our current size is really the
                     // size we need, instead of grabbing a size that's still got
                     // the navigation and/or status bars before they're hidden.
+                    //
                     // We'll wait for up to half a second, because some devices
                     // take a surprisingly long time for the surface resize, but
                     // then we'll just give up and return.
+                    //
                     synchronized (SDLActivity.getContext()) {
                         try {
                             SDLActivity.getContext().wait(500);
                         } catch (InterruptedException ie) {
-                            Timber.tag(TAG).e(ie);
+                            Log.e(TAG, "Window resize interrupted", ie); // RAL: Route to game logs.
                         }
                     }
                 }
@@ -905,12 +913,19 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
         return result;
     }
 
+    // RAL: Extra methods resolved by JNI name in the native SDL fork.
+    public static native int nativeAndroidJNISetEnvCurrent();
+    public static native int nativeAndroidJNISetEnvNull();
+    public static native void onNativeMouseDirect(int button, int action, float x, float y, boolean relative);
+    public static native void onNativeMouseButton(int sdlButton, int pressed, float x, float y);
+    public static native void onNativeMouseButtonOnly(int sdlButton, int pressed);
+    public static native int nativeGetMouseStateX();
+    public static native int nativeGetMouseStateY();
+
     // C functions we call
     public static native String nativeGetVersion();
     public static native int nativeSetupJNI();
     public static native int nativeRunMain(String library, String function, Object arguments);
-    public static native int nativeAndroidJNISetEnvCurrent();
-    public static native int nativeAndroidJNISetEnvNull();
     public static native void nativeLowMemory();
     public static native void nativeSendQuit();
     public static native void nativeQuit();
@@ -925,11 +940,6 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
     public static native boolean onNativeSoftReturnKey();
     public static native void onNativeKeyboardFocusLost();
     public static native void onNativeMouse(int button, int action, float x, float y, boolean relative);
-    public static native void onNativeMouseDirect(int button, int action, float x, float y, boolean relative);
-    public static native void onNativeMouseButton(int sdlButton, int pressed, float x, float y);
-    public static native void onNativeMouseButtonOnly(int sdlButton, int pressed);
-    public static native int nativeGetMouseStateX();
-    public static native int nativeGetMouseStateY();
     public static native void onNativeTouch(int touchDevId, int pointerFingerId,
                                             int action, float x,
                                             float y, float p);
@@ -1036,6 +1046,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
             }
         }
 
+        Log.v(TAG, "setOrientation() requestedOrientation=" + req + " width=" + w +" height="+ h +" resizable=" + resizable + " hint=" + hint);
         mSingleton.setRequestedOrientation(req);
     }
 
@@ -1103,9 +1114,11 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
     {
         // DeX mode in Samsung Experience 9.0 and earlier doesn't support relative mice properly under
         // Android 7 APIs, and simply returns no data under Android 8 APIs.
+        //
         // This is fixed in Samsung Experience 9.5, which corresponds to Android 8.1.0, and
         // thus SDK version 27.  If we are in DeX mode and not API 27 or higher, as a result,
         // we should stick to relative mode.
+        //
         if (Build.VERSION.SDK_INT < 27 /* Android 8.1 (O_MR1) */ && isDeXMode()) {
             return false;
         }
@@ -1242,7 +1255,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
             /* environment variables set! */
             return true;
         } catch (Exception e) {
-
+           Log.v(TAG, "exception " + e.toString());
         }
         return false;
     }
@@ -1331,14 +1344,15 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
         }
 
 //        if (event.getAction() == KeyEvent.ACTION_DOWN) {
-//            Timber.tag("SDL").v("key down: " + keyCode + ", deviceId = " + deviceId + ", source = " + source);
+//            Log.v("SDL", "key down: " + keyCode + ", deviceId = " + deviceId + ", source = " + source);
 //        } else if (event.getAction() == KeyEvent.ACTION_UP) {
-//            Timber.tag("SDL").v("key up: " + keyCode + ", deviceId = " + deviceId + ", source = " + source);
+//            Log.v("SDL", "key up: " + keyCode + ", deviceId = " + deviceId + ", source = " + source);
 //        }
 
         // Dispatch the different events depending on where they come from
         // Some SOURCE_JOYSTICK, SOURCE_DPAD or SOURCE_GAMEPAD are also SOURCE_KEYBOARD
         // So, we try to process them as JOYSTICK/DPAD/GAMEPAD events first, if that fails we try them as KEYBOARD
+        //
         // Furthermore, it's possible a game controller has SOURCE_KEYBOARD and
         // SOURCE_JOYSTICK, while its key events arrive from the keyboard source
         // So, retrieve the device itself and check all of its sources
@@ -1391,23 +1405,10 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
      * This method is called by SDL using JNI.
      */
     public static Surface getNativeSurface() {
-        Timber.tag(TAG).i("getNativeSurface() called from JNI");
-        Timber.tag(TAG).i("  mSingleton=" + mSingleton + ", mSurface=" + mSurface);
-        
         if (SDLActivity.mSurface == null) {
-            Timber.tag(TAG).e("  ERROR: mSurface is NULL! SDLActivity not properly initialized?");
             return null;
         }
-        
-        Surface surface = SDLActivity.mSurface.getNativeSurface();
-        Timber.tag(TAG).i("  mSurface.getNativeSurface() returned: " + surface);
-        Timber.tag(TAG).i("  mSurface.mIsSurfaceReady=" + mSurface.mIsSurfaceReady);
-        
-        if (surface == null) {
-            Timber.tag(TAG).e("  ERROR: Surface is NULL! SurfaceHolder not ready?");
-        }
-        
-        return surface;
+        return SDLActivity.mSurface.getNativeSurface();
     }
 
     // Input
@@ -1497,7 +1498,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
             try {
                 messageboxSelection.wait();
             } catch (InterruptedException ex) {
-                Timber.tag(TAG).e(ex);
+                Log.e(TAG, "Message box interrupted", ex); // RAL: Route to game logs.
                 return -1;
             }
         }
@@ -1508,6 +1509,8 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
     }
 
     protected void messageboxCreateAndShow(Bundle args) {
+
+        // TODO set values from "flags" to messagebox dialog
 
         // get colors
 
@@ -1590,7 +1593,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                 button.setTextColor(textColor);
             }
             if (buttonBorderColor != Color.TRANSPARENT) {
-
+                // TODO set color for border of messagebox button
             }
             if (buttonBackgroundColor != Color.TRANSPARENT) {
                 Drawable drawable = button.getBackground();
@@ -1603,7 +1606,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                 }
             }
             if (buttonSelectedColor != Color.TRANSPARENT) {
-
+                // TODO set color for selected messagebox button
             }
             buttons.addView(button);
         }
@@ -1726,10 +1729,6 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
         if (Build.VERSION.SDK_INT >= 24 /* Android 7.0 (N) */) {
             try {
-                // 添加 mSurface null 检查
-                if (mSurface == null) {
-                    return false;
-                }
                 mSurface.setPointerIcon(mCursors.get(cursorID));
             } catch (Exception e) {
                 return false;
@@ -1823,36 +1822,8 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
     {
         try {
             Intent i = new Intent(Intent.ACTION_VIEW);
-            Uri uri = Uri.parse(url);
-
-            // Handle file:// URIs - Android 7+ blocks file:// for inter-app sharing
-            if ("file".equals(uri.getScheme())) {
-                String path = uri.getPath();
-                if (path != null) {
-                    java.io.File file = new java.io.File(path);
-                    if (file.isDirectory()) {
-                        // Convert folder path to content:// DocumentsProvider URI
-                        String primaryStorage = android.os.Environment.getExternalStorageDirectory().getPath() + "/";
-                        if (path.startsWith(primaryStorage)) {
-                            String relativePath = path.substring(primaryStorage.length());
-                            // Remove trailing slash if present
-                            if (relativePath.endsWith("/")) {
-                                relativePath = relativePath.substring(0, relativePath.length() - 1);
-                            }
-                            String documentId = "primary:" + relativePath;
-                            uri = android.provider.DocumentsContract.buildDocumentUri(
-                                    "com.android.externalstorage.documents", documentId);
-                            i.setDataAndType(uri, "vnd.android.document/directory");
-                            Timber.tag("SDL").v("openURL: converted folder to content URI: " + uri);
-                        }
-                    }
-                }
-            }
-
-            // Only set data if type wasn't already set (for folder case)
-            if (i.getType() == null) {
-                i.setData(uri);
-            }
+            // RAL: Open external storage directories through DocumentsProvider.
+            org.libsdl.app.ral.SdlHooks.setViewUri(i, Uri.parse(url));
 
             int flags = Intent.FLAG_ACTIVITY_NO_HISTORY | Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
             if (Build.VERSION.SDK_INT >= 21 /* Android 5.0 (LOLLIPOP) */) {
@@ -1864,7 +1835,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
 
             mSingleton.startActivity(i);
         } catch (Exception ex) {
-            Timber.tag("SDL").e(ex, "openURL failed: " + url);
+            Log.e(TAG, "openURL failed: " + url, ex); // RAL: Include failures in game logs.
             return -1;
         }
         return 0;
@@ -1905,7 +1876,7 @@ public class SDLActivity extends FragmentActivity implements View.OnSystemUiVisi
                         }
                         toast.show();
                     } catch(Exception ex) {
-                        Timber.tag(TAG).e(ex);
+                        Log.e(TAG, "Unable to show toast", ex); // RAL: Include the stack in game logs.
                     }
                 }
             }
@@ -1924,26 +1895,22 @@ class SDLMain implements Runnable {
     @Override
     public void run() {
         // Runs SDL_main()
-//        String library = SDLActivity.mSingleton.getMainSharedObject();
-//        String function = SDLActivity.mSingleton.getMainFunction();
+        String library = SDLActivity.mSingleton.getMainSharedObject();
+        String function = SDLActivity.mSingleton.getMainFunction();
         String[] arguments = SDLActivity.mSingleton.getArguments();
 
         try {
-            // set thread priority to max for SDL thread
-            // this helps performance on some devices
-            // set step by step to avoid issues on some devices
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_MORE_FAVORABLE);
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_FOREGROUND);
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY);
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
         } catch (Exception e) {
-
+            Log.v("SDL", "modify thread properties failed " + e.toString());
         }
 
-//        SDLActivity.nativeRunMain(library, function, arguments);
-        SDLActivity.nativeAndroidJNISetEnvCurrent();
-        SDLActivity.mSingleton.Main(arguments);
-        SDLActivity.nativeAndroidJNISetEnvNull();
+        Log.v("SDL", "Running main function " + function + " from library " + library);
+
+        // RAL: Dispatch through the activity without replacing SDLMain's lifecycle.
+        SDLActivity.mSingleton.runMain(library, function, arguments);
+
+        Log.v("SDL", "Finished main function");
 
         if (SDLActivity.mSingleton != null && !SDLActivity.mSingleton.isFinishing()) {
             // Let's finish the Activity
@@ -1958,10 +1925,7 @@ class SDLMain implements Runnable {
  * pan&scan region
  */
 class DummyEdit extends View implements View.OnKeyListener {
-    private static final long KEY_DELAY = 40; // milliseconds
-
     InputConnection ic;
-    Handler keyDelayHandler = new Handler();
 
     public DummyEdit(Context context) {
         super(context);
@@ -1977,44 +1941,22 @@ class DummyEdit extends View implements View.OnKeyListener {
 
     @Override
     public boolean onKey(View v, int keyCode, KeyEvent event) {
-        var deviceId = event.getDeviceId();
-        int source = event.getSource();
-        var device = InputDevice.getDevice(deviceId);
-
-        if (source == InputDevice.SOURCE_UNKNOWN && device != null) {
-            source = device.getSources();
-        }
-
-        if (
-            (
-                deviceId == -1 || deviceId == 0 ||
-                (device != null && device.isVirtual() && (source & InputDevice.SOURCE_KEYBOARD) == InputDevice.SOURCE_KEYBOARD) // Virtual keyboard
-            ) &&
-            (
-                keyCode == KeyEvent.KEYCODE_DEL ||
-                keyCode == KeyEvent.KEYCODE_ENTER ||
-                keyCode == KeyEvent.KEYCODE_DPAD_LEFT ||
-                keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ||
-                keyCode == KeyEvent.KEYCODE_DPAD_UP ||
-                keyCode == KeyEvent.KEYCODE_DPAD_DOWN
-            )
-        ) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                Timber.tag("SDL").v("handled key down: " + keyCode);
-                SDLActivity.onNativeKeyDown(keyCode);
-                keyDelayHandler.postDelayed(() -> {
-                    SDLActivity.onNativeKeyUp(keyCode);
-                }, KEY_DELAY);
-            }
+        // RAL: Keep short IME key presses visible to games polling once per frame.
+        if (org.libsdl.app.ral.SdlHooks.handleImeKey(keyCode, event)) {
             return true;
         }
         return SDLActivity.handleKeyEvent(v, keyCode, event, ic);
     }
 
+    //
     @Override
     public boolean onKeyPreIme (int keyCode, KeyEvent event) {
         // As seen on StackOverflow: http://stackoverflow.com/questions/7634346/keyboard-hide-event
-
+        // FIXME: Discussion at http://bugzilla.libsdl.org/show_bug.cgi?id=1639
+        // FIXME: This is not a 100% effective solution to the problem of detecting if the keyboard is showing or not
+        // FIXME: A more effective solution would be to assume our Layout to be RelativeLayout or LinearLayout
+        // FIXME: And determine the keyboard presence doing this: http://stackoverflow.com/questions/2150078/how-to-check-visibility-of-software-keyboard-in-android
+        // FIXME: An even more effective way would be if Android provided this out of the box, but where would the fun be in that :)
         if (event.getAction()==KeyEvent.ACTION_UP && keyCode == KeyEvent.KEYCODE_BACK) {
             if (SDLActivity.mTextEdit != null && SDLActivity.mTextEdit.getVisibility() == View.VISIBLE) {
                 SDLActivity.onNativeKeyboardFocusLost();

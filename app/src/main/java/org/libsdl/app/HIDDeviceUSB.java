@@ -2,7 +2,7 @@ package org.libsdl.app;
 
 import android.hardware.usb.*;
 import android.os.Build;
-import timber.log.Timber;
+import org.libsdl.app.ral.Log; // RAL: Route SDL logs through Timber.
 import java.util.Arrays;
 
 class HIDDeviceUSB implements HIDDevice {
@@ -57,7 +57,7 @@ class HIDDeviceUSB implements HIDDevice {
                 result = mDevice.getSerialNumber();
             }
             catch (SecurityException exception) {
-                //Timber.tag(TAG).w("App permissions mean we cannot get serial number for device " + getDeviceName() + " message: " + exception.getMessage());
+                //Log.w(TAG, "App permissions mean we cannot get serial number for device " + getDeviceName() + " message: " + exception.getMessage());
             }
         }
         if (result == null) {
@@ -108,14 +108,14 @@ class HIDDeviceUSB implements HIDDevice {
     public boolean open() {
         mConnection = mManager.getUSBManager().openDevice(mDevice);
         if (mConnection == null) {
-            Timber.tag(TAG).w("Unable to open USB device " + getDeviceName());
+            Log.w(TAG, "Unable to open USB device " + getDeviceName());
             return false;
         }
 
         // Force claim our interface
         UsbInterface iface = mDevice.getInterface(mInterfaceIndex);
         if (!mConnection.claimInterface(iface, true)) {
-            Timber.tag(TAG).w("Failed to claim interfaces on USB device " + getDeviceName());
+            Log.w(TAG, "Failed to claim interfaces on USB device " + getDeviceName());
             close();
             return false;
         }
@@ -139,7 +139,7 @@ class HIDDeviceUSB implements HIDDevice {
 
         // Make sure the required endpoints were present
         if (mInputEndpoint == null || mOutputEndpoint == null) {
-            Timber.tag(TAG).w("Missing required endpoint on USB device " + getDeviceName());
+            Log.w(TAG, "Missing required endpoint on USB device " + getDeviceName());
             close();
             return false;
         }
@@ -175,7 +175,7 @@ class HIDDeviceUSB implements HIDDevice {
             1000/*timeout millis*/);
 
         if (res < 0) {
-            Timber.tag(TAG).w("sendFeatureReport() returned " + res + " on device " + getDeviceName());
+            Log.w(TAG, "sendFeatureReport() returned " + res + " on device " + getDeviceName());
             return -1;
         }
 
@@ -189,7 +189,7 @@ class HIDDeviceUSB implements HIDDevice {
     public int sendOutputReport(byte[] report) {
         int r = mConnection.bulkTransfer(mOutputEndpoint, report, report.length, 1000);
         if (r != report.length) {
-            Timber.tag(TAG).w("sendOutputReport() returned " + r + " on device " + getDeviceName());
+            Log.w(TAG, "sendOutputReport() returned " + r + " on device " + getDeviceName());
         }
         return r;
     }
@@ -219,7 +219,7 @@ class HIDDeviceUSB implements HIDDevice {
             1000/*timeout millis*/);
 
         if (res < 0) {
-            Timber.tag(TAG).w("getFeatureReport() returned " + res + " on device " + getDeviceName());
+            Log.w(TAG, "getFeatureReport() returned " + res + " on device " + getDeviceName());
             return false;
         }
 
@@ -285,7 +285,7 @@ class HIDDeviceUSB implements HIDDevice {
                 }
                 catch (Exception e)
                 {
-
+                    Log.v(TAG, "Exception in UsbDeviceConnection bulktransfer: " + e);
                     break;
                 }
                 if (r < 0) {

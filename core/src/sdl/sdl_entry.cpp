@@ -5,6 +5,6 @@
  */
 __attribute__((visibility("default"))) int SDL_main(int argc, char* argv[]) {
     // Obsolete function
-    LOGE("SDL_main is obsolete. Use GameActivity.Main instead.");
+    LOGE("SDL_main is obsolete. Use GameActivity.runMain instead.");
     return -1;
 }

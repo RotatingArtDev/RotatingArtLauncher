@@ -28,6 +28,7 @@ import com.app.ralaunch.utils.logging.ConsoleManager
 import com.app.ralaunch.utils.logging.CrashHandler
 import com.app.ralaunch.models.ThemeMode
 import org.libsdl.app.SDLActivity
+import org.libsdl.app.SDLSurface
 import kotlin.system.exitProcess
 
 /**
@@ -177,10 +178,21 @@ class GameActivity : SDLActivity(), GameContract.View {
         return true
     }
 
-    override fun getMainFunction(): String = "SDL_main"
+    override fun createSDLSurface(context: Context): SDLSurface = GameSurface(context)
 
-    override fun Main(args: Array<String>?) {
-        presenter.launchGame()
+    override fun runMain(library: String, function: String, arguments: Array<String>) {
+        // SDLMain already requested DISPLAY priority. Keep it if the device denies the boost.
+        try {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
+        } catch (e: SecurityException) {
+            Timber.d(e, "Cannot raise SDL thread priority")
+        }
+        nativeAndroidJNISetEnvCurrent()
+        try {
+            presenter.launchGame()
+        } finally {
+            nativeAndroidJNISetEnvNull()
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
