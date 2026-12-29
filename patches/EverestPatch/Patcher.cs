@@ -109,6 +109,31 @@ public static class Patcher
     private static void ApplyPatchesInternal(Assembly assembly)
     {
         CelesteModBOOTSetupNativeLibPathsHarmonyPatch(assembly);
+
+        var main = assembly.EntryPoint;
+        if (main?.DeclaringType?.FullName == "Celeste.Mod.BOOT")
+        {
+            _harmony!.Patch(main, transpiler: new HarmonyMethod(typeof(Patcher), nameof(ReturnToLauncher)));
+        }
+    }
+
+    private static IEnumerable<CodeInstruction> ReturnToLauncher(IEnumerable<CodeInstruction> instructions)
+    {
+        // 仅替换 BOOT.Main 末尾的 Environment.Exit(0)，让 hostfxr 返回并由 GameActivity 结束进程。
+        var code = instructions.ToList();
+        var exit = AccessTools.Method(typeof(Environment), nameof(Environment.Exit), new[] { typeof(int) });
+        for (int i = code.Count - 2; i > 0; i--)
+        {
+            if (!code[i - 1].LoadsConstant(0) || !code[i].Calls(exit) ||
+                code[i + 1].opcode != System.Reflection.Emit.OpCodes.Ret) continue;
+
+            code[i].opcode = System.Reflection.Emit.OpCodes.Pop;
+            code[i].operand = null;
+            return code;
+        }
+
+        Console.WriteLine("[EverestPatch] BOOT.Main exit pattern not found");
+        return code;
     }
 
     public static void CelesteModBOOTSetupNativeLibPathsHarmonyPatch(Assembly assembly)
