@@ -16,7 +16,7 @@
 [![Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 
 [![License](https://img.shields.io/badge/License-GPL_3.0-2ea44f?style=for-the-badge)](LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/FireworkSky/RotatingartLauncher?style=for-the-badge&logo=github&color=yellow)](https://github.com/FireworkSky/RotatingartLauncher/stargazers)
+[![GitHub Stars](https://img.shields.io/github/stars/RotatingArtDev/RotatingArtLauncher?style=for-the-badge&logo=github&color=yellow)](https://github.com/RotatingArtDev/RotatingArtLauncher/stargazers)
 [![Discord](https://img.shields.io/discord/724163890803638273?style=for-the-badge&logo=discord&logoColor=white&label=Discord&color=5865F2)](https://discord.gg/cVkrRdffGp)
 [![Patreon](https://img.shields.io/badge/Patreon-Support_Us-FF424D?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/c/RotatingArtLauncher)
 
@@ -129,7 +129,7 @@ Supports FNA/XNA framework games and mod loaders like tModLoader, SMAPI, and Eve
 
 <div align="center">
 
-[![Download](https://img.shields.io/badge/⬇_Download_Latest-28a745?style=for-the-badge)](https://github.com/FireworkSky/RotatingartLauncher/releases)
+[![Download](https://img.shields.io/badge/⬇_Download_Latest-28a745?style=for-the-badge)](https://github.com/RotatingArtDev/RotatingArtLauncher/releases)
 
 </div>
 
@@ -160,8 +160,8 @@ Supports FNA/XNA framework games and mod loaders like tModLoader, SMAPI, and Eve
 
 ```bash
 # Clone the repository
-git clone --recursive https://github.com/FireworkSky/RotatingartLauncher.git
-cd RotatingartLauncher
+git clone --recursive https://github.com/RotatingArtDev/RotatingArtLauncher.git
+cd RotatingArtLauncher
 
 # Build the Debug APK
 ./gradlew assembleDebug
@@ -219,7 +219,7 @@ Contributions are welcome! Feel free to submit Issues and Pull Requests.
 
 ### Reporting Issues
 
-1. Check existing [Issues](https://github.com/FireworkSky/RotatingartLauncher/issues) to avoid duplicates
+1. Check existing [Issues](https://github.com/RotatingArtDev/RotatingArtLauncher/issues) to avoid duplicates
 2. Create a new issue with:
    - Clear description of the problem
    - Steps to reproduce
@@ -271,8 +271,8 @@ Thanks to all contributors and [Patreon supporters](https://www.patreon.com/c/Ro
 
 <div align="center">
 
-[![Issue](https://img.shields.io/badge/Submit_Issue-171515?style=for-the-badge&logo=github&logoColor=white)](https://github.com/FireworkSky/RotatingartLauncher/issues)
-[![Discussions](https://img.shields.io/badge/Discussions-171515?style=for-the-badge&logo=github&logoColor=white)](https://github.com/FireworkSky/RotatingartLauncher/discussions)
+[![Issue](https://img.shields.io/badge/Submit_Issue-171515?style=for-the-badge&logo=github&logoColor=white)](https://github.com/RotatingArtDev/RotatingArtLauncher/issues)
+[![Discussions](https://img.shields.io/badge/Discussions-171515?style=for-the-badge&logo=github&logoColor=white)](https://github.com/RotatingArtDev/RotatingArtLauncher/discussions)
 [![Discord](https://img.shields.io/badge/Join_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/cVkrRdffGp)
 [![Patreon](https://img.shields.io/badge/Support_Us-FF424D?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/c/RotatingArtLauncher)
 

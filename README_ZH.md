@@ -16,7 +16,7 @@
 [![Compose](https://img.shields.io/badge/Jetpack_Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
 
 [![License](https://img.shields.io/badge/License-GPL_3.0-2ea44f?style=for-the-badge)](LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/FireworkSky/RotatingartLauncher?style=for-the-badge&logo=github&color=yellow)](https://github.com/FireworkSky/RotatingartLauncher/stargazers)
+[![GitHub Stars](https://img.shields.io/github/stars/RotatingArtDev/RotatingArtLauncher?style=for-the-badge&logo=github&color=yellow)](https://github.com/RotatingArtDev/RotatingArtLauncher/stargazers)
 [![Discord](https://img.shields.io/discord/724163890803638273?style=for-the-badge&logo=discord&logoColor=white&label=Discord&color=5865F2)](https://discord.gg/cVkrRdffGp)
 [![Patreon](https://img.shields.io/badge/Patreon-支持我们-FF424D?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/c/RotatingArtLauncher)
 
@@ -129,7 +129,7 @@
 
 <div align="center">
 
-[![Download](https://img.shields.io/badge/⬇_下载最新版本-28a745?style=for-the-badge)](https://github.com/FireworkSky/RotatingartLauncher/releases)
+[![Download](https://img.shields.io/badge/⬇_下载最新版本-28a745?style=for-the-badge)](https://github.com/RotatingArtDev/RotatingArtLauncher/releases)
 
 </div>
 
@@ -160,8 +160,8 @@
 
 ```bash
 # 克隆仓库
-git clone --recursive https://github.com/FireworkSky/RotatingartLauncher.git
-cd RotatingartLauncher
+git clone --recursive https://github.com/RotatingArtDev/RotatingArtLauncher.git
+cd RotatingArtLauncher
 
 # 构建 Debug APK
 ./gradlew assembleDebug
@@ -219,7 +219,7 @@ RotatingartLauncher/
 
 ### 报告问题
 
-1. 先查看已有 [Issues](https://github.com/FireworkSky/RotatingartLauncher/issues) 避免重复
+1. 先查看已有 [Issues](https://github.com/RotatingArtDev/RotatingArtLauncher/issues) 避免重复
 2. 创建新 Issue 时请提供：
    - 问题的清晰描述
    - 复现步骤
@@ -271,8 +271,8 @@ RotatingartLauncher/
 
 <div align="center">
 
-[![Issue](https://img.shields.io/badge/提交_Issue-171515?style=for-the-badge&logo=github&logoColor=white)](https://github.com/FireworkSky/RotatingartLauncher/issues)
-[![Discussions](https://img.shields.io/badge/参与讨论-171515?style=for-the-badge&logo=github&logoColor=white)](https://github.com/FireworkSky/RotatingartLauncher/discussions)
+[![Issue](https://img.shields.io/badge/提交_Issue-171515?style=for-the-badge&logo=github&logoColor=white)](https://github.com/RotatingArtDev/RotatingArtLauncher/issues)
+[![Discussions](https://img.shields.io/badge/参与讨论-171515?style=for-the-badge&logo=github&logoColor=white)](https://github.com/RotatingArtDev/RotatingArtLauncher/discussions)
 [![Discord](https://img.shields.io/badge/加入_Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/cVkrRdffGp)
 [![Patreon](https://img.shields.io/badge/支持我们-FF424D?style=for-the-badge&logo=patreon&logoColor=white)](https://www.patreon.com/c/RotatingArtLauncher)
 

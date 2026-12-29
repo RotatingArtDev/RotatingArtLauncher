@@ -163,7 +163,7 @@ fun InitializationScreen(
                             try {
                                 context.startActivity(
                                     Intent(Intent.ACTION_VIEW,
-                                        "https://github.com/FireworkSky/RotatingartLauncher".toUri())
+                                        "https://github.com/RotatingArtDev/RotatingArtLauncher".toUri())
                                 )
                             } catch (_: Exception) {
                                 // 忽略

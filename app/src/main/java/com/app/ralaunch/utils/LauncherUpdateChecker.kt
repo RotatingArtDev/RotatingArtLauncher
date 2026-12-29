@@ -18,8 +18,8 @@ object LauncherUpdateChecker {
         "https://raw.githubusercontent.com/RotatingArtDev/RAL-Version/main/version.json"
     private const val VERSION_CONFIG_GITEE_URL =
         "https://gitee.com/daohei/RAL-Version/raw/main/version.json"
-    private const val DEFAULT_REPOSITORY_OWNER = "FireworkSky"
-    private const val DEFAULT_REPOSITORY_NAME = "RotatingartLauncher"
+    private const val DEFAULT_REPOSITORY_OWNER = "RotatingArtDev"
+    private const val DEFAULT_REPOSITORY_NAME = "RotatingArtLauncher"
     private const val CONNECT_TIMEOUT_MS = 10_000
     private const val READ_TIMEOUT_MS = 15_000
     private const val USER_AGENT = "RotatingartLauncher-Android"

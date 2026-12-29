@@ -176,7 +176,7 @@ fun AboutScreen() {
                     title = Strings.settings.about.github,
                     description = Strings.settings.about.githubDesc,
                     onClick = {
-                        openUrl("https://github.com/FireworkSky/RotatingartLauncher")
+                        openUrl("https://github.com/RotatingArtDev/RotatingArtLauncher")
                     })
             }
 
