@@ -21,9 +21,8 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.apache.commons.compress.archivers.zip.ZipFile
+import org.apache.commons.compress.utils.SeekableInMemoryByteChannel
 import timber.log.Timber
-import java.io.InputStreamReader
-import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -141,10 +140,14 @@ object ModuleManager {
                 val real = source.toRealPath()
                 when {
                     real.isRegularFile() -> {
-                        val parsed = requireNotNull(readZipMeta(real)) {
-                            "Invalid module archive meta: $real"
+                        val parsed = try {
+                            ZipFile.builder().setPath(real).get().use(::readZipMeta)
+                        } catch (e: Exception) {
+                            throw IllegalArgumentException("Invalid module archive meta: $real", e)
                         }
-                        applyLocked(parsed, force) { target -> extractArchive(real, target) }
+                        applyLocked(parsed, force) { target ->
+                            extractArchive(ArchiveExtractor.builder().from(real), target)
+                        }
                     }
                     real.isDirectory() -> {
                         require(real != modulesDirectory && !modulesDirectory.startsWith(real)) {
@@ -265,28 +268,22 @@ object ModuleManager {
         Json.parseToJsonElement(dir.resolve(AppConstants.Files.MODULE_META).readText()) as? JsonObject
     }.getOrNull()
 
-    /**
-     * 读取 zip 压缩包根层 meta.json 并解析；
-     * 压缩包打不开、根层无 meta.json 或内容非法时记录并返回 null。
-     */
-    private fun readZipMeta(sourceZip: Path): ModuleItem? {
-        return try {
-            ZipFile.builder()
-                .setPath(sourceZip)
-                .get()
-                .use { zip ->
-                    val entry = zip.getEntry(AppConstants.Files.MODULE_META) ?: return null
-                    val meta =
-                        InputStreamReader(zip.getInputStream(entry), StandardCharsets.UTF_8).use {
-                            Json.parseToJsonElement(it.readText())
-                        }
-                    if (meta !is JsonObject) return null
-                    metaItem(meta)
+    /** 仅用于随 APK 分发的小型模块，外部 ZIP 仍从文件读取。 */
+    internal suspend fun installBuiltInZip(bytes: ByteArray, force: Boolean = false): ModuleItem =
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                ZipFile.builder().setSeekableByteChannel(SeekableInMemoryByteChannel(bytes)).get().use { zip ->
+                    applyLocked(readZipMeta(zip), force) { target ->
+                        extractArchive(ArchiveExtractor.builder().from(zip), target)
+                    }
                 }
-        } catch (e: Exception) {
-            Timber.w(e, "Failed to read module archive meta: %s", sourceZip)
-            null
+            }
         }
+
+    private fun readZipMeta(zip: ZipFile): ModuleItem {
+        val entry = requireNotNull(zip.getEntry(AppConstants.Files.MODULE_META)) { "Missing module meta" }
+        val meta = zip.getInputStream(entry).bufferedReader().use { Json.parseToJsonElement(it.readText()) }
+        return requireNotNull((meta as? JsonObject)?.let(::metaItem)) { "Invalid module meta" }
     }
 
     /** 校验并构造 [ModuleItem]（不校验目录名）；id 非包名格式或类型声明非法时返回 null。 */
@@ -376,8 +373,8 @@ object ModuleManager {
     }
 
     /** 经 ArchiveExtractor (apache commons compress) 解压压缩包到目标目录；失败抛 [IllegalStateException]。 */
-    private fun extractArchive(sourceZip: Path, target: Path) {
-        when (val result = ArchiveExtractor.builder().from(sourceZip).to(target).build().extract()) {
+    private fun extractArchive(builder: ArchiveExtractor.Builder, target: Path) {
+        when (val result = builder.to(target).build().extract()) {
             is ArchiveExtractor.Result.Success -> Unit
             is ArchiveExtractor.Result.Failure ->
                 throw IllegalStateException("Failed to extract module archive: ${result.message}", result.cause)

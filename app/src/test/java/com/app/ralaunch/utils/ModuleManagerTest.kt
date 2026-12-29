@@ -467,6 +467,37 @@ class ModuleManagerTest {
     }
 
     @Test
+    fun `built-in zip only extracts on install upgrade or forced reinstall`() = runBlocking {
+        val root = temporaryFolder.newFolder("modules").toPath()
+        ModuleManager.initialize(root)
+        val id = "com.example.theme"
+        val zip = temporaryFolder.newFile("theme.zip").toPath()
+        fun archive(version: String): ByteArray {
+            writeZip(
+                zip,
+                AppConstants.Files.MODULE_META to """{"id":"$id","types":["theme"],"version":"$version"}""",
+                "content.txt" to version
+            )
+            return zip.toFile().readBytes()
+        }
+
+        val original = archive("1.0")
+        ModuleManager.installBuiltInZip(original)
+        val content = root.resolve(id).resolve("content.txt")
+        assertEquals("1.0", content.readText())
+        ModuleManager.setEnabled(id, false)
+        content.writeText("local")
+        ModuleManager.initialize(root)
+        ModuleManager.installBuiltInZip(original)
+        ModuleManager.installBuiltInZip(archive("0.9"))
+        assertEquals("local", content.readText())
+        assertFalse(ModuleManager.installBuiltInZip(archive("2.0")).enabled)
+        assertEquals("2.0", content.readText())
+        assertFalse(ModuleManager.installBuiltInZip(original, force = true).enabled)
+        assertEquals("1.0", content.readText())
+    }
+
+    @Test
     fun `install zip installs new module with root-level meta and content`() = runBlocking {
         val root = temporaryFolder.newFolder("modules").toPath()
         ModuleManager.initialize(root)

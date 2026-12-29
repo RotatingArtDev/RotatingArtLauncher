@@ -2,9 +2,7 @@ package com.app.ralaunch.utils.modules
 
 import android.content.Context
 import com.app.ralaunch.RALApp
-import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.utils.extractor.AssetExtractor
-import com.app.ralaunch.utils.TemporaryFileAcquirer
 import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.models.ModuleItem
 import com.app.ralaunch.utils.GameManager
@@ -14,11 +12,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.nio.file.Path
 import java.nio.file.Paths
-import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.createDirectories
-import kotlin.io.path.extension
-import kotlin.io.path.isRegularFile
-import kotlin.io.path.listDirectoryEntries
 
 /**
  * 补丁模块处理器：无状态的补丁查询/安装门面（单例，直接调用）。
@@ -60,46 +54,25 @@ object PatchModuleHandler : ModuleHandler<Patch>("patch", { module, config ->
     fun getPatchesByIds(patchIds: List<String>): List<Patch> =
         all().filter { patchIds.contains(it.id) }.sortedBy { patchIds.indexOf(it.id) }
 
-    /**
-     * 从 APK assets/patches 抽取内置补丁 zip 并逐个经 [ModuleManager.install] 安装
-     * （未登记安装、版本更高更新，[forceReinstall] 为 true 时强制重装）。
-     */
-    @OptIn(ExperimentalPathApi::class)
+    /** 逐个读取内置 ZIP，不将补丁包复制到临时目录。 */
     suspend fun installBuiltInPatches(context: Context, forceReinstall: Boolean = false) =
         withContext(Dispatchers.IO) {
-            val apkPath = Paths.get(context.applicationInfo.sourceDir)
-
-            TemporaryFileAcquirer().use { tfa ->
-                val extractedPatches = tfa.acquireTempFilePath("extracted_patches")
-
-                when (
-                    val result = ArchiveExtractor.builder()
-                        .from(apkPath)
-                        .prefix(Paths.get("assets/$BUILT_IN_PATCH_ASSET_DIR"))
-                        .to(extractedPatches)
-                        .build()
-                        .extract()
-                ) {
-                    is ArchiveExtractor.Result.Success -> Unit
-                    is ArchiveExtractor.Result.Failure ->
-                        throw RuntimeException(result.message, result.cause)
-                }
-
-                extractedPatches.listDirectoryEntries()
-                    .filter { it.isRegularFile() && it.extension.equals("zip", ignoreCase = true) }
-                    .sorted()
-                    .forEach { patchZip ->
-                        try {
-                            val module = ModuleManager.install(patchZip, forceReinstall)
-                            Timber.i(
-                                "Built-in patch processed: %s (id: %s, version: %s)",
-                                patchZip.fileName, module.id, module.version
-                            )
-                        } catch (e: Exception) {
-                            Timber.e(e, "Failed to install built-in patch: %s", patchZip.fileName)
-                        }
+            val assets = context.assets
+            assets.list(BUILT_IN_PATCH_ASSET_DIR).orEmpty()
+                .filter { it.endsWith(".zip", ignoreCase = true) }
+                .sorted()
+                .forEach { name ->
+                    try {
+                        val bytes = assets.open("$BUILT_IN_PATCH_ASSET_DIR/$name").use { it.readBytes() }
+                        val module = ModuleManager.installBuiltInZip(bytes, forceReinstall)
+                        Timber.i(
+                            "Built-in patch processed: %s (id: %s, version: %s)",
+                            name, module.id, module.version
+                        )
+                    } catch (e: Exception) {
+                        Timber.e(e, "Failed to install built-in patch: %s", name)
                     }
-            }
+                }
         }
 
     private const val BOOTSTRAP_ASSEMBLY_NAME = "RAL.Bootstrap.CoreCLR.dll"
