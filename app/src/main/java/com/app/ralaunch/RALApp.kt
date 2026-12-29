@@ -142,7 +142,7 @@ class RALApp : Application() {
             AppCompatDelegate.setDefaultNightMode(nightMode)
         } catch (e: Exception) {
             Timber.e("Failed to apply theme: ${e.message}")
-            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         }
     }
 

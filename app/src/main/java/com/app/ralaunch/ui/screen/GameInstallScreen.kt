@@ -428,7 +428,7 @@ private fun GuideSection(
         onClick = { expanded = !expanded },
         modifier = Modifier.fillMaxWidth(),
         shape = ListItemDefaults.segmentedShapes(index, count = 4).shape,
-        color = MaterialTheme.colorScheme.surface
+        color = MaterialTheme.colorScheme.surfaceBright
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -521,7 +521,7 @@ private fun FilePickItem(
 ) {
     val optional = onClear != null
     val colors = MaterialTheme.colorScheme
-    val container = if (file == null) colors.surface else colors.primaryContainer
+    val container = if (file == null) colors.surfaceBright else colors.primaryContainer
     val content = if (file == null) colors.onSurface else colors.onPrimaryContainer
     SegmentedListItem(
         onClick = onClick,
@@ -591,7 +591,7 @@ private fun ImportProgressPanel(state: InstallProgress, failed: Boolean, updatin
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = ListItemDefaults.segmentedShapes(0, 2).shape,
-        color = MaterialTheme.colorScheme.surface
+        color = MaterialTheme.colorScheme.surfaceBright
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -623,7 +623,7 @@ private fun ImportProgressPanel(state: InstallProgress, failed: Boolean, updatin
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = ListItemDefaults.segmentedShapes(1, 2).shape,
-        color = MaterialTheme.colorScheme.surface
+        color = MaterialTheme.colorScheme.surfaceBright
     ) {
         val style = MaterialTheme.typography.bodyMedium
         // 预留三行，超长消息在卡片内滚动，不挤动取消按钮。

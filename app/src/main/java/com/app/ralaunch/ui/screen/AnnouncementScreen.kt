@@ -203,7 +203,7 @@ private fun AnnouncementList(
     pullState: PullToRefreshState,
     onSelect: (String) -> Unit
 ) {
-    val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surface)
+    val colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceBright)
     Box(Modifier.fillMaxSize()) {
         // 空列表和加载失败时也保留可下拉的滚动区域。
         LazyColumn(
@@ -305,7 +305,7 @@ private fun AnnouncementDetail(announcement: AnnouncementItem, loading: Boolean,
     Surface(
         modifier = Modifier.fillMaxSize().padding(PaneBottomPadding),
         shape = MaterialTheme.shapes.large,
-        color = colorScheme.surface
+        color = colorScheme.surfaceBright
     ) {
         Column(
             modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp),

@@ -47,7 +47,7 @@ fun RaLaunchTheme(
     val dynamicColor by AppConfig.flowOf(AppSettings::dynamicColor)
         .collectAsStateWithLifecycle(true)
     val themeMode by AppConfig.flowOf(AppSettings::themeMode)
-        .collectAsStateWithLifecycle(ThemeMode.LIGHT)
+        .collectAsStateWithLifecycle(AppConfig.value.themeMode)
 
     val darkTheme = when (themeMode) {
         ThemeMode.LIGHT -> false

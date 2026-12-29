@@ -14,7 +14,7 @@ enum class ThemeMode(val value: Int) {
     LIGHT(2);
 
     companion object {
-        fun fromValue(value: Int): ThemeMode = entries.find { it.value == value } ?: LIGHT
+        fun fromValue(value: Int): ThemeMode = entries.find { it.value == value } ?: FOLLOW_SYSTEM
     }
 }
 
@@ -90,7 +90,7 @@ enum class KeyboardType(val value: String) {
 @Serializable
 data class AppSettings(
     // 外观设置
-    val themeMode: ThemeMode = ThemeMode.LIGHT,
+    val themeMode: ThemeMode = ThemeMode.FOLLOW_SYSTEM,
     val themeColor: Int = 0xFF6750A4.toInt(),
     val dynamicColor: Boolean = true,
     val backgroundType: BackgroundType = BackgroundType.DEFAULT,
