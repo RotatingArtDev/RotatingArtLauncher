@@ -98,7 +98,7 @@ class RuntimeManagerTest {
     }
 
     @Test
-    fun `coreclr discovery requires all libraries and selects the newest common version`() {
+    fun `coreclr discovery requires all libraries for the installed version`() {
         val root = createTempDirectory("runtime-root-")
         try {
             RuntimeManager.initialize(root)
@@ -107,7 +107,7 @@ class RuntimeManagerTest {
             createDotNetRuntimeLayout(install, "10.0.2")
             createDotNetRuntimeLayout(install, "10.0.10")
             install.resolve("host/fxr/11.0.0").createDirectories()
-            assertEquals("10.0.10", RuntimeManager.detectVersion(type, install))
+            assertEquals(false, RuntimeManager.backend(type)!!.canImport(install, "10.0.10"))
             assertEquals(listOf("10.0.10"), RuntimeManager.getInstalledVersions(type))
             // 其他完整版本不能掩盖所选版本缺失的 hostfxr。
             createDotNetRuntimeLayout(install, "11.0.0")

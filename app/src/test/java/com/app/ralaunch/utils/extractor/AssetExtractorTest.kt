@@ -31,12 +31,12 @@ class AssetExtractorTest {
     fun copiesBundledAssetToFile() {
         val target = tempDir.resolve("runtime.data")
         val expected = RuntimeEnvironment.getApplication().assets
-            .open("dotnet.tar.xz")
+            .open("dotnet.zip")
             .use { it.readBytes() }
 
         AssetExtractor.copyAssetToFile(
             RuntimeEnvironment.getApplication(),
-            "dotnet.tar.xz",
+            "dotnet.zip",
             target
         )
 

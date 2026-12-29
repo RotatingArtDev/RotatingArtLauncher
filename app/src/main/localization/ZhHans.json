@@ -375,7 +375,6 @@
   "game.name": "游戏名称",
   "game.runFailed": "游戏运行失败",
 
-  "initialization.cleanFailed": "无法清理暂存目录：${component}",
   "initialization.complete": "完成",
   "initialization.componentDotnetDesc": ".NET10运行时环境",
   "initialization.extracting": "解压中...",
@@ -386,11 +385,9 @@
   "initialization.permissionDenied": "权限被拒绝",
   "initialization.preparingFile": "准备文件...",
   "initialization.ready": "准备就绪",
-  "initialization.replaceFailed": "无法替换运行时目录：${path}",
   "initialization.reset": "已重置，可以重新安装",
   "initialization.retry": "安装失败，请重试",
   "initialization.storageRequired": "需要管理外部存储的权限",
-  "initialization.versionMissing": "无法检测 ${component} 的运行时版本",
 
   "main.deleteGameConfirmMessage": "确定要删除“${name}”吗？",
   "main.deleteGameIrreversible": "此操作将删除游戏文件，不可撤销",
@@ -425,9 +422,10 @@
   "runtime.latest": "自动使用已安装的最新版本",
   "runtime.inUse": "游戏已指定此版本",
   "runtime.add": "导入运行时",
-  "runtime.trustedArchive": "请选择来源可信的 ${name} 压缩包（ZIP 或 TAR.XZ）。游戏启动时会执行包中的原生代码。",
+  "runtime.packageAuthor": "作者：${author}",
+  "runtime.trustedArchive": "仅导入来源可信的 ${name} 包。以上信息由制包者提供，游戏启动时会执行包中的原生代码。",
   "runtime.imported": "已导入版本 ${version}",
-  "runtime.invalidPackage": "不是有效的 Android ${name} 运行时安装包。",
+  "runtime.invalidPackage": "无效的 ${name} 运行时包。请检查 ZIP 根目录的 runtime.json、runtime.tar.xz、版本和架构。",
   "runtime.duplicate": "此版本已安装",
   "runtime.failed": "运行时操作失败，请检查安装包和可用存储空间。",
   "runtime.deleteMessage": "确定从设备中删除 ${name} 吗？",
@@ -921,7 +919,6 @@
   "main.selectGameFirst": "请先选择一个游戏",
 
   "runtime.executableMissing": "找不到可执行文件：${path}",
-  "runtime.extractionUnavailable": "未配置 ${name} 运行时的解压方式",
   "runtime.missingInstallation": "未安装 ${name} 运行时",
   "runtime.unsupported": "不支持的运行时：${name}",
 

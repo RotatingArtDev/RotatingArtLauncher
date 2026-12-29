@@ -7,7 +7,6 @@ import com.app.ralaunch.utils.env.coreClrEnvironment
 import com.app.ralaunch.utils.runtime.LaunchResult
 import com.app.ralaunch.utils.runtime.RuntimeBackend
 import com.app.ralaunch.utils.runtime.RuntimeManager.InstalledRuntime
-import com.app.ralaunch.utils.runtime.compareVersions
 import timber.log.Timber
 import java.nio.file.Path
 import kotlin.io.path.isRegularFile
@@ -17,26 +16,22 @@ internal object CoreClrRuntime : RuntimeBackend {
     private const val CRYPTO_ANDROID = "libSystem.Security.Cryptography.Native.Android.so"
     private const val SHARED = "shared/Microsoft.NETCore.App"
 
-    override fun detectVersion(root: Path): String? {
-        fun versions(directory: String) = root.resolve(directory).toFile().listFiles().orEmpty()
-            .filter { it.isDirectory }.map { it.name }.toSet()
-
-        val host = versions("host/fxr")
-        val shared = versions(SHARED)
-        return host.intersect(shared).maxWithOrNull(::compareVersions)
-            ?: shared.maxWithOrNull(::compareVersions)
-            ?: host.maxWithOrNull(::compareVersions)
-    }
-
-    override fun isValid(root: Path, version: String): Boolean {
+    private fun libraries(root: Path, version: String): List<Path> {
         val shared = root.resolve("$SHARED/$version")
-        return root.resolve("host/fxr/$version/libhostfxr.so").isRegularFile() &&
-            listOf("libcoreclr.so", "libclrjit.so", "libhostpolicy.so").all { shared.resolve(it).isRegularFile() }
+        return listOf(root.resolve("host/fxr/$version/libhostfxr.so")) +
+            listOf("libcoreclr.so", "libclrjit.so", "libhostpolicy.so").map { shared.resolve(it) }
     }
 
-    // 手动导入时还需检查启动时无条件加载的 Android 库，避免误装桌面版。
+    override fun isValid(root: Path, version: String) = libraries(root, version).all { it.isRegularFile() }
+
+    // 导入时还需检查启动时无条件加载的 Android 库，避免误装桌面版。
     override fun canImport(root: Path, version: String): Boolean {
         val shared = root.resolve("$SHARED/$version")
+        // 一个包只允许一个版本，避免 hostfxr 实际选择其他版本。
+        for (path in listOf("host/fxr", SHARED)) {
+            val directories = root.resolve(path).toFile().listFiles { file -> file.isDirectory }
+            if (directories?.singleOrNull()?.name != version) return false
+        }
         return isValid(root, version) && shared.resolve(SYSTEM_NATIVE).isRegularFile() &&
             shared.resolve(CRYPTO_ANDROID).isRegularFile()
     }

@@ -24,6 +24,8 @@ import com.app.ralaunch.ui.component.SearchablePane
 import com.app.ralaunch.utils.extractor.ArchiveSource
 import com.app.ralaunch.utils.runtime.RuntimeManager
 import com.app.ralaunch.utils.runtime.RuntimeType
+import com.app.ralaunch.utils.runtime.RuntimeManifest
+import com.app.ralaunch.utils.runtime.RuntimePackage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -41,9 +43,9 @@ internal fun RuntimeVersionsScreen(type: RuntimeType, onBack: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var refreshing by remember { mutableStateOf(false) }
     var pendingDeletion by remember { mutableStateOf<String?>(null) }
-    var confirmImport by remember { mutableStateOf(false) }
+    var pendingImport by remember(type) { mutableStateOf<Pair<ArchiveSource, RuntimeManifest>?>(null) }
 
-    fun update(refreshList: Boolean = true, operation: () -> String? = { null }) {
+    fun update(refreshList: Boolean = true, operation: suspend () -> String? = { null }) {
         if (busy) return
         busy = true
         refreshing = refreshList
@@ -62,7 +64,7 @@ internal fun RuntimeVersionsScreen(type: RuntimeType, onBack: () -> Unit) {
                 Timber.e(e, "Runtime operation failed: %s", type)
                 val message = when (e) {
                     is FileAlreadyExistsException -> Strings.runtime.duplicate
-                    is IllegalArgumentException -> Strings.runtime.invalidPackage(type.displayName)
+                    is IllegalArgumentException, is java.util.zip.ZipException -> Strings.runtime.invalidPackage(type.displayName)
                     else -> Strings.runtime.failed
                 }
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
@@ -75,9 +77,11 @@ internal fun RuntimeVersionsScreen(type: RuntimeType, onBack: () -> Unit) {
 
     LaunchedEffect(type) { update() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) update {
-            val version = RuntimeManager.install(type, ArchiveSource.of(context, uri))
-            Strings.runtime.imported(version)
+        if (uri != null) update(refreshList = false) {
+            val source = ArchiveSource.of(context, uri)
+            val manifest = RuntimePackage.preview(source, type)
+            withContext(Dispatchers.Main) { pendingImport = source to manifest }
+            null
         }
     }
     val active = RuntimeManager.resolveVersion(versions, selected)
@@ -92,7 +96,7 @@ internal fun RuntimeVersionsScreen(type: RuntimeType, onBack: () -> Unit) {
         matches = { version, term -> version.contains(term, ignoreCase = true) },
         onBack = onBack,
         actions = {
-            IconButton(enabled = !refreshing, onClick = { confirmImport = true }) {
+            IconButton(enabled = !busy, onClick = { picker.launch("*/*") }) {
                 Icon(Icons.Filled.Add, Strings.runtime.add)
             }
         }
@@ -120,15 +124,25 @@ internal fun RuntimeVersionsScreen(type: RuntimeType, onBack: () -> Unit) {
             }
         }
     }
-    if (confirmImport) {
+    pendingImport?.let { (source, manifest) ->
         AlertDialog(
-            onDismissRequest = { confirmImport = false },
+            onDismissRequest = { pendingImport = null },
             title = { Text(Strings.runtime.add) },
-            text = { Text(Strings.runtime.trustedArchive(type.displayName)) },
-            confirmButton = {
-                TextButton(onClick = { confirmImport = false; picker.launch("*/*") }) { Text(Strings.runtime.add) }
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(manifest.name, style = MaterialTheme.typography.titleMedium)
+                    manifest.author?.let { Text(Strings.runtime.packageAuthor(it)) }
+                    Text("${type.displayName} ${manifest.version} · ${manifest.abi}")
+                    Text(Strings.runtime.trustedArchive(type.displayName))
+                }
             },
-            dismissButton = { TextButton(onClick = { confirmImport = false }) { Text(Strings.cancel) } }
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    pendingImport = null
+                    update { Strings.runtime.imported(RuntimeManager.install(source, manifest)) }
+                }) { Text(Strings.runtime.add) }
+            },
+            dismissButton = { TextButton(onClick = { pendingImport = null }) { Text(Strings.cancel) } }
         )
     }
     pendingDeletion?.let { version ->

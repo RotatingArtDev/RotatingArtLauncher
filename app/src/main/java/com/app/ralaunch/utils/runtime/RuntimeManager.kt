@@ -5,9 +5,9 @@ import com.app.ralaunch.RALApp
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.utils.GameManager
-import com.app.ralaunch.utils.extractor.ArchiveExtractor
 import com.app.ralaunch.utils.extractor.ArchiveSource
 import com.app.ralaunch.utils.runtime.coreclr.CoreClrRuntime
+import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -126,23 +126,46 @@ object RuntimeManager {
         }
     }
 
-    /** 在版本目录之外解压并验证，导入不覆盖已有版本或更改全局选择。 */
+    /** 手动导入不覆盖已有版本，也不更改全局选择。 */
+    internal fun install(source: ArchiveSource, manifest: RuntimeManifest) =
+        installPackage(source, manifest, replace = false) {}
+
+    internal fun installBundled(type: RuntimeType, source: ArchiveSource, progress: (Int) -> Unit): String {
+        val manifest = RuntimePackage.preview(source, type)
+        return installPackage(source, manifest, replace = true, progress)
+    }
+
     @OptIn(ExperimentalPathApi::class)
-    fun install(type: RuntimeType, source: ArchiveSource): String {
-        val backend = checkNotNull(backend(type))
-        val directory = Files.createDirectories(getRuntimeTypeRootPath(type))
+    private fun installPackage(
+        source: ArchiveSource, manifest: RuntimeManifest, replace: Boolean, progress: (Int) -> Unit
+    ): String {
+        val backend = requireNotNull(backend(manifest.type))
+        val directory = Files.createDirectories(getRuntimeTypeRootPath(manifest.type))
+        val destination = directory.resolve(manifest.version).normalize()
+        require(destination.parent == directory)
+        if (!replace && Files.exists(destination)) throw FileAlreadyExistsException(destination.toString())
         val staging = Files.createTempDirectory(getRuntimesRootPath(), ".import-")
+        val backup = staging.resolve("previous")
         try {
-            val result = ArchiveExtractor.builder().from(source).to(staging).build().extract()
-            if (result is ArchiveExtractor.Result.Failure) throw result.cause
-            val version = requireNotNull(backend.detectVersion(staging))
-            require(version.isNotBlank() && version == version.trim() && backend.canImport(staging, version))
-            val destination = directory.resolve(version).normalize()
-            require(destination.parent == directory)
-            Files.move(staging, destination)
-            return version
+            val payload = Files.createDirectory(staging.resolve("runtime"))
+            RuntimePackage.extract(source, manifest, payload, progress)
+            require(backend.canImport(payload, manifest.version))
+            if (replace && Files.exists(destination)) {
+                Files.move(destination, backup)
+                try {
+                    Files.move(payload, destination)
+                } catch (e: Exception) {
+                    Files.move(backup, destination)
+                    throw e
+                }
+                backup.deleteRecursively()
+            } else {
+                Files.move(payload, destination)
+            }
+            return manifest.version
         } finally {
-            staging.deleteRecursively()
+            // 若回滚也失败，保留原安装以便恢复。
+            if (Files.notExists(backup)) staging.deleteRecursively()
         }
     }
 
@@ -159,9 +182,6 @@ object RuntimeManager {
         check(version != active && version !in pinnedVersions(type))
         target.rootPath.deleteRecursively()
     }
-
-    fun detectVersion(type: RuntimeType, root: Path): String? =
-        checkNotNull(backend(type)) { Strings.runtime.extractionUnavailable(type.displayName) }.detectVersion(root)
 }
 
 internal fun compareVersions(left: String, right: String): Int {

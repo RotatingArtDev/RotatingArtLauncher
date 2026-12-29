@@ -4,7 +4,7 @@ import com.app.ralaunch.strings.StringsResource.Strings
 import android.content.Context
 import android.content.SharedPreferences
 import com.app.ralaunch.MainActivity
-import com.app.ralaunch.utils.extractor.ArchiveExtractor
+import com.app.ralaunch.utils.extractor.ArchiveSource
 import com.app.ralaunch.utils.extractor.AssetExtractor
 import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.utils.runtime.RuntimeManager
@@ -19,10 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
-import kotlin.io.path.Path
-import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
-import kotlin.io.path.moveTo
 import androidx.core.content.edit
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -96,7 +92,7 @@ object AssetsManager {
         ComponentState(
             name = Strings.settings.game.dotnetRuntime,
             description = Strings.initialization.componentDotnetDesc,
-            fileName = "dotnet.tar.xz",
+            fileName = "dotnet.zip",
             runtimeType = RuntimeType.CORECLR
         )
     )
@@ -225,74 +221,21 @@ object AssetsManager {
                 updateComponent(index, 10, false, Strings.initialization.preparingFile)
 
                 val tempFile = File(context.cacheDir, "temp_${component.fileName}")
-                AssetExtractor.copyAssetToFile(context, component.fileName, tempFile.toPath())
-
-                if (_state.value.isCancelled) {
-                    deleteFileSafely(tempFile, context.cacheDir)
-                    throw CancellationException(Strings.installer.cancelled)
-                }
-
-                updateComponent(index, 30, false, Strings.initialization.extracting)
-
-                val runtimeType = component.runtimeType
-
-                val stagingRootDir = Path(context.cacheDir.absolutePath, "runtime-staging")
-                val stagingDir = stagingRootDir.resolve(runtimeType.dirName)
-
-                // Clean staging directory
-                if (stagingDir.exists()) {
-                    val deleted = deleteDirectoryRecursively(stagingDir.toFile(), stagingRootDir.toFile())
-                    if (!deleted) {
-                        throw IllegalStateException(Strings.initialization.cleanFailed(component.name))
-                    }
-                }
-                stagingDir.createDirectories()
-
-                when (val result = ArchiveExtractor.builder()
-                    .from(tempFile.toPath())
-                    .to(stagingDir)
-                    .callback { event ->
-                        if (event is ArchiveExtractor.Event.Progress && event.progress < 1f) {
-                            if (_state.value.isCancelled) {
-                                throw CancellationException(Strings.installer.cancelled)
-                            }
-                            val files = event.processedEntries
-                            if (files % 10 == 0) {
-                                val progress = 40 + minOf(files / 10, 50)
-                                updateComponent(index, progress, false, Strings.initialization.extractingFiles(files))
-                            }
+                try {
+                    AssetExtractor.copyAssetToFile(context, component.fileName, tempFile.toPath())
+                    if (_state.value.isCancelled) throw CancellationException(Strings.installer.cancelled)
+                    updateComponent(index, 30, false, Strings.initialization.extracting)
+                    val version = RuntimeManager.installBundled(component.runtimeType, ArchiveSource.of(tempFile.toPath())) { files ->
+                        if (_state.value.isCancelled) throw CancellationException(Strings.installer.cancelled)
+                        if (files % 10 == 0) {
+                            val progress = 40 + minOf(files / 10, 50)
+                            updateComponent(index, progress, false, Strings.initialization.extractingFiles(files))
                         }
                     }
-                    .build()
-                    .extract()) {
-                    is ArchiveExtractor.Result.Success -> Unit
-                    is ArchiveExtractor.Result.Failure -> throw result.cause
+                    RuntimeManager.setSelectedRuntimeVersion(component.runtimeType, version)
+                } finally {
+                    tempFile.delete()
                 }
-
-                if (_state.value.isCancelled) {
-                    throw CancellationException(Strings.installer.cancelled)
-                }
-
-                // Detect version
-                val runtimeVersion = RuntimeManager.detectVersion(runtimeType, stagingDir)
-                    ?: throw IllegalStateException(Strings.initialization.versionMissing(component.name))
-
-                val installDir = RuntimeManager.getRuntimeInstallPath(runtimeType, runtimeVersion)
-                val runtimeTypeDir = RuntimeManager.getRuntimeTypeRootPath(runtimeType)
-                runtimeTypeDir.createDirectories()
-
-                // Replace installation directory
-                if (installDir.exists()) {
-                    val deleted = deleteDirectoryRecursively(installDir.toFile(), runtimeTypeDir.toFile())
-                    if (!deleted) {
-                        throw IllegalStateException(Strings.initialization.replaceFailed(installDir))
-                    }
-                }
-
-                stagingDir.moveTo(installDir)
-                RuntimeManager.setSelectedRuntimeVersion(runtimeType, runtimeVersion)
-
-                deleteFileSafely(tempFile, context.cacheDir)
 
                 updateComponent(index, 100, true, Strings.initialization.complete)
                 prefs.edit { putBoolean(AppConstants.InitKeys.COMPONENTS_EXTRACTED, true)}
@@ -376,37 +319,5 @@ object AssetsManager {
                 statusMessage = status
             )
         }
-    }
-
-    private fun deleteDirectoryRecursively(directory: File, rootPath: File): Boolean {
-        // Security check
-        if (!directory.absolutePath.startsWith(rootPath.absolutePath)) {
-            return false
-        }
-
-        if (!directory.exists()) return true
-
-        if (directory.isDirectory) {
-            directory.listFiles()?.forEach { child ->
-                if (child.isDirectory) {
-                    if (!deleteDirectoryRecursively(child, rootPath)) {
-                        return false
-                    }
-                } else {
-                    if (!child.delete()) {
-                        return false
-                    }
-                }
-            }
-        }
-
-        return directory.delete()
-    }
-
-    private fun deleteFileSafely(file: File, rootPath: File): Boolean {
-        if (!file.absolutePath.startsWith(rootPath.absolutePath)) {
-            return false
-        }
-        return file.delete()
     }
 }

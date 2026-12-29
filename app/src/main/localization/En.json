@@ -375,7 +375,6 @@
   "game.name": "Game Name",
   "game.runFailed": "Game run failed",
 
-  "initialization.cleanFailed": "Failed to clean staging directory: ${component}",
   "initialization.complete": "Complete",
   "initialization.componentDotnetDesc": ".NET 10 runtime environment",
   "initialization.extracting": "Extracting...",
@@ -386,11 +385,9 @@
   "initialization.permissionDenied": "Permission denied",
   "initialization.preparingFile": "Preparing file...",
   "initialization.ready": "Ready",
-  "initialization.replaceFailed": "Failed to replace runtime directory: ${path}",
   "initialization.reset": "Reset, ready to reinstall",
   "initialization.retry": "Installation failed, please retry",
   "initialization.storageRequired": "Manage external storage permission required",
-  "initialization.versionMissing": "Failed to detect the runtime version for ${component}",
 
   "main.deleteGameConfirmMessage": "Delete \"${name}\"?",
   "main.deleteGameIrreversible": "This action will delete game files and cannot be undone.",
@@ -425,9 +422,10 @@
   "runtime.latest": "Use latest installed version",
   "runtime.inUse": "Selected by a game",
   "runtime.add": "Import runtime",
-  "runtime.trustedArchive": "Choose a trusted ${name} archive (ZIP or TAR.XZ). Its native code will run when a game starts.",
+  "runtime.packageAuthor": "Author: ${author}",
+  "runtime.trustedArchive": "Only import trusted ${name} packages. The publisher supplies these details. Native code runs when a game starts.",
   "runtime.imported": "Imported version ${version}",
-  "runtime.invalidPackage": "Not a valid Android ${name} runtime package.",
+  "runtime.invalidPackage": "Invalid ${name} package. Check runtime.json and runtime.tar.xz at the ZIP root, version and ABI.",
   "runtime.duplicate": "This version is already installed",
   "runtime.failed": "Runtime operation failed. Check the package and available storage.",
   "runtime.deleteMessage": "Delete ${name} from this device?",
@@ -921,7 +919,6 @@
   "main.selectGameFirst": "Please select a game first",
 
   "runtime.executableMissing": "Executable not found: ${path}",
-  "runtime.extractionUnavailable": "Archive extraction is not configured for ${name}",
   "runtime.missingInstallation": "No installed ${name} runtime",
   "runtime.unsupported": "Unsupported runtime: ${name}",
 
