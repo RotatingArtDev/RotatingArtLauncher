@@ -22,9 +22,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarDuration
@@ -308,46 +306,6 @@ fun AdvancedScreen() {
                         Switch(
                             checked = killUI,
                             onCheckedChange = { killUI = it }
-                        )
-                    })
-            }
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            SettingsSectionLabel(Strings.settings.advanced.dotnet)
-
-            SettingsGroup {
-                SettingItem(
-                    icon = Icons.Rounded.Storage,
-                    title = Strings.settings.advanced.serverGc,
-                    description = Strings.settings.advanced.serverGcDesc,
-                    trailingContent = {
-                        Switch(
-                            checked = true,
-                            onCheckedChange = {}
-                        )
-                    }
-                )
-
-                SettingItem(
-                    icon = Icons.Rounded.Sync,
-                    title = Strings.settings.advanced.concurrentGc,
-                    description = Strings.settings.advanced.concurrentGcDesc,
-                    trailingContent = {
-                        Switch(
-                            checked = true,
-                            onCheckedChange = {}
-                        )
-                    }
-                )
-
-                SettingItem(
-                    icon = Icons.Rounded.Speed,
-                    title = Strings.settings.advanced.tieredCompilation,
-                    description = Strings.settings.advanced.tieredCompilationDesc, trailingContent = {
-                        Switch(
-                            checked = true,
-                            onCheckedChange = {}
                         )
                     })
             }

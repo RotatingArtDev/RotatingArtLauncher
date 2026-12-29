@@ -42,30 +42,31 @@ import com.app.ralaunch.ui.screen.settings.ControlsScreen as ControlSettingsScre
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *******************************************************************************/
 
-internal enum class SettingsPage { Appearance, Controls, Game, Launcher, Advanced, About }
+internal enum class SettingsPage { Appearance, Controls, Game, Runtime, Launcher, Advanced, About }
 
 private class SettingCategory(
     val page: SettingsPage,
     val icon: ImageVector,
     val title: String,
-    val summary: String,
-    val content: @Composable () -> Unit
+    val summary: String
 )
 
 private fun settingsCategories() = with(Strings.settings) {
     listOf(
         SettingCategory(SettingsPage.Appearance, Icons.Outlined.Palette, appearance.title,
-            "${appearance.theme} · ${appearance.language}") { AppearanceScreen() },
+            "${appearance.theme} · ${appearance.language}"),
         SettingCategory(SettingsPage.Controls, Icons.Outlined.TouchApp, controls.title,
-            "${controls.touch} · ${controls.vibration} · ${controls.controller}") { ControlSettingsScreen() },
+            "${controls.touch} · ${controls.vibration} · ${controls.controller}"),
         SettingCategory(SettingsPage.Game, Icons.Outlined.SportsEsports, game.title,
-            "${game.performance} · ${game.quality} · ${game.runtime}") { GameScreen() },
+            "${game.performance} · ${game.quality}"),
+        SettingCategory(SettingsPage.Runtime, Icons.Outlined.Storage, Strings.runtime.title,
+            "${Strings.runtime.options} · ${Strings.runtime.versions}"),
         SettingCategory(SettingsPage.Launcher, Icons.Outlined.Rocket, launcher.title,
-            "${launcher.assets} · ${launcher.patches}") { LauncherScreen() },
+            "${launcher.assets} · ${launcher.patches}"),
         SettingCategory(SettingsPage.Advanced, Icons.Outlined.Code, advanced.title,
-            "${advanced.logs} · ${advanced.debug} · ${advanced.dotnet}") { AdvancedScreen() },
+            "${advanced.logs} · ${advanced.debug}"),
         SettingCategory(SettingsPage.About, Icons.Outlined.Info, about.title,
-            "${about.appInfo} · ${about.community} · ${about.support}") { AboutScreen() }
+            "${about.appInfo} · ${about.community} · ${about.support}")
     )
 }
 
@@ -104,7 +105,17 @@ internal fun SettingsScreen(onOpen: (SettingsPage) -> Unit) {
 }
 
 @Composable
-internal fun SettingsDetailScreen(page: SettingsPage, onBack: () -> Unit) {
+internal fun SettingsDetailScreen(page: SettingsPage, onRuntime: (MainRoute.Runtime) -> Unit, onBack: () -> Unit) {
     val category = settingsCategories().first { it.page == page }
-    Pane(category.title, onBack = onBack) { category.content() }
+    Pane(category.title, onBack = onBack) {
+        when (page) {
+            SettingsPage.Appearance -> AppearanceScreen()
+            SettingsPage.Controls -> ControlSettingsScreen()
+            SettingsPage.Game -> GameScreen()
+            SettingsPage.Runtime -> RuntimeScreen(onRuntime)
+            SettingsPage.Launcher -> LauncherScreen()
+            SettingsPage.Advanced -> AdvancedScreen()
+            SettingsPage.About -> AboutScreen()
+        }
+    }
 }

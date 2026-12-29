@@ -10,7 +10,6 @@ import androidx.compose.material.icons.rounded.IntegrationInstructions
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -26,10 +25,6 @@ import com.app.ralaunch.ui.component.SettingsSectionLabel
 
 import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.ui.component.Switch
-import com.app.ralaunch.utils.runtime.RuntimeManager
-import com.app.ralaunch.utils.runtime.RuntimeType
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /*******************************************************************************
  * RotatingArtLauncher - GameScreen
@@ -66,7 +61,6 @@ fun GameScreen() {
     val bigCore = settings.setThreadAffinityToBigCore
     val lowLatency = settings.sdlAaudioLowLatency
     val shaderLowPrecision = settings.shaderLowPrecision
-    val dotnetVersion = settings.selectedDotnetRuntimeVersion
 
     Column(
         modifier = Modifier
@@ -133,28 +127,6 @@ fun GameScreen() {
                 options = FpsLimit.entries,
                 label = { it.displayName() },
                 onSelect = { AppConfig.s.targetFps = it.value }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        SettingsSectionLabel(Strings.settings.game.runtime)
-
-        SettingsGroup {
-            val versions by produceState(initialValue = emptyList<String>()) {
-                value = withContext(Dispatchers.IO) {
-                    RuntimeManager.getInstalledVersions(RuntimeType.CORECLR)
-                }
-            }
-            val selected = RuntimeManager.resolveVersion(versions, dotnetVersion)
-            ChoiceItem(
-                icon = Icons.Rounded.Storage,
-                title = Strings.settings.game.dotnetRuntime,
-                description = Strings.settings.game.dotnetRuntimeDesc,
-                value = selected ?: Strings.settings.game.dotnetNotSelected,
-                options = versions,
-                label = { it },
-                onSelect = { AppConfig.s.selectedDotnetRuntimeVersion = it }
             )
 
             SettingItem(

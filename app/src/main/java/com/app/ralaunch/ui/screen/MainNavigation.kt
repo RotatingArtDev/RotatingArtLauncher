@@ -9,12 +9,18 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import com.app.ralaunch.ui.screen.settings.RuntimeOptionsScreen
+import com.app.ralaunch.ui.screen.settings.RuntimeVersionsScreen
+import com.app.ralaunch.utils.runtime.RuntimeType
 import kotlinx.serialization.Serializable
+
+internal enum class RuntimePage { Options, Versions }
 
 internal sealed interface MainRoute {
     @Serializable data object Home : MainRoute
     @Serializable data object Announcements : MainRoute
     @Serializable data class Settings(val page: SettingsPage) : MainRoute
+    @Serializable data class Runtime(val type: RuntimeType, val page: RuntimePage) : MainRoute
     @Serializable data class UpdateModLoader(val gameId: String) : MainRoute
     @Serializable data class EditGame(val gameId: String) : MainRoute
 }
@@ -30,8 +36,20 @@ internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: M
         )
     }
     composable<MainRoute.Settings> { entry ->
-        SettingsDetailScreen(entry.toRoute<MainRoute.Settings>().page) {
+        SettingsDetailScreen(entry.toRoute<MainRoute.Settings>().page, onRuntime = {
+            navController.navigate(it) { launchSingleTop = true }
+        }) {
             if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
+    }
+    composable<MainRoute.Runtime> { entry ->
+        val route = entry.toRoute<MainRoute.Runtime>()
+        val back: () -> Unit = {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
+        when (route.page) {
+            RuntimePage.Options -> RuntimeOptionsScreen(route.type, back)
+            RuntimePage.Versions -> RuntimeVersionsScreen(route.type, back)
         }
     }
     composable<MainRoute.UpdateModLoader> { entry ->

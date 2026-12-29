@@ -4,8 +4,14 @@ import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.RALApp
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.config.AppConstants
+import com.app.ralaunch.utils.GameManager
+import com.app.ralaunch.utils.extractor.ArchiveExtractor
+import com.app.ralaunch.utils.extractor.ArchiveSource
 import com.app.ralaunch.utils.runtime.coreclr.CoreClrRuntime
+import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.io.path.ExperimentalPathApi
+import kotlin.io.path.deleteRecursively
 import kotlin.io.path.isRegularFile
 
 /*******************************************************************************
@@ -118,6 +124,40 @@ object RuntimeManager {
                 RuntimeType.BOX64 -> it.copy(selectedBox64RuntimeVersion = normalizedVersion)
             }
         }
+    }
+
+    /** 在版本目录之外解压并验证，导入不覆盖已有版本或更改全局选择。 */
+    @OptIn(ExperimentalPathApi::class)
+    fun install(type: RuntimeType, source: ArchiveSource): String {
+        val backend = checkNotNull(backend(type))
+        val directory = Files.createDirectories(getRuntimeTypeRootPath(type))
+        val staging = Files.createTempDirectory(getRuntimesRootPath(), ".import-")
+        try {
+            val result = ArchiveExtractor.builder().from(source).to(staging).build().extract()
+            if (result is ArchiveExtractor.Result.Failure) throw result.cause
+            val version = requireNotNull(backend.detectVersion(staging))
+            require(version.isNotBlank() && version == version.trim() && backend.canImport(staging, version))
+            val destination = directory.resolve(version).normalize()
+            require(destination.parent == directory)
+            Files.move(staging, destination)
+            return version
+        } finally {
+            staging.deleteRecursively()
+        }
+    }
+
+    fun pinnedVersions(type: RuntimeType): Set<String> =
+        GameManager.currentGames.mapNotNullTo(mutableSetOf()) { game ->
+            game.runtime.takeIf { it.type == type }?.version?.trim()
+        }
+
+    @OptIn(ExperimentalPathApi::class)
+    fun remove(type: RuntimeType, version: String) {
+        val installed = getInstalledRuntimes(type)
+        val target = installed.single { it.version == version }
+        val active = resolveVersion(installed.map { it.version }, getSelectedRuntimeVersion(type))
+        check(version != active && version !in pinnedVersions(type))
+        target.rootPath.deleteRecursively()
     }
 
     fun detectVersion(type: RuntimeType, root: Path): String? =

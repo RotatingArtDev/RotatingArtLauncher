@@ -9,6 +9,7 @@ import java.nio.file.Path
 internal interface RuntimeBackend {
     fun detectVersion(root: Path): String?
     fun isValid(root: Path): Boolean
+    fun canImport(root: Path, version: String): Boolean
     fun environment(installation: InstalledRuntime, settings: AppSettings): EnvVars
     fun execute(
         installation: InstalledRuntime,
