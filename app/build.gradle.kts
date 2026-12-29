@@ -96,7 +96,8 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("tar.gz", "tar.xz", "xz")
+        // 内置运行时通过 AssetManager.openFd 直接随机读取 APK 中的 ZIP。
+        noCompress += listOf("tar.gz", "tar.xz", "xz", "zip")
     }
 
     testOptions {

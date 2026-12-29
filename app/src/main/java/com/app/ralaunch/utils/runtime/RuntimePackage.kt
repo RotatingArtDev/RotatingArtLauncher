@@ -9,7 +9,6 @@ import org.apache.commons.compress.archivers.zip.ZipArchiveEntry
 import org.apache.commons.compress.archivers.zip.ZipFile
 import org.apache.commons.io.input.BoundedInputStream
 import org.tukaani.xz.XZInputStream
-import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE_NEW
@@ -36,15 +35,23 @@ internal object RuntimePackage {
     fun preview(source: ArchiveSource, type: RuntimeType): RuntimeManifest =
         open(source) { zip -> readManifest(zip, type) }
 
+    fun bundled(source: ArchiveSource, type: RuntimeType): BundledRuntime = open(source) { zip ->
+        val manifest = readManifest(zip, type)
+        // 中央目录中的 CRC 可识别同版本更新，无需在启动时读取整个载荷。
+        val revision = "${zip.getEntry(MANIFEST).crc}-${zip.getEntry(PAYLOAD).crc}"
+        BundledRuntime(source, manifest, revision)
+    }
+
     fun extract(source: ArchiveSource, expected: RuntimeManifest, root: Path, progress: (Int) -> Unit) {
         open(source) { zip ->
             // SAF 文件在用户确认期间可能变化，必须从同一个 ZIP 重新核对清单再解包。
             require(readManifest(zip, expected.type) == expected)
-            readChecked(zip, zip.getEntry(PAYLOAD)) { input ->
+            val payload = zip.getEntry(PAYLOAD)
+            readChecked(zip, payload) { input ->
                 val xz = XZInputStream(input.buffered(), 96 * 1024) // 解码器内存上限，单位 KiB
                 val decoded = BoundedInputStream.builder().setInputStream(xz).setMaxCount(MAX_TAR + 1).get()
                 TarArchiveInputStream(decoded).use { tar ->
-                    unpack(tar, root, progress)
+                    unpack(tar, root) { progress((input.count * 100 / payload.size).toInt()) }
                     // TAR 结束标记可能早于 XZ 流尾，读完填充并触发 XZ 完整性检查。
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (decoded.read(buffer) != -1) require(decoded.count <= MAX_TAR)
@@ -54,8 +61,8 @@ internal object RuntimePackage {
         }
     }
 
-    private fun unpack(tar: TarArchiveInputStream, root: Path, progress: (Int) -> Unit) {
-        var files = 0
+    private fun unpack(tar: TarArchiveInputStream, root: Path, progress: () -> Unit) {
+        val buffer = ByteArray(64 * 1024)
         var entries = 0
         while (true) {
             val entry = tar.nextEntry ?: break
@@ -73,10 +80,17 @@ internal object RuntimePackage {
             require(entry.size in 0..MAX_TAR)
             Files.createDirectories(target.parent)
             Files.newOutputStream(target, CREATE_NEW).buffered().use { output ->
-                require(tar.copyTo(output) == entry.size)
+                var written = 0L
+                while (true) {
+                    val count = tar.read(buffer)
+                    if (count == -1) break
+                    output.write(buffer, 0, count)
+                    written += count
+                    progress()
+                }
+                require(written == entry.size)
             }
             if (entry.mode and 0x40 != 0) target.toFile().setExecutable(true)
-            progress(++files)
         }
     }
 
@@ -105,7 +119,7 @@ internal object RuntimePackage {
         return manifest
     }
 
-    private fun <T> readChecked(zip: ZipFile, entry: ZipArchiveEntry, read: (InputStream) -> T): T {
+    private fun <T> readChecked(zip: ZipFile, entry: ZipArchiveEntry, read: (BoundedInputStream) -> T): T {
         val crc = CRC32()
         val checked = CheckedInputStream(zip.getInputStream(entry), crc)
         return BoundedInputStream.builder().setInputStream(checked).setMaxCount(entry.size + 1).get().use { input ->

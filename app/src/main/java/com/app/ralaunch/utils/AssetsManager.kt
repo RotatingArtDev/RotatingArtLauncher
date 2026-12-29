@@ -1,26 +1,20 @@
 package com.app.ralaunch.utils
 
-import com.app.ralaunch.strings.StringsResource.Strings
 import android.content.Context
-import android.content.SharedPreferences
-import com.app.ralaunch.MainActivity
-import com.app.ralaunch.utils.extractor.ArchiveSource
-import com.app.ralaunch.utils.extractor.AssetExtractor
-import com.app.ralaunch.config.AppConstants
+import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.utils.runtime.BundledRuntime
 import com.app.ralaunch.utils.runtime.RuntimeManager
 import com.app.ralaunch.utils.runtime.RuntimeType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import timber.log.Timber
-import java.io.File
-import androidx.core.content.edit
-import kotlin.time.Duration.Companion.milliseconds
+import java.util.concurrent.atomic.AtomicBoolean
 
 /*******************************************************************************
  * RotatingArtLauncher - AssetsManager
@@ -45,279 +39,92 @@ import kotlin.time.Duration.Companion.milliseconds
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *******************************************************************************/
 
-/**
- * Asset Manager - Responsible for runtime component installation and management
- */
 object AssetsManager {
+    enum class Phase { CHECKING, INSTALLING, READY, CANCELLED, FAILED }
 
-    // ====== State Definitions ======
-
-    /**
-     * Component state
-     */
     data class ComponentState(
-        val name: String,
-        val description: String,
-        val fileName: String,
-        val runtimeType: RuntimeType,
-        val needsExtraction: Boolean = true,
-        val isInstalled: Boolean = false,
+        val type: RuntimeType,
+        val version: String,
         val progress: Int = 0,
         val status: String = ""
-    )
+    ) {
+        val isInstalled get() = progress == 100
+        val name get() = if (type == RuntimeType.CORECLR) Strings.settings.game.dotnetRuntime else type.displayName
+    }
 
-    /**
-     * Installation state
-     */
     data class InstallState(
-        val isExtracting: Boolean = false,
-        val isComplete: Boolean = false,
-        val overallProgress: Int = 0,
-        val statusMessage: String = "",
-        val errorMessage: String? = null,
+        val phase: Phase = Phase.CHECKING,
         val components: List<ComponentState> = emptyList(),
-        val isCancelled: Boolean = false
-    )
-
-    // ====== State Flow ======
-
-    private val _state = MutableStateFlow(InstallState())
-    val state: StateFlow<InstallState> = _state.asStateFlow()
-
-    private var installationJob: kotlinx.coroutines.Job? = null
-
-    // ====== Initialization ======
-
-    private fun getInitialComponents() = listOf(
-        ComponentState(
-            name = Strings.settings.game.dotnetRuntime,
-            description = Strings.initialization.componentDotnetDesc,
-            fileName = "dotnet.zip",
-            runtimeType = RuntimeType.CORECLR
-        )
-    )
-
-    // ====== Public Methods ======
-
-    /**
-     * Initialize state
-     */
-    fun init() {
-        _state.update { current ->
-            current.copy(
-                components = getInitialComponents(),
-                isExtracting = false,
-                isComplete = false,
-                overallProgress = 0,
-                statusMessage = Strings.initialization.ready,
-                errorMessage = null,
-                isCancelled = false
-            )
-        }
-    }
-
-    /**
-     * Start installation
-     */
-    fun startInstallation(
-        context: Context,
-        prefs: SharedPreferences,
-        onComplete: () -> Unit = {}
+        val statusMessage: String = "",
+        val errorMessage: String? = null
     ) {
-        // Prevent duplicate installation
-        if (_state.value.isExtracting || _state.value.isComplete) return
-
-        // Check permissions
-        if (!MainActivity.hasStoragePermission) {
-            _state.update { it.copy(errorMessage = Strings.initialization.storageRequired) }
-            return
-        }
-
-        // Reset state
-        _state.update { current ->
-            current.copy(
-                components = getInitialComponents(),
-                overallProgress = 0,
-                statusMessage = Strings.installer.starting,
-                errorMessage = null,
-                isCancelled = false,
-                isExtracting = true,
-                isComplete = false
-            )
-        }
-
-        installationJob = kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
-            performInstallation(context, prefs, onComplete)
-        }
+        val isComplete get() = phase == Phase.READY
+        val isExtracting get() = phase == Phase.INSTALLING
+        val overallProgress get() = components.sumOf { it.progress } / components.size.coerceAtLeast(1)
     }
 
-    /**
-     * Cancel installation
-     */
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val current = MutableStateFlow(InstallState())
+    val state = current.asStateFlow()
+    private var active: Deferred<InstallState>? = null
+    private var cancellation = AtomicBoolean()
+
+    // 页面只等待结果，不拥有任务。重建时加入正在执行的任务，不重置其状态。
+    suspend fun install(context: Context, force: Boolean = false): InstallState =
+        start(context.applicationContext, force).await()
+
+    @Synchronized
+    private fun start(context: Context, force: Boolean): Deferred<InstallState> {
+        active?.takeUnless { it.isCompleted }?.let { return it }
+        val cancelled = AtomicBoolean()
+        cancellation = cancelled
+        current.value = InstallState()
+        return scope.async {
+            try {
+                installRequired(context, force, cancelled)
+                current.value.copy(phase = Phase.READY, statusMessage = Strings.initialization.installed)
+            } catch (_: CancellationException) {
+                current.value.copy(phase = Phase.CANCELLED, statusMessage = Strings.installer.cancelled)
+            } catch (e: Exception) {
+                Timber.e(e, "Bundled runtime installation failed")
+                current.value.copy(phase = Phase.FAILED, statusMessage = Strings.installer.failed,
+                    errorMessage = e.message ?: Strings.initialization.retry)
+            }.also { current.value = it }
+        }.also { active = it }
+    }
+
+    @Synchronized
     fun cancelInstallation() {
-        if (!_state.value.isExtracting || _state.value.isComplete) return
-
-        _state.update { it.copy(isCancelled = true) }
-        installationJob?.cancel()
-        installationJob = null
-
-        _state.update {
-            it.copy(
-                isExtracting = false,
-                statusMessage = Strings.installer.cancelled
-            )
-        }
+        if (current.value.isExtracting) cancellation.set(true)
     }
 
-    /**
-     * Reset all states
-     */
-    fun reset(prefs: SharedPreferences) {
-        if (_state.value.isExtracting) {
-            cancelInstallation()
-        }
-
-        _state.update { current ->
-            current.copy(
-                components = getInitialComponents(),
-                overallProgress = 0,
-                isComplete = false,
-                isExtracting = false,
-                statusMessage = Strings.initialization.reset,
-                errorMessage = null,
-                isCancelled = false
-            )
-        }
-
-        prefs.edit { putBoolean(AppConstants.InitKeys.COMPONENTS_EXTRACTED, false) }
-    }
-
-    // ====== Internal Methods ======
-
-    private suspend fun performInstallation(
-        context: Context,
-        prefs: SharedPreferences,
-        onComplete: () -> Unit
-    ) {
-        try {
-            // Check permissions again
-            if (!MainActivity.hasStoragePermission) {
-                throw SecurityException(Strings.initialization.storageRequired)
+    private fun installRequired(context: Context, force: Boolean, cancelled: AtomicBoolean) {
+        val bundles = BundledRuntime.required(context)
+        val components = bundles.map { ComponentState(it.type, it.version) }.toMutableList()
+        for ((index, bundle) in bundles.withIndex()) {
+            fun checkCancelled() {
+                if (cancelled.get()) throw CancellationException()
             }
-
-            val components = _state.value.components
-
-            components.forEachIndexed { index, component ->
-                // Check if cancelled
-                if (_state.value.isCancelled) {
-                    throw CancellationException(Strings.installer.cancelled)
-                }
-
-                if (!component.needsExtraction) {
-                    updateComponent(index, 100, true, Strings.initialization.noExtractionNeeded)
-                    return@forEachIndexed
-                }
-
-                updateComponent(index, 10, false, Strings.initialization.preparingFile)
-
-                val tempFile = File(context.cacheDir, "temp_${component.fileName}")
-                try {
-                    AssetExtractor.copyAssetToFile(context, component.fileName, tempFile.toPath())
-                    if (_state.value.isCancelled) throw CancellationException(Strings.installer.cancelled)
-                    updateComponent(index, 30, false, Strings.initialization.extracting)
-                    val version = RuntimeManager.installBundled(component.runtimeType, ArchiveSource.of(tempFile.toPath())) { files ->
-                        if (_state.value.isCancelled) throw CancellationException(Strings.installer.cancelled)
-                        if (files % 10 == 0) {
-                            val progress = 40 + minOf(files / 10, 50)
-                            updateComponent(index, progress, false, Strings.initialization.extractingFiles(files))
-                        }
-                    }
-                    RuntimeManager.setSelectedRuntimeVersion(component.runtimeType, version)
-                } finally {
-                    tempFile.delete()
-                }
-
-                updateComponent(index, 100, true, Strings.initialization.complete)
-                prefs.edit { putBoolean(AppConstants.InitKeys.COMPONENTS_EXTRACTED, true)}
+            fun update(percent: Int, message: String) {
+                components[index] = components[index].copy(progress = percent, status = message)
+                current.value = InstallState(Phase.INSTALLING, components.toList(), message)
             }
-
-            // Installation complete
-            withContext(Dispatchers.Main) {
-                _state.update {
-                    it.copy(
-                        isExtracting = false,
-                        isComplete = true,
-                        statusMessage = Strings.initialization.installed,
-                        overallProgress = 100
-                    )
-                }
-
-                // Delay before navigation
-                kotlinx.coroutines.delay(1500.milliseconds)
-                onComplete()
+            checkCancelled()
+            if (!force && bundle.status() == BundledRuntime.Status.READY) {
+                components[index] = components[index].copy(progress = 100, status = Strings.initialization.noExtractionNeeded)
+                current.value = current.value.copy(components = components.toList())
+                continue
             }
-
-        } catch (_: CancellationException) {
-            withContext(Dispatchers.Main) {
-                _state.update {
-                    it.copy(
-                        isExtracting = false,
-                        isCancelled = false,
-                        statusMessage = Strings.installer.cancelled
-                    )
-                }
+            update(0, Strings.initialization.extracting)
+            checkCancelled()
+            RuntimeManager.installBundled(bundle) { percent ->
+                checkCancelled()
+                val progress = percent.coerceAtMost(99)
+                if (progress != components[index].progress) update(progress, Strings.initialization.extracting)
             }
-        } catch (_: SecurityException) {
-            withContext(Dispatchers.Main) {
-                _state.update {
-                    it.copy(
-                        isExtracting = false,
-                        errorMessage = "${Strings.initialization.storageRequired}\n${Strings.initialization.grantPermission}",
-                        statusMessage = Strings.initialization.permissionDenied
-                    )
-                }
-            }
-        } catch (e: Exception) {
-            Timber.e(e, "Installation failed")
-            withContext(Dispatchers.Main) {
-                _state.update {
-                    it.copy(
-                        isExtracting = false,
-                        errorMessage = e.message ?: Strings.initialization.retry,
-                        statusMessage = Strings.installer.failed
-                    )
-                }
-            }
-        } finally {
-            withContext(Dispatchers.Main) {
-                _state.update { it.copy(isExtracting = false) }
-                installationJob = null
-            }
-        }
-    }
-
-    private fun updateComponent(index: Int, progress: Int, installed: Boolean, status: String) {
-        if (_state.value.isCancelled) return
-
-        _state.update { current ->
-            val updatedComponents = current.components.toMutableList()
-            if (index in updatedComponents.indices) {
-                updatedComponents[index] = updatedComponents[index].copy(
-                    progress = progress,
-                    isInstalled = installed,
-                    status = status
-                )
-            }
-
-            val total = if (updatedComponents.isNotEmpty()) {
-                updatedComponents.sumOf { it.progress.coerceIn(0, 100) } / updatedComponents.size
-            } else 0
-
-            current.copy(
-                components = updatedComponents,
-                overallProgress = total,
-                statusMessage = status
-            )
+            // 不覆盖全局选择。未指定或旧版本不存在时 RuntimeManager 自动回退到最新可用版本。
+            check(bundle.status() == BundledRuntime.Status.READY) { Strings.initialization.retry }
+            update(100, Strings.initialization.complete)
         }
     }
 }

@@ -40,11 +40,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,7 +59,8 @@ import com.app.ralaunch.R
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.Pane
 import com.app.ralaunch.utils.AssetsManager
-import kotlin.time.Duration.Companion.milliseconds
+import androidx.core.content.edit
+import com.app.ralaunch.config.AppConstants.InitKeys
 
 /*******************************************************************************
  * RotatingArtLauncher - InitializationScreen
@@ -88,31 +88,25 @@ import kotlin.time.Duration.Companion.milliseconds
 @SuppressLint("InlinedApi", "UseKtx")
 @Composable
 fun InitializationScreen(
-    appContext: android.content.Context,
     prefs: android.content.SharedPreferences,
     onNavigateToMain: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val activity = LocalActivity.current
 
-    // ====== 从 AssetsManager 获取状态 ======
     val installState by AssetsManager.state.collectAsState()
-    val hasPermissions by remember { derivedStateOf { MainActivity.hasStoragePermission } }
-
-    // ====== 页面状态 ======
-    var currentPage by rememberSaveable { mutableStateOf(InitPage.LEGAL) }
-
-    // ====== 初始化 ======
-    LaunchedEffect(Unit) {
-        AssetsManager.init()
+    val hasPermissions = MainActivity.hasStoragePermission
+    var agreed by remember {
+        mutableStateOf(prefs.getBoolean(InitKeys.LEGAL_AGREED, false))
+    }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(agreed, attempt) {
+        if (agreed && AssetsManager.install(context).isComplete) onNavigateToMain()
     }
 
-    // ====== 监听安装完成 ======
-    LaunchedEffect(installState.isComplete) {
-        if (installState.isComplete) {
-            kotlinx.coroutines.delay(1000.milliseconds)
-            onNavigateToMain()
-        }
+    // 正常冷启动只做轻量检查，不闪现安装向导。
+    if (agreed && hasPermissions && (installState.phase == AssetsManager.Phase.CHECKING || installState.isComplete)) {
+        return
     }
 
     // ====== 权限请求 ======
@@ -149,14 +143,15 @@ fun InitializationScreen(
     ) {
         Column {
             AnimatedContent(
-                targetState = currentPage,
+                targetState = if (agreed) InitPage.SETUP else InitPage.LEGAL,
                 transitionSpec = { fadeIn() togetherWith fadeOut() },
                 label = "page_transition"
             ) { page ->
                 when (page) {
                     InitPage.LEGAL -> LegalPage(
                         onAccept = {
-                            currentPage = InitPage.SETUP
+                            prefs.edit { putBoolean(InitKeys.LEGAL_AGREED, true) }
+                            agreed = true
                         },
                         onDecline = { activity?.finish() },
                         onOpenOfficialDownload = {
@@ -174,15 +169,8 @@ fun InitializationScreen(
                         installState = installState,
                         hasPermissions = hasPermissions,
                         onRequestPermissions = { requestManageStoragePermission() },
-                        onStartInstallation = {
-                            AssetsManager.startInstallation(
-                                context = appContext,
-                                prefs = prefs,
-                                onComplete = onNavigateToMain
-                            )
-                        },
-                        onCancelInstallation = { AssetsManager.cancelInstallation() },
-                        onReset = { AssetsManager.reset(prefs) }
+                        onStartInstallation = { attempt++ },
+                        onCancelInstallation = AssetsManager::cancelInstallation
                     )
                 }
             }
@@ -276,8 +264,7 @@ private fun SetupPage(
     hasPermissions: Boolean,
     onRequestPermissions: () -> Unit,
     onStartInstallation: () -> Unit,
-    onCancelInstallation: () -> Unit,
-    onReset: () -> Unit
+    onCancelInstallation: () -> Unit
 ) {
     Pane(Strings.initialization.installTitle) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
@@ -290,8 +277,14 @@ private fun SetupPage(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    if (!hasPermissions && !installState.isComplete && !installState.isExtracting) {
+                    if (!hasPermissions) {
                         PermissionHint()
+                        Button(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) {
+                            Text(Strings.initialization.grantFileAccess)
+                        }
+                    }
+                    if (installState.phase == AssetsManager.Phase.CHECKING) {
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     } else {
                         Text(
                             text = when {
@@ -323,16 +316,17 @@ private fun SetupPage(
                         ErrorCard(error = error)
                     }
 
-                    // 按钮组
-                    ActionButtons(
-                        hasPermissions = hasPermissions,
-                        isExtracting = installState.isExtracting,
-                        isComplete = installState.isComplete,
-                        onRequestPermissions = onRequestPermissions,
-                        onStartInstallation = onStartInstallation,
-                        onCancelInstallation = onCancelInstallation,
-                        onReset = onReset
-                    )
+                    when (installState.phase) {
+                        AssetsManager.Phase.INSTALLING -> OutlinedButton(
+                            onClick = onCancelInstallation,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                        ) { Text(Strings.initialization.cancelInstall) }
+                        AssetsManager.Phase.CANCELLED, AssetsManager.Phase.FAILED -> Button(
+                            onClick = onStartInstallation, modifier = Modifier.fillMaxWidth()
+                        ) { Text(Strings.initialization.startInstall) }
+                        else -> Unit
+                    }
                 }
             }
 
@@ -383,56 +377,6 @@ private fun PermissionHint() {
                 text = Strings.initialization.permissionExplanation,
                 style = MaterialTheme.typography.bodySmall
             )
-        }
-    }
-}
-
-@Composable
-private fun ActionButtons(
-    hasPermissions: Boolean,
-    isExtracting: Boolean,
-    isComplete: Boolean,
-    onRequestPermissions: () -> Unit,
-    onStartInstallation: () -> Unit,
-    onCancelInstallation: () -> Unit,
-    onReset: () -> Unit
-) {
-    when {
-        !hasPermissions && !isComplete && !isExtracting -> {
-            Button(
-                onClick = onRequestPermissions,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(Strings.initialization.grantFileAccess)
-            }
-        }
-        isExtracting -> {
-            OutlinedButton(
-                onClick = onCancelInstallation,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = MaterialTheme.colorScheme.error
-                )
-            ) {
-                Text(Strings.initialization.cancelInstall)
-            }
-        }
-        isComplete -> {
-            OutlinedButton(
-                onClick = onReset,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(Strings.initialization.reinstall)
-            }
-        }
-        else -> {
-            Button(
-                onClick = onStartInstallation,
-                enabled = hasPermissions && !isExtracting && !isComplete,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(Strings.initialization.startInstall)
-            }
         }
     }
 }
@@ -519,7 +463,7 @@ private fun ComponentItem(component: AssetsManager.ComponentState) {
         }
 
         Text(
-            text = component.description,
+            text = component.version,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

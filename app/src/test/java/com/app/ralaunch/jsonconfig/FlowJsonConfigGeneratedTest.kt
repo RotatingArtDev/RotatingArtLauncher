@@ -32,7 +32,7 @@ class FlowJsonConfigGeneratedTest {
         )
         assertEquals(AppSettings(), config.value)
         assertEquals(12, config.c.controlSnapThresholdPx)
-        assertEquals(ThemeMode.LIGHT, config.c.themeMode)
+        assertEquals(ThemeMode.FOLLOW_SYSTEM, config.c.themeMode)
         assertTrue(config.c.dynamicColor)
         assertEquals(0xFF6750A4.toInt(), config.c.themeColor)
         assertEquals(1.0f, config.c.videoPlaybackSpeed, 1e-6f)

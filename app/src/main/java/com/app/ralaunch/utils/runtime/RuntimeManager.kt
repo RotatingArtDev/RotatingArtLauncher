@@ -128,29 +128,29 @@ object RuntimeManager {
 
     /** 手动导入不覆盖已有版本，也不更改全局选择。 */
     internal fun install(source: ArchiveSource, manifest: RuntimeManifest) =
-        installPackage(source, manifest, replace = false) {}
+        installPackage(source, manifest, bundled = null) {}
 
-    internal fun installBundled(type: RuntimeType, source: ArchiveSource, progress: (Int) -> Unit): String {
-        val manifest = RuntimePackage.preview(source, type)
-        return installPackage(source, manifest, replace = true, progress)
-    }
+    internal fun installBundled(bundle: BundledRuntime, progress: (Int) -> Unit): String =
+        installPackage(bundle.source, bundle.manifest, bundle, progress)
 
     @OptIn(ExperimentalPathApi::class)
     private fun installPackage(
-        source: ArchiveSource, manifest: RuntimeManifest, replace: Boolean, progress: (Int) -> Unit
+        source: ArchiveSource, manifest: RuntimeManifest, bundled: BundledRuntime?, progress: (Int) -> Unit
     ): String {
         val backend = requireNotNull(backend(manifest.type))
         val directory = Files.createDirectories(getRuntimeTypeRootPath(manifest.type))
         val destination = directory.resolve(manifest.version).normalize()
         require(destination.parent == directory)
-        if (!replace && Files.exists(destination)) throw FileAlreadyExistsException(destination.toString())
+        if (bundled == null && Files.exists(destination)) throw FileAlreadyExistsException(destination.toString())
         val staging = Files.createTempDirectory(getRuntimesRootPath(), ".import-")
         val backup = staging.resolve("previous")
         try {
             val payload = Files.createDirectory(staging.resolve("runtime"))
             RuntimePackage.extract(source, manifest, payload, progress)
-            require(backend.canImport(payload, manifest.version))
-            if (replace && Files.exists(destination)) {
+            if (bundled == null) require(backend.canImport(payload, manifest.version))
+            else bundled.prepareCommit(payload)
+            progress(100) // 最后一次取消检查；之后必须完成提交或回滚。
+            if (bundled != null && Files.exists(destination)) {
                 Files.move(destination, backup)
                 try {
                     Files.move(payload, destination)

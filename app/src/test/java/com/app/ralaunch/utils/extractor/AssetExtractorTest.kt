@@ -3,6 +3,12 @@ package com.app.ralaunch.utils.extractor
 import android.app.Application
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
+import java.nio.channels.NonWritableChannelException
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,6 +31,24 @@ class AssetExtractorTest {
     @After
     fun tearDown() {
         tempDir.toFile().deleteRecursively()
+    }
+
+    @Test
+    fun assetChannelSeeksWithinApkEntryOnly() {
+        val apk = Files.write(tempDir.resolve("sample.apk"), byteArrayOf(9, 9, 1, 2, 3, 9))
+        val file = FileChannel.open(apk)
+        AssetChannel(file, 2, 3).use { channel ->
+            val dst = ByteBuffer.allocate(6)
+            dst.position(1)
+            assertEquals(3L, channel.size())
+            assertEquals(3, channel.read(dst))
+            assertEquals(-1, channel.read(dst))
+            assertEquals(2, channel.position(1).read(dst))
+            assertArrayEquals(byteArrayOf(0, 1, 2, 3, 2, 3), dst.array())
+            assertThrows(IllegalArgumentException::class.java) { channel.position(-1) }
+            assertThrows(NonWritableChannelException::class.java) { channel.write(dst) }
+        }
+        assertFalse(file.isOpen)
     }
 
     @Test

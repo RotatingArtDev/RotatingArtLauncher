@@ -30,7 +30,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,7 +49,6 @@ import com.app.ralaunch.ui.component.SettingsGroup
 import com.app.ralaunch.utils.AssetIntegrityChecker
 import com.app.ralaunch.utils.AssetsManager
 import com.app.ralaunch.utils.modules.PatchModuleHandler
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /*******************************************************************************
@@ -85,12 +85,10 @@ fun LauncherScreen() {
     var showAssetCheckDialog by remember { mutableStateOf(false) }
     var isCheckingAssets by remember { mutableStateOf(false) }
     var assetCheckResult by remember { mutableStateOf<AssetIntegrityChecker.CheckResult?>(null) }
-    var isReinstalling by remember { mutableStateOf(false) }
-
-    // Asset reinstall progress dialog
-    var showReinstallProgress by remember { mutableStateOf(false) }
-    var reinstallProgress by remember { mutableIntStateOf(0) }
-    var reinstallMessage by remember { mutableStateOf("") }
+    val installation by AssetsManager.state.collectAsState()
+    val status by produceState("", installation.phase) {
+        if (!installation.isExtracting) value = AssetIntegrityChecker.getStatusSummary()
+    }
 
     // Check integrity on demand
     suspend fun performAssetCheck() {
@@ -121,66 +119,14 @@ fun LauncherScreen() {
         }
     }
 
-    // Force reinstall all assets
-    suspend fun performForceReinstall() {
-        try {
-            isReinstalling = true
-            showReinstallProgress = true
-            reinstallProgress = 0
-            reinstallMessage = Strings.settings.launcher.startingReinstall
-
-            // Collect progress from AssetsManager state
-            val progressJob = scope.launch {
-                AssetsManager.state.collectLatest { state ->
-                    if (state.isExtracting || state.isComplete) {
-                        reinstallProgress = state.overallProgress.coerceIn(0, 100)
-                        reinstallMessage = state.statusMessage.ifBlank {
-                            Strings.settings.launcher.installing
-                        }
-                    }
-                }
-            }
-
-            val fixResult = AssetIntegrityChecker.forceReinstall(
-                context = context,
-                onComplete = {
-                    scope.launch {
-                        snackbarHostState.showSnackbar(
-                            message = Strings.settings.launcher.reinstallDone,
-                            duration = SnackbarDuration.Long
-                        )
-                    }
-                }
-            )
-
-            // Cancel progress collection
-            progressJob.cancel()
-
-            isReinstalling = false
-            showReinstallProgress = false
-
-            if (fixResult.success) {
-                assetCheckResult = AssetIntegrityChecker.checkIntegrity(context)
-                snackbarHostState.showSnackbar(
-                    message = fixResult.message,
-                    duration = SnackbarDuration.Long
-                )
-            } else {
-                snackbarHostState.showSnackbar(
-                    message = Strings.settings.launcher.reinstallFailed(fixResult.message),
-                    duration = SnackbarDuration.Long
-                )
-            }
-        } catch (e: Exception) {
-            isReinstalling = false
-            showReinstallProgress = false
-            snackbarHostState.showSnackbar(
-                message = Strings.settings.launcher.reinstallFailed(
-                    e.message ?: Strings.settings.launcher.unknownError
-                ),
-                duration = SnackbarDuration.Long
-            )
-        }
+    suspend fun reinstall(force: Boolean) {
+        showAssetCheckDialog = false
+        val result = AssetsManager.install(context, force)
+        snackbarHostState.showSnackbar(
+            message = if (result.isComplete) Strings.assetFix.reinstalled
+                else Strings.settings.launcher.reinstallFailed(result.errorMessage ?: result.statusMessage),
+            duration = SnackbarDuration.Long
+        )
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -197,7 +143,7 @@ fun LauncherScreen() {
                     icon = Icons.Rounded.Info,
                     title = Strings.settings.launcher.statusSummary,
                     description = Strings.settings.launcher.runtimeStatus,
-                    value = AssetIntegrityChecker.getStatusSummary().trimEnd(),
+                    value = status,
                     valueBelow = true
                 )
 
@@ -217,7 +163,7 @@ fun LauncherScreen() {
                     description = Strings.settings.launcher.forceReinstallDesc,
                     onClick = {
                         scope.launch {
-                            performForceReinstall()
+                            reinstall(force = true)
                         }
                     })
             }
@@ -259,7 +205,7 @@ fun LauncherScreen() {
                 result = assetCheckResult,
                 onAutoFix = {
                     scope.launch {
-                        performForceReinstall()
+                        reinstall(force = false)
                     }
                 },
                 onDismiss = {
@@ -269,10 +215,10 @@ fun LauncherScreen() {
         }
 
         // Reinstall Progress Dialog
-        if (showReinstallProgress) {
+        if (installation.isExtracting) {
             ReinstallProgressDialog(
-                progress = reinstallProgress,
-                message = reinstallMessage,
+                progress = installation.overallProgress,
+                message = installation.statusMessage,
                 onDismiss = {
                     // Prevent dismissal during installation
                 }
@@ -344,8 +290,7 @@ internal fun AssetCheckResultDialog(
                             )
                         }
 
-                        val canFix = result.issues.any { it.canAutoFix }
-                        if (canFix) {
+                        if (result.canAutoFix) {
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 Strings.settings.launcher.autoFixHint,
@@ -358,7 +303,7 @@ internal fun AssetCheckResultDialog(
             }
         },
         confirmButton = {
-            if (!isChecking && result?.issues?.any { it.canAutoFix } == true) {
+            if (!isChecking && result?.canAutoFix == true) {
                 TextButton(onClick = onAutoFix) {
                     Text(Strings.settings.launcher.autoFix)
                 }

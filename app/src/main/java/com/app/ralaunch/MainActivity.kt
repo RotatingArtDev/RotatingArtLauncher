@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
         updateStoragePermission()
 
         setContent {
-            var shouldShowMainScreen by remember { mutableStateOf(prefs.getBoolean(AppConstants.InitKeys.COMPONENTS_EXTRACTED, false)) }
+            var shouldShowMainScreen by remember { mutableStateOf(false) }
 
             RaLaunchTheme {
                 val background = MaterialTheme.colorScheme.surfaceContainer
@@ -100,7 +100,6 @@ class MainActivity : ComponentActivity() {
                             MainScreen()
                         } else {
                             InitializationScreen(
-                                appContext = applicationContext,
                                 prefs = prefs,
                                 onNavigateToMain = { shouldShowMainScreen = true }
                             )

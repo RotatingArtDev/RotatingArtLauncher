@@ -13,6 +13,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
@@ -106,6 +107,16 @@ class RuntimePackageTest {
         assertEquals(emptyList<String>(), RuntimeManager.getInstalledVersions(type))
     }
 
+    @Test fun `same version revision tracks both metadata and payload`() {
+        val original = RuntimePackage.bundled(archive(), type)
+        val renamed = RuntimePackage.bundled(archive(manifest.replace("Test", "Other")), type)
+        val extraFile = RuntimePackage.bundled(archive(files = libraries + "extra.dll"), type)
+        assertEquals(original.version, renamed.version)
+        assertEquals(original.version, extraFile.version)
+        assertFalse(original.revision == renamed.revision)
+        assertFalse(original.revision == extraFile.revision)
+    }
+
     @Test fun `preview skips payload but installation checks its CRC`() {
         val source = archive()
         val path = java.io.File(source.toString()).toPath()
@@ -129,9 +140,33 @@ class RuntimePackageTest {
         java.util.zip.ZipFile(source.toString()).use { zip ->
             assertEquals(ZipEntry.STORED, zip.getEntry("runtime.tar.xz").method)
         }
-        repeat(2) {
-            assertEquals(metadata.version, RuntimeManager.installBundled(type, source) {})
-            assertEquals(listOf(metadata.version), RuntimeManager.getInstalledVersions(type))
+        val bundle = RuntimePackage.bundled(source, type)
+        assertEquals(metadata, bundle.manifest)
+        java.util.zip.ZipFile(source.toString()).use { zip ->
+            assertEquals("${zip.getEntry("runtime.json").crc}-${zip.getEntry("runtime.tar.xz").crc}", bundle.revision)
         }
+        assertEquals(BundledRuntime.Status.MISSING, bundle.status())
+        val sibling = RuntimeManager.getRuntimeInstallPath(type, "9.0.0")
+        val userFile = Files.createDirectories(sibling).resolve("user.txt")
+        Files.writeString(userFile, "keep")
+        val progress = mutableListOf<Int>()
+        assertEquals(metadata.version, RuntimeManager.installBundled(bundle) { progress += it })
+        assertTrue(progress.any { it in 1..99 })
+        assertEquals(progress.sorted(), progress)
+        assertEquals(100, progress.last())
+        assertEquals(BundledRuntime.Status.READY, bundle.status())
+        val update = bundle.copy(revision = "updated")
+        assertEquals(BundledRuntime.Status.OUTDATED, update.status())
+        assertThrows(java.util.concurrent.CancellationException::class.java) {
+            RuntimeManager.installBundled(update) { throw java.util.concurrent.CancellationException() }
+        }
+        assertEquals(BundledRuntime.Status.READY, bundle.status())
+        assertFalse(RuntimeManager.getRuntimesRootPath().toFile().list()!!.any { it.startsWith(".import-") })
+        Files.write(bundle.root.resolve("host/fxr/${metadata.version}/libhostfxr.so"), byteArrayOf(1))
+        assertEquals(BundledRuntime.Status.CORRUPTED, bundle.status())
+        assertEquals(metadata.version, RuntimeManager.installBundled(update) {})
+        assertEquals(BundledRuntime.Status.READY, update.status())
+        assertEquals("keep", Files.readString(userFile))
+        assertEquals(listOf(metadata.version), RuntimeManager.getInstalledVersions(type))
     }
 }
