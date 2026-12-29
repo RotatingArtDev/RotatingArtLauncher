@@ -109,6 +109,13 @@ class RuntimeManagerTest {
             install.resolve("host/fxr/11.0.0").createDirectories()
             assertEquals("10.0.10", RuntimeManager.detectVersion(type, install))
             assertEquals(listOf("10.0.10"), RuntimeManager.getInstalledVersions(type))
+            // 其他完整版本不能掩盖所选版本缺失的 hostfxr。
+            createDotNetRuntimeLayout(install, "11.0.0")
+            val hostfxr = install.resolve("host/fxr/10.0.10/libhostfxr.so")
+            hostfxr.toFile().delete()
+            assertNull(RuntimeManager.getSelectedRuntime(type))
+            hostfxr.createFile()
+            assertEquals("10.0.10", RuntimeManager.getSelectedRuntime(type)?.version)
             install.resolve("shared/Microsoft.NETCore.App/10.0.10/libclrjit.so").toFile().delete()
             assertNull(RuntimeManager.getSelectedRuntime(type))
         } finally {

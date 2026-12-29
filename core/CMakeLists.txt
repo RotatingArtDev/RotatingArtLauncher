@@ -18,14 +18,13 @@ include(cmake/SdlOptions.cmake)
 include(cmake/FaudioOptions.cmake)
 include(cmake/Fna3dOptions.cmake)
 
-# One registry across the Timber JNI bridge, libmain and libdotnethost.
+# One registry across the Timber JNI bridge, libmain and bundled libraries.
 set(SPDLOG_BUILD_SHARED ON CACHE BOOL "" FORCE)
 add_subdirectory(${LIBS_DIR}/spdlog-1.17.0)
 set_target_properties(spdlog PROPERTIES DEBUG_POSTFIX "")
 target_sources(spdlog PRIVATE src/logger.cpp)
 target_compile_definitions(spdlog PRIVATE $<$<CONFIG:Debug>:RAL_DEBUG_LOGCAT>)
 
-add_subdirectory(${LIBS_DIR}/dotnethost)
 add_subdirectory(${LIBS_DIR}/FMOD_SDL_BUILD_DEPS)
 add_subdirectory(${LIBS_DIR}/dobby)
 
@@ -51,6 +50,8 @@ add_library(${CMAKE_PROJECT_NAME} SHARED
         src/osm_renderer.cpp
         src/dotnet/corehost_hooks.cpp
         src/dotnet/dotnet_launcher.cpp
+        src/dotnet/dotnethost/error.cpp
+        src/dotnet/dotnethost/hostfxr.cpp
         src/sdl/sdl_entry.cpp
         src/sdl/sdl_input_bridge_extend.cpp
         src/native_stdio.cpp
@@ -65,7 +66,7 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         FAudio-shared
         FNA3D
         mojoshader
-        dotnethost
+        dl
         dobby
         spdlog::spdlog
 )
@@ -74,7 +75,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         ${SDL_SOURCE_DIR}/include
         ${FNA3D_SOURCE_DIR}/include
-        ${DOTNETHOST_SOURCE_DIR}/include
         ${CMAKE_SOURCE_DIR}/liblinkernsbypass
         ${CMAKE_CURRENT_SOURCE_DIR}
         includes
@@ -83,7 +83,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
 # =========================
 # 安装
 # =========================
-install(TARGETS SDL2 FAudio-shared FNA3D dotnethost fmod_SDL
+install(TARGETS SDL2 FAudio-shared FNA3D fmod_SDL
         DESTINATION lib)
 
 install(TARGETS GL_gl4es EGL_gl4es

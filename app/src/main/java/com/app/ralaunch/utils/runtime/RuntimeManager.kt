@@ -76,7 +76,7 @@ object RuntimeManager {
         val backend = backend(type)
         return getRuntimeTypeRootPath(type).toFile().listFiles().orEmpty()
             .filter { it.isDirectory }
-            .filter { backend?.isValid(it.toPath()) ?: !it.list().isNullOrEmpty() }
+            .filter { backend?.isValid(it.toPath(), it.name) ?: !it.list().isNullOrEmpty() }
             .map { InstalledRuntime(type, it.name, it.toPath()) }
             .sortedWith { left, right -> compareVersions(right.version, left.version) }
     }

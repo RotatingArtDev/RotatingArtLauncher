@@ -28,8 +28,7 @@ internal object CoreClrRuntime : RuntimeBackend {
             ?: host.maxWithOrNull(::compareVersions)
     }
 
-    override fun isValid(root: Path): Boolean {
-        val version = detectVersion(root) ?: return false
+    override fun isValid(root: Path, version: String): Boolean {
         val shared = root.resolve("$SHARED/$version")
         return root.resolve("host/fxr/$version/libhostfxr.so").isRegularFile() &&
             listOf("libcoreclr.so", "libclrjit.so", "libhostpolicy.so").all { shared.resolve(it).isRegularFile() }
@@ -38,7 +37,7 @@ internal object CoreClrRuntime : RuntimeBackend {
     // 手动导入时还需检查启动时无条件加载的 Android 库，避免误装桌面版。
     override fun canImport(root: Path, version: String): Boolean {
         val shared = root.resolve("$SHARED/$version")
-        return isValid(root) && shared.resolve(SYSTEM_NATIVE).isRegularFile() &&
+        return isValid(root, version) && shared.resolve(SYSTEM_NATIVE).isRegularFile() &&
             shared.resolve(CRYPTO_ANDROID).isRegularFile()
     }
 
@@ -55,7 +54,6 @@ internal object CoreClrRuntime : RuntimeBackend {
         executable: Path,
         arguments: List<String>
     ): LaunchResult {
-        System.loadLibrary("dotnethost")
         System.loadLibrary("main")
         if (settings.verboseLogging) nativeInitCoreHostTraceHooks()
         if (settings.coreClrXiaomiCompatEnabled) nativeInitCoreHostCompatHooks()
@@ -81,5 +79,7 @@ internal object CoreClrRuntime : RuntimeBackend {
     private external fun nativeInitCoreHostTraceHooks()
     private external fun nativeInitCoreHostCompatHooks()
     private external fun getNativeDotNetLauncherHostfxrLastErrorMsg(): String
-    private external fun nativeDotNetLauncherHostfxrLaunch(assemblyPath: String, args: Array<String>, dotnetRoot: String): Int
+    private external fun nativeDotNetLauncherHostfxrLaunch(
+        assemblyPath: String, args: Array<String>, dotnetRoot: String
+    ): Int
 }

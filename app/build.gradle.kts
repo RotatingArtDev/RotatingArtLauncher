@@ -108,7 +108,6 @@ android {
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            pickFirsts += "lib/arm64-v8a/libdotnethost.so"
         }
     }
 }
