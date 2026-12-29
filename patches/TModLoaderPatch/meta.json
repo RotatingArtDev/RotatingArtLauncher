@@ -1,9 +1,9 @@
 {
   "id": "ral.tmodloader.androidfix",
-  "name": "tModLoader Android 修复补丁",
-  "description": "修复 tModLoader 在 Android 平台上的 InstallVerifier 空引用异常和 OpenToURL 崩溃",
-  "version": "1.1.0",
-  "author": "RA Launcher Team",
+  "name": "tModLoader Android Compatibility",
+  "description": "Prevents crashes during installation checks and lets you open links and folders from tModLoader.",
+  "version": "1.1.1",
+  "author": "RAL",
   "types": {
     "patch": {
       "dllFileName": "TModLoaderPatch.dll",

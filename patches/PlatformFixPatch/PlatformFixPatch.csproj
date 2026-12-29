@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Lib.Harmony.Thin" Version="2.4.2">
+    <PackageReference Include="Lib.Harmony.Thin" Version="2.4.3">
       <Private>False</Private>
     </PackageReference>
   </ItemGroup>

@@ -1,9 +1,9 @@
 {
   "id": "ral.everest.miniinstaller.fix",
-  "name": "Everest MiniInstaller Android 修复补丁",
-  "description": "适配 Android 外部存储的符号链接限制，更新完成后返回启动器而不启动桌面版 Celeste",
-  "version": "1.2.0",
-  "author": "RA Launcher Team",
+  "name": "Everest MiniInstaller",
+  "description": "Lets Everest update Celeste on Android external storage and returns to the launcher when the update finishes.",
+  "version": "1.2.1",
+  "author": "RAL",
   "types": {
     "patch": {
       "dllFileName": "EverestMiniInstallerPatch.dll",

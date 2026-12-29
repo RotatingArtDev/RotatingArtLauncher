@@ -5,7 +5,6 @@
   <Project Path="ConsolePatch/ConsolePatch.csproj" />
   <Project Path="EverestMiniInstallerPatch/EverestMiniInstallerPatch.csproj" />
   <Project Path="EverestPatch/EverestPatch.csproj" />
-  <Project Path="FPSDisplayPatch/FPSDisplayPatch.csproj" />
   <Project Path="HostAndPlayPatch/HostAndPlayPatch.csproj" />
   <Project Path="MonoGameGLESPatch/MonoGameGLESPatch.csproj" />
   <Project Path="MonoGamePatch/MonoGamePatch.csproj" />

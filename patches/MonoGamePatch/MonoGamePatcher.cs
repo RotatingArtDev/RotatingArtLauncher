@@ -115,7 +115,7 @@ public static class MonoGamePatcher
             {
                 _harmony!.Patch(
                     loadLibraryExtMethod,
-                    prefix: new HarmonyMethod(typeof(MonoGamePatcher), nameof(LoadLibraryExt_Prefix))
+                    prefix: new HarmonyMethod(typeof(MonoGamePatcher), nameof(LoadLibrary_Prefix))
                 );
                 Console.WriteLine("[MonoGamePatch] FuncLoader.LoadLibraryExt patched!");
             }
@@ -164,32 +164,17 @@ public static class MonoGamePatcher
         return IntPtr.Zero;
     }
 
-    /// <summary>
-    /// Harmony 前缀补丁 - 修改 LoadLibraryExt 的库名参数
-    /// </summary>
-    public static void LoadLibraryExt_Prefix(ref string libname)
+    // LoadLibraryExt 和 LoadLibrary 都可能直接加载 SDL。
+    public static bool LoadLibrary_Prefix(ref string libname, ref IntPtr __result)
     {
-        string original = libname;
         libname = ConvertLibraryName(libname);
-        
-        if (libname != original)
-        {
-            Console.WriteLine($"[MonoGamePatch] LoadLibraryExt: {original} -> {libname}");
-        }
-    }
+        if (libname != "libSDL2.so")
+            return true;
 
-    /// <summary>
-    /// Harmony 前缀补丁 - 修改 LoadLibrary 的库名参数
-    /// </summary>
-    public static void LoadLibrary_Prefix(ref string libname)
-    {
-        string original = libname;
-        libname = ConvertLibraryName(libname);
-        
-        if (libname != original)
-        {
-            Console.WriteLine($"[MonoGamePatch] LoadLibrary: {original} -> {libname}");
-        }
+        // 从 JIT 代码直接调用 dlopen 可能进入另一个 Android 链接器命名空间，
+        // 加载一份未注册 JNI 的 SDL。通过 CoreCLR 复用 Activity 初始化的实例。
+        __result = NativeLibrary.Load(libname, typeof(MonoGamePatcher).Assembly, null);
+        return false;
     }
 
     /// <summary>

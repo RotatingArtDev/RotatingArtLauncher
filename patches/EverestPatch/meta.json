@@ -1,9 +1,9 @@
 {
   "id": "ral.everest.fix",
-  "name": "Everest Android 修复补丁",
-  "description": "修复 Everest 在 Android 平台上尝试重启或正常退出时的崩溃",
-  "version": "1.1.1",
-  "author": "RA Launcher Team",
+  "name": "Everest Exit Fix",
+  "description": "Prevents crashes when you quit or restart Celeste with Everest installed.",
+  "version": "1.1.2",
+  "author": "RAL",
   "types": {
     "patch": {
       "dllFileName": "EverestPatch.dll",
