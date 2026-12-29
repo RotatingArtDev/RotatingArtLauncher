@@ -53,7 +53,6 @@ internal fun BoxWithConstraintsScope.PropertyPanel(
     onUpdate: (ControlData) -> Unit,
     onClose: () -> Unit,
     packId: String?,
-    onOpenJoystickKeyMapping: ((ControlData.Joystick) -> Unit)? = null,
     onOpenPolygonEditor: ((ControlData.Button) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -127,7 +126,7 @@ internal fun BoxWithConstraintsScope.PropertyPanel(
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         ControlProperties(
-                            control, onUpdate, onOpenJoystickKeyMapping,
+                            control, onUpdate,
                             packId, onOpenPolygonEditor
                         )
                     }
@@ -141,7 +140,6 @@ internal fun BoxWithConstraintsScope.PropertyPanel(
 private fun ControlProperties(
     control: ControlData,
     onUpdate: (ControlData) -> Unit,
-    onOpenJoystickKeyMapping: ((ControlData.Joystick) -> Unit)?,
     packId: String?,
     onOpenPolygonEditor: ((ControlData.Button) -> Unit)?
 ) {
@@ -262,7 +260,6 @@ private fun ControlProperties(
             JoystickPropertySection(
                 control = control,
                 onUpdate = onUpdate,
-                onOpenJoystickKeyMapping = onOpenJoystickKeyMapping,
                 packId = packId
             )
         }

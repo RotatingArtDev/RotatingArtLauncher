@@ -48,10 +48,6 @@ class ControlEditorState(
     private val _showExitDialog = MutableStateFlow(false)
     val showExitDialog: StateFlow<Boolean> = _showExitDialog.asStateFlow()
 
-    // 摇杆键位映射对话框是否显示 (及目标控件)
-    private val _showJoystickKeyMapping = MutableStateFlow<ControlData.Joystick?>(null)
-    val showJoystickKeyMapping: StateFlow<ControlData.Joystick?> = _showJoystickKeyMapping.asStateFlow()
-
     // 编辑器设置面板是否显示
     private val _showEditorSettings = MutableStateFlow(false)
     val showEditorSettings: StateFlow<Boolean> = _showEditorSettings.asStateFlow()
@@ -268,30 +264,6 @@ class ControlEditorState(
         if (saving) return
         _showExitDialog.value = false
         onExit()
-    }
-
-    /**
-     * 显示摇杆键位映射对话框
-     */
-    fun showJoystickKeyMapping(joystick: ControlData.Joystick) {
-        _showJoystickKeyMapping.value = joystick
-    }
-
-    /**
-     * 关闭摇杆键位映射对话框
-     */
-    fun dismissJoystickKeyMapping() {
-        _showJoystickKeyMapping.value = null
-    }
-
-    /**
-     * 更新摇杆键位映射
-     */
-    fun updateJoystickKeys(joystick: ControlData.Joystick, keys: Array<ControlData.KeyCode>) {
-        val updated = joystick.deepCopy() as ControlData.Joystick
-        updated.joystickKeys = keys
-        updateControl(updated)
-        _showJoystickKeyMapping.value = null
     }
 
     /**

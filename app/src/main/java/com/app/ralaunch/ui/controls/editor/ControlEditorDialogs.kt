@@ -9,37 +9,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import com.app.ralaunch.config.AppConfig
 import com.app.ralaunch.strings.StringsResource.Strings
-import com.app.ralaunch.models.ControlData
 import com.app.ralaunch.ui.controls.views.ControlLayout as ControlLayoutView
 import kotlin.math.roundToInt
-
-/**
- * DPad 按键选择行
- */
-@Composable
-fun DPadKeyRow(
-    label: String,
-    keycode: ControlData.KeyCode,
-    onKeycodeChange: (ControlData.KeyCode) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-        
-        KeyBindingButton(keycode) { code, _ -> onKeycodeChange(code) }
-    }
-}
 
 /**
  * 退出确认对话框
@@ -78,127 +53,6 @@ fun ExitConfirmDialog(
             }
         }
     )
-}
-
-/**
- * 摇杆键位映射对话框
- */
-@Composable
-fun JoystickKeyMappingDialog(
-    currentKeys: Array<ControlData.KeyCode>,
-    onUpdateKeys: (Array<ControlData.KeyCode>) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val configuration = LocalConfiguration.current
-    val maxDialogHeight = configuration.screenHeightDp.dp * 0.85f
-    val contentScrollState = rememberScrollState()
-    val directions = listOf(
-        Strings.keys.arrowUp,
-        Strings.keys.arrowRight,
-        Strings.keys.arrowDown,
-        Strings.keys.arrowLeft
-    )
-    
-    var keys by remember { mutableStateOf(Array(4) { currentKeys.getOrNull(it) ?: ControlData.KeyCode.UNKNOWN }) }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth(0.86f)
-                .widthIn(max = 960.dp)
-                .heightIn(max = maxDialogHeight),
-            shape = MaterialTheme.shapes.large,
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            tonalElevation = 8.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    Strings.editor.joystickKeyMapping,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(contentScrollState),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        SuggestionChip(
-                            onClick = {
-                                keys = arrayOf(
-                                    ControlData.KeyCode.KEYBOARD_W,
-                                    ControlData.KeyCode.KEYBOARD_D,
-                                    ControlData.KeyCode.KEYBOARD_S,
-                                    ControlData.KeyCode.KEYBOARD_A
-                                )
-                            },
-                            label = { Text("WASD") }
-                        )
-                        SuggestionChip(
-                            onClick = {
-                                keys = arrayOf(
-                                    ControlData.KeyCode.KEYBOARD_UP,
-                                    ControlData.KeyCode.KEYBOARD_RIGHT,
-                                    ControlData.KeyCode.KEYBOARD_DOWN,
-                                    ControlData.KeyCode.KEYBOARD_LEFT
-                                )
-                            },
-                            label = { Text(Strings.editor.arrowKeysCompact) }
-                        )
-                    }
-
-                    HorizontalDivider()
-
-                    directions.forEachIndexed { index, direction ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                direction,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            Spacer(modifier = Modifier.width(12.dp))
-
-                            KeyBindingButton(keys[index]) { code, _ ->
-                                keys = keys.clone().also { it[index] = code }
-                            }
-                        }
-                    }
-
-                    HorizontalDivider()
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(Strings.cancel)
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Button(onClick = { onUpdateKeys(keys) }) {
-                        Text(Strings.confirm)
-                    }
-                }
-            }
-        }
-    }
 }
 
 /**

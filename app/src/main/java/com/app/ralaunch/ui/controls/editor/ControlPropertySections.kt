@@ -41,31 +41,6 @@ fun ButtonPropertySection(
                 }
             }
         }
-
-        // 输入模式选择
-        paddedItem {
-            Text(Strings.editor.inputMode, style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = control.mode == ControlData.Button.Mode.KEYBOARD,
-                    onClick = {
-                        val updated = control.deepCopy() as ControlData.Button
-                        updated.mode = ControlData.Button.Mode.KEYBOARD
-                        onUpdate(updated)
-                    },
-                    label = { Text(Strings.keys.keyboard) }
-                )
-                FilterChip(
-                    selected = control.mode == ControlData.Button.Mode.GAMEPAD,
-                    onClick = {
-                        val updated = control.deepCopy() as ControlData.Button
-                        updated.mode = ControlData.Button.Mode.GAMEPAD
-                        onUpdate(updated)
-                    },
-                    label = { Text(Strings.keys.selectorGamepadMode) }
-                )
-            }
-        }
         item {
             PropertySwitchRow(
                 title = Strings.editor.toggleMode,
@@ -185,60 +160,9 @@ fun ButtonPropertySection(
 fun JoystickPropertySection(
     control: ControlData.Joystick,
     onUpdate: (ControlData) -> Unit,
-    onOpenJoystickKeyMapping: ((ControlData.Joystick) -> Unit)?,
     packId: String?
 ) {
     PropertySection(title = Strings.editor.joystickSettings) {
-        paddedItem {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(Strings.editor.keyMapping, style = MaterialTheme.typography.bodyMedium)
-                FilledTonalButton(
-                    onClick = { onOpenJoystickKeyMapping?.invoke(control) }
-                ) {
-                    Icon(Icons.Default.Gamepad, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(Strings.editor.set)
-                }
-            }
-        }
-        paddedItem {
-            PropertySlider(
-                label = Strings.editor.joystickKnobSize,
-                value = control.stickKnobSize,
-                onValueChange = {
-                    val updated = control.deepCopy() as ControlData.Joystick
-                    updated.stickKnobSize = it
-                    onUpdate(updated)
-                }
-            )
-        }
-        paddedItem {
-            PropertySlider(
-                label = Strings.editor.joystickKnobOpacity,
-                value = control.stickOpacity,
-                onValueChange = {
-                    val updated = control.deepCopy() as ControlData.Joystick
-                    updated.stickOpacity = it
-                    onUpdate(updated)
-                }
-            )
-        }
-        item {
-            PropertySwitchRow(
-                title = Strings.editor.rightStickMode,
-                description = Strings.editor.rightStickModeHint,
-                checked = control.isRightStick,
-                onCheckedChange = {
-                    val updated = control.deepCopy() as ControlData.Joystick
-                    updated.isRightStick = it
-                    onUpdate(updated)
-                }
-            )
-        }
         paddedItem {
             Text(Strings.editor.inputMode, style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -270,6 +194,49 @@ fun JoystickPropertySection(
                     label = { Text(Strings.editor.mouse) }
                 )
             }
+        }
+        if (control.mode == ControlData.Joystick.Mode.GAMEPAD) {
+            item {
+                PropertySwitchRow(
+                    title = Strings.editor.rightStickMode,
+                    description = Strings.editor.rightStickModeHint,
+                    checked = control.isRightStick,
+                    onCheckedChange = {
+                        val updated = control.deepCopy() as ControlData.Joystick
+                        updated.isRightStick = it
+                        onUpdate(updated)
+                    }
+                )
+            }
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.joystickKnobSize,
+                value = control.stickKnobSize,
+                onValueChange = {
+                    val updated = control.deepCopy() as ControlData.Joystick
+                    updated.stickKnobSize = it
+                    onUpdate(updated)
+                }
+            )
+        }
+        paddedItem {
+            PropertySlider(
+                label = Strings.editor.joystickKnobOpacity,
+                value = control.stickOpacity,
+                onValueChange = {
+                    val updated = control.deepCopy() as ControlData.Joystick
+                    updated.stickOpacity = it
+                    onUpdate(updated)
+                }
+            )
+        }
+    }
+    if (control.mode == ControlData.Joystick.Mode.KEYBOARD) {
+        DirectionBindingSection(control.joystickKeys) { keys ->
+            val updated = control.deepCopy() as ControlData.Joystick
+            updated.joystickKeys = keys
+            onUpdate(updated)
         }
     }
     if (control.mode == ControlData.Joystick.Mode.MOUSE) MouseModeSettings()
@@ -644,51 +611,13 @@ fun DPadPropertySection(
     control: ControlData.DPad,
     onUpdate: (ControlData) -> Unit
 ) {
-    PropertySection(title = Strings.editor.directionKeys) {
-        paddedItem {
-            DPadKeyRow(
-                label = Strings.keys.arrowUp,
-                keycode = control.upKeycode,
-                onKeycodeChange = { keycode ->
-                    val updated = control.deepCopy() as ControlData.DPad
-                    updated.upKeycode = keycode
-                    onUpdate(updated)
-                }
-            )
-        }
-        paddedItem {
-            DPadKeyRow(
-                label = Strings.keys.arrowDown,
-                keycode = control.downKeycode,
-                onKeycodeChange = { keycode ->
-                    val updated = control.deepCopy() as ControlData.DPad
-                    updated.downKeycode = keycode
-                    onUpdate(updated)
-                }
-            )
-        }
-        paddedItem {
-            DPadKeyRow(
-                label = Strings.keys.arrowLeft,
-                keycode = control.leftKeycode,
-                onKeycodeChange = { keycode ->
-                    val updated = control.deepCopy() as ControlData.DPad
-                    updated.leftKeycode = keycode
-                    onUpdate(updated)
-                }
-            )
-        }
-        paddedItem {
-            DPadKeyRow(
-                label = Strings.keys.arrowRight,
-                keycode = control.rightKeycode,
-                onKeycodeChange = { keycode ->
-                    val updated = control.deepCopy() as ControlData.DPad
-                    updated.rightKeycode = keycode
-                    onUpdate(updated)
-                }
-            )
-        }
+    val keys = arrayOf(control.upKeycode, control.rightKeycode, control.downKeycode, control.leftKeycode)
+    DirectionBindingSection(keys) { (up, right, down, left) ->
+        val updated = control.deepCopy() as ControlData.DPad
+        updated.upKeycode = up
+        updated.rightKeycode = right
+        updated.downKeycode = down
+        updated.leftKeycode = left
+        onUpdate(updated)
     }
-
 }

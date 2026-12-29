@@ -471,11 +471,6 @@ sealed class ControlData {
     @SerialName("button")
     class Button : ControlData() {
 
-        enum class Mode {
-            KEYBOARD,
-            GAMEPAD,
-        }
-
         enum class Shape {
             RECTANGLE,
             CIRCLE,
@@ -489,7 +484,6 @@ sealed class ControlData {
         @Serializable
         data class Point(val x: Float, val y: Float)
 
-        var mode: Mode = Mode.KEYBOARD
         var keycode: KeyCode = KeyCode.UNKNOWN // SDL按键码或鼠标按键或手柄按键
         var isToggle: Boolean = false // 是否是切换按钮（按下保持状态）
         var shape: Shape = Shape.RECTANGLE
@@ -587,9 +581,6 @@ sealed class ControlData {
             ROUND,      // 圆形（支持8向）
             SQUARE      // 方形（4个方向按钮排列成正方形）
         }
-        
-        /** 按键模式 */
-        var mode: Button.Mode = Button.Mode.KEYBOARD
         
         /** 上方向按键码 */
         var upKeycode: KeyCode = KeyCode.KEYBOARD_W

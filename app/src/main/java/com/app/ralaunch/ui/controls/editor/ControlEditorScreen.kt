@@ -39,7 +39,6 @@ fun ControlEditorScreen(
     val isGhostMode by state.isGhostMode.collectAsState()
     val isMenuExpanded by state.isMenuExpanded.collectAsState()
     val showExitDialog by state.showExitDialog.collectAsState()
-    val showJoystickKeyMapping by state.showJoystickKeyMapping.collectAsState()
     val showEditorSettings by state.showEditorSettings.collectAsState()
     val showPolygonEditor by state.showPolygonEditor.collectAsState()
     val isGridVisible by state.isGridVisible.collectAsState()
@@ -135,7 +134,6 @@ fun ControlEditorScreen(
                 onClose = { state.selectControl(null) },
                 onDuplicate = state::duplicateSelectedControl,
                 onDelete = state::deleteSelectedControl,
-                onOpenJoystickKeyMapping = state::showJoystickKeyMapping,
                 packId = layout?.id,
                 onOpenPolygonEditor = state::showPolygonEditor
             )
@@ -149,14 +147,6 @@ fun ControlEditorScreen(
             onSaveAndExit = { state.saveAndExit(onExit) },
             onExitWithoutSaving = { state.exitWithoutSaving(onExit) },
             onDismiss = { state.dismissExitDialog() }
-        )
-    }
-
-    showJoystickKeyMapping?.let { joystick ->
-        JoystickKeyMappingDialog(
-            currentKeys = joystick.joystickKeys,
-            onUpdateKeys = { state.updateJoystickKeys(joystick, it) },
-            onDismiss = { state.dismissJoystickKeyMapping() }
         )
     }
 

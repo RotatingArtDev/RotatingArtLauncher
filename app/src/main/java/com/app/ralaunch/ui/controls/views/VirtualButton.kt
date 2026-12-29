@@ -54,7 +54,7 @@ class VirtualButton(
     private fun updateAppearance() {
         val data = castedData
         face.update(data)
-        val gamepad = data.mode == ControlData.Button.Mode.GAMEPAD
+        val gamepad = data.keycode.type == ControlData.KeyType.GAMEPAD
         if (gamepad) face.fill.color = -0x828283
         automaticBorder = Color.alpha(data.strokeColor) == 0
         if (automaticBorder) {
@@ -140,7 +140,7 @@ class VirtualButton(
             }
             val textured = face.texture.draw(canvas, config, face.bounds, data.opacity, face.outline)
             val circle = data.shape == ControlData.Button.Shape.CIRCLE
-            val gamepadCircle = circle && data.mode == ControlData.Button.Mode.GAMEPAD
+            val gamepadCircle = circle && data.keycode.type == ControlData.KeyType.GAMEPAD
             if (gamepadCircle && !textured) {
                 val x = face.bounds.centerX()
                 val y = face.bounds.centerY()

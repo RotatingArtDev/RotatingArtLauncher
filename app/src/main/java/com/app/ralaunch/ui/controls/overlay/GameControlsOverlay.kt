@@ -84,7 +84,6 @@ private fun GameOverlayContent(
     var hasUnsavedChanges by remember { mutableStateOf(false) }
     
     // 对话框状态
-    var showJoystickKeyMapping by remember { mutableStateOf<ControlData.Joystick?>(null) }
     var showPolygonEditor by remember { mutableStateOf<ControlData.Button?>(null) }
     
     fun finishEditing() {
@@ -248,7 +247,6 @@ private fun GameOverlayContent(
                     selectedControl = updatedControl
                 },
                 onClose = { selectedControl = null },
-                onOpenJoystickKeyMapping = { joystick -> showJoystickKeyMapping = joystick },
                 packId = controlLayoutView.currentLayout?.id,
                 onOpenPolygonEditor = { button -> showPolygonEditor = button },
                 onDuplicate = {
@@ -297,28 +295,6 @@ private fun GameOverlayContent(
         androidx.compose.ui.window.Dialog(onDismissRequest = {}) { CircularProgressIndicator() }
     }
 
-    // 摇杆键位映射
-    showJoystickKeyMapping?.let { joystick ->
-        JoystickKeyMappingDialog(
-            currentKeys = joystick.joystickKeys,
-            onUpdateKeys = { keys ->
-                val updated = joystick.deepCopy() as ControlData.Joystick
-                updated.joystickKeys = keys
-                // 更新到布局 - 使用 id 作为标识
-                val layout = controlLayoutView.currentLayout ?: return@JoystickKeyMappingDialog
-                if (updateControlInLayout(layout, updated)) {
-                    controlLayoutView.loadLayout(layout)
-                    hasUnsavedChanges = true
-                }
-                if (selectedControl?.id == joystick.id) {
-                    selectedControl = updated
-                }
-                showJoystickKeyMapping = null
-            },
-            onDismiss = { showJoystickKeyMapping = null }
-        )
-    }
-    
     // 多边形编辑器对话框
     showPolygonEditor?.let { button ->
         PolygonEditorDialog(

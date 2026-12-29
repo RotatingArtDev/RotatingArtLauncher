@@ -68,7 +68,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_LB",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -91,7 +90,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_TRIGGER_RIGHT",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -114,7 +112,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_TRIGGER_LEFT",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -137,7 +134,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_RB",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -160,7 +156,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_START",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -183,7 +178,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_BACK",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -206,7 +200,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_LEFT_STICK",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -250,7 +243,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_Y",
             "isToggle": false,
             "shape": "CIRCLE"
@@ -273,7 +265,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_X",
             "isToggle": false,
             "shape": "CIRCLE"
@@ -296,7 +287,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_B",
             "isToggle": false,
             "shape": "CIRCLE"
@@ -319,7 +309,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_A",
             "isToggle": false,
             "shape": "CIRCLE"
@@ -363,7 +352,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_DPAD_RIGHT",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -386,7 +374,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_DPAD_LEFT",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -409,7 +396,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_DPAD_DOWN",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -432,7 +418,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_DPAD_UP",
             "isToggle": false,
             "shape": "RECTANGLE"
@@ -455,7 +440,6 @@
             "isVisible": true,
             "isPassThrough": false,
             "isSizeRatioLocked": true,
-            "mode": "GAMEPAD",
             "keycode": "XBOX_BUTTON_RIGHT_STICK",
             "isToggle": false,
             "shape": "RECTANGLE"
