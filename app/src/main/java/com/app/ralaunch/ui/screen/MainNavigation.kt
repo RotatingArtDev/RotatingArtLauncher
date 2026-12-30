@@ -18,6 +18,7 @@ internal enum class RuntimePage { Options, Versions }
 
 internal sealed interface MainRoute {
     @Serializable data object Home : MainRoute
+    @Serializable data object ControlStore : MainRoute
     @Serializable data object Announcements : MainRoute
     @Serializable data class Settings(val page: SettingsPage) : MainRoute
     @Serializable data class Runtime(val type: RuntimeType, val page: RuntimePage) : MainRoute
@@ -31,9 +32,15 @@ internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: M
             startTab = startTab,
             onUpdateModLoader = { id -> navController.navigate(MainRoute.UpdateModLoader(id)) },
             onEditGame = { id -> navController.navigate(MainRoute.EditGame(id)) },
+            onControlStore = { navController.navigate(MainRoute.ControlStore) { launchSingleTop = true } },
             onAnnouncements = { navController.navigate(MainRoute.Announcements) },
             onOpenSettings = { page -> navController.navigate(MainRoute.Settings(page)) { launchSingleTop = true } }
         )
+    }
+    composable<MainRoute.ControlStore> { entry ->
+        ControlStoreScreen {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
     }
     composable<MainRoute.Settings> { entry ->
         SettingsDetailScreen(entry.toRoute<MainRoute.Settings>().page, onRuntime = {

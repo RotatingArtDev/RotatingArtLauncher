@@ -877,6 +877,18 @@
   "keys.winLeft": "Win (Left)",
   "keys.winRight": "Win (Right)",
 
+  "store.allGames": "All",
+  "store.title": "Control Store",
+  "store.search": "Search layouts, authors or tags",
+  "store.refresh": "Refresh",
+  "store.empty": "No layouts available",
+  "store.loadFailed": "Could not load layouts from GitHub",
+  "store.install": "Install",
+  "store.installed": "Installed",
+  "store.update": "Update",
+  "store.replace": "Updating replaces this layout, including local edits.",
+  "store.failed": "Installation failed. Check your connection and try again.",
+
   "layouts.clear": "Clear",
   "layouts.createLayout": "Create Control Layout",
   "layouts.defaultTag": "Default",

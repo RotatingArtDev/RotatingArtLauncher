@@ -142,11 +142,13 @@ internal class ControlPackStorage(val root: Path) {
         }
     }
 
-    fun install(source: Path): ControlPackInfo = staged { work ->
+    fun install(source: Path, expectedId: String?, replaceExisting: Boolean): ControlPackInfo = staged { work ->
         val next = work.resolve("new").createDirectories()
         val info = ControlPackArchive.extract(source, next)
+        require(expectedId == null || info.id == expectedId) { Strings.controlPack.invalidManifest }
         val target = path(info.id)
         if (target.exists(NOFOLLOW_LINKS)) {
+            require(replaceExisting) { Strings.layouts.nameExists }
             moveAside(directory(info.id), work) { next.moveTo(target) }
         } else {
             next.moveTo(target)

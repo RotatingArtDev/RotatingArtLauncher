@@ -121,11 +121,13 @@ internal fun Pane(
     searchHint: String? = null,
     query: String = "",
     onQueryChange: (String) -> Unit = {},
+    belowSearch: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val fraction = rememberSaveable { mutableFloatStateOf(1f) }
-    val height = with(LocalDensity.current) { (SearchFieldHeight + SearchPadding * 2).toPx() }
+    val bottomPadding = if (belowSearch == null) SearchPadding else 0.dp
+    val height = with(LocalDensity.current) { (SearchFieldHeight + SearchPadding + bottomPadding).toPx() }
     val search = remember(height, searchHint) { searchHint?.let { SearchScroll(fraction, height) } }
     // A page can leave composition while its fling is settling. Restore a complete stop.
     LaunchedEffect(behavior.state) {
@@ -188,12 +190,14 @@ internal fun Pane(
                     val field = measurable.measure(constraints.copy(minHeight = 0))
                     val visible = (field.height * search.fraction).roundToInt()
                     layout(field.width, visible) { field.placeRelative(0, visible - field.height) }
-                }.graphicsLayer { alpha = search.fraction }.padding(SearchPadding)) {
+                }.graphicsLayer { alpha = search.fraction }
+                    .padding(start = SearchPadding, top = SearchPadding, end = SearchPadding, bottom = bottomPadding)) {
                     PaneSearchField(searchHint, query, onQueryChange, requester)
                 }
             }
             BackHandler(enabled = query.isNotEmpty()) { onQueryChange("") }
         }
+        belowSearch?.invoke()
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), content = content)
     }
 }

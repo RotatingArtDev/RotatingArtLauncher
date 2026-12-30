@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.app.ralaunch.strings.StringsResource.Strings
@@ -82,10 +83,6 @@ internal fun RenameLayoutDialog(
     )
 }
 
-/**
- * 本地布局预览对话框 - 横向布局
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LocalLayoutPreviewDialog(
     pack: ControlPackInfo,
@@ -94,23 +91,14 @@ internal fun LocalLayoutPreviewDialog(
     onDismiss: () -> Unit,
     onEditClick: () -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceBright
-    ) {
-        val sidePadding = 16.dp
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Column(Modifier.padding(horizontal = sidePadding)) {
-                Text(pack.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                val author = pack.author.ifBlank { Strings.controlPack.customLayout }
-                Text("$author · v${pack.version}", style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    val author = pack.author.ifBlank { Strings.controlPack.customLayout }
+    LayoutPreviewSheet(
+        title = pack.name,
+        subtitle = "$author · v${pack.version}",
+        tags = pack.tags,
+        description = pack.description,
+        onDismiss = onDismiss,
+        preview = { sidePadding ->
             val pages = rememberPagerState { previewImages.size + 1 }
             HorizontalPager(
                 state = pages,
@@ -149,29 +137,67 @@ internal fun LocalLayoutPreviewDialog(
                     }
                 }
             }
+        }
+    ) {
+        options()
+        Button(onClick = onEditClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
+            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+            Text(Strings.layouts.edit)
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LayoutPreviewSheet(
+    title: String,
+    subtitle: String,
+    tags: List<String>,
+    description: String,
+    onDismiss: () -> Unit,
+    preview: @Composable ColumnScope.(Dp) -> Unit,
+    actions: @Composable ColumnScope.() -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceBright
+    ) {
+        val sidePadding = 16.dp
+        Column(
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(Modifier.padding(horizontal = sidePadding)) {
+                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            preview(sidePadding)
+            if (tags.isNotEmpty()) {
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(horizontal = sidePadding),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(tags.size) { index ->
+                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
+                            Text(tags[index], Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
             Column(
                 modifier = Modifier.padding(horizontal = sidePadding),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (pack.tags.isNotEmpty()) {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(pack.tags.size) { index ->
-                            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                                Text(pack.tags[index], Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    style = MaterialTheme.typography.labelMedium)
-                            }
-                        }
-                    }
+                if (description.isNotBlank()) {
+                    Text(description, style = MaterialTheme.typography.bodyMedium)
                 }
-                if (pack.description.isNotBlank()) {
-                    Text(pack.description, style = MaterialTheme.typography.bodyMedium)
-                }
-                options()
-                Button(onClick = onEditClick, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(Strings.layouts.edit)
-                }
+                actions()
             }
         }
     }

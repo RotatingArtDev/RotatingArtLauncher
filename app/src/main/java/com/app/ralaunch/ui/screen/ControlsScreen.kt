@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
  * 从 ControlLayoutComposeFragment 提取，去除 Fragment 依赖
  */
 @Composable
-fun ControlsScreen() {
+fun ControlsScreen(onControlStore: () -> Unit) {
     val context = LocalContext.current
     val state = remember { ControlLayoutState() }
     val uiState by state.uiState.collectAsStateWithLifecycle()
@@ -130,6 +130,7 @@ fun ControlsScreen() {
             exportLauncher.launch("${pack.name}.zip")
             state.dismissMoreMenu()
         },
+        onControlStore = onControlStore,
         onImportClick = { importLauncher.launch(arrayOf("application/zip")) }
     )
     
@@ -181,6 +182,7 @@ private fun ControlLayoutScreen(
     onDeleteConfirm: (ControlPackInfo) -> Unit,
     onDeleteDismiss: () -> Unit,
     onExportClick: (ControlPackInfo) -> Unit,
+    onControlStore: () -> Unit,
     onImportClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -208,6 +210,7 @@ private fun ControlLayoutScreen(
                 onDeleteClick = onDeleteClick,
                 onExportClick = onExportClick,
                 onCreateClick = onCreateClick,
+                onControlStore = onControlStore,
                 onImportClick = onImportClick,
                 modifier = Modifier.fillMaxSize()
             )
@@ -266,6 +269,7 @@ private fun LayoutListPanel(
     onDeleteClick: (ControlPackInfo) -> Unit,
     onExportClick: (ControlPackInfo) -> Unit,
     onCreateClick: () -> Unit,
+    onControlStore: () -> Unit,
     onImportClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -331,19 +335,20 @@ private fun LayoutListPanel(
                     )
                 }
             }
-
-            LayoutFabMenu(
-                onCreateClick = onCreateClick,
-                onImportClick = onImportClick,
-                modifier = Modifier.matchParentSize()
-            )
         }
+        LayoutFabMenu(
+            onCreateClick = onCreateClick,
+            onControlStore = onControlStore,
+            onImportClick = onImportClick,
+            modifier = Modifier.matchParentSize()
+        )
     }
 }
 
 @Composable
 private fun LayoutFabMenu(
     onCreateClick: () -> Unit,
+    onControlStore: () -> Unit,
     onImportClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -374,6 +379,14 @@ private fun LayoutFabMenu(
                 }
             }
         ) {
+            FloatingActionButtonMenuItem(
+                onClick = {
+                    expanded = false
+                    onControlStore()
+                },
+                text = { Text(Strings.store.title) },
+                icon = { Icon(Icons.Default.Storefront, contentDescription = null) }
+            )
             FloatingActionButtonMenuItem(
                 onClick = {
                     expanded = false

@@ -877,6 +877,18 @@
   "keys.winLeft": "Win (左)",
   "keys.winRight": "Win (右)",
 
+  "store.allGames": "全部",
+  "store.title": "控件商店",
+  "store.search": "搜索布局、作者或标签",
+  "store.refresh": "刷新",
+  "store.empty": "暂无可用布局",
+  "store.loadFailed": "无法从 GitHub 加载布局",
+  "store.install": "安装",
+  "store.installed": "已安装",
+  "store.update": "更新",
+  "store.replace": "更新会替换此布局，包括本地修改。",
+  "store.failed": "安装失败，请检查网络后重试。",
+
   "layouts.clear": "清除",
   "layouts.createLayout": "新建控制布局",
   "layouts.defaultTag": "默认",

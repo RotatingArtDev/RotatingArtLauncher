@@ -228,10 +228,14 @@ object ControlPackManager {
      * 前缀剥去）。已存在同 id 包时整目录替换，保留选中与快速切换状态。
      * 条目路径穿越包目录时拒绝安装。
      */
-    suspend fun install(sourceZip: Path): Result<ControlPackInfo> = withContext(Dispatchers.IO) {
+    suspend fun install(
+        sourceZip: Path,
+        expectedId: String? = null,
+        replaceExisting: Boolean = true
+    ): Result<ControlPackInfo> = withContext(Dispatchers.IO) {
         mutex.withLock {
             runCatching {
-                storage.install(sourceZip).also { publishLocked(it) }
+                storage.install(sourceZip, expectedId, replaceExisting).also { publishLocked(it) }
             }.onFailure { e ->
                 Timber.e(e, "Failed to install pack from file")
             }

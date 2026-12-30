@@ -286,6 +286,9 @@ class ControlPackManagerTest {
             setOf("tex.png"),
             ControlPackManager.assetsDirectory("pack_zip")!!.listDirectoryEntries().map { it.name }.toSet()
         )
+        assertTrue(ControlPackManager.install(zip, expectedId = "other").isFailure)
+        assertTrue(ControlPackManager.install(zip, expectedId = "pack_zip", replaceExisting = false).isFailure)
+        assertEquals("Zipped", ControlPackManager.layout("pack_zip")?.name)
         // 替换安装同 id 包
         writeZip(
             zip,
