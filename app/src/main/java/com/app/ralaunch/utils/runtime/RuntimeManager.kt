@@ -9,6 +9,7 @@ import com.app.ralaunch.utils.extractor.ArchiveSource
 import com.app.ralaunch.utils.runtime.coreclr.CoreClrRuntime
 import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.deleteRecursively
@@ -99,6 +100,26 @@ object RuntimeManager {
         }
     }
 
+    private fun sealContents(root: Path) {
+        // Android 17 (target 37) 的 System.load() 拒绝可写文件。保留原有执行位。
+        Files.walk(root).use { paths ->
+            paths.filter { it != root }.forEach { path ->
+                check(path.toFile().setReadOnly()) { "Cannot make runtime read-only: $path" }
+            }
+        }
+    }
+
+    @OptIn(ExperimentalPathApi::class)
+    internal fun deleteRuntimeTree(root: Path) {
+        // 删除只需要目录写权限，不必让库文件重新可写。
+        Files.walk(root).use { paths ->
+            paths.filter { Files.isDirectory(it, NOFOLLOW_LINKS) }.forEach { dir ->
+                check(dir.toFile().setWritable(true)) { "Cannot unlock runtime directory: $dir" }
+            }
+        }
+        root.deleteRecursively()
+    }
+
     /** 界面与实际启动共用：单次指定 > 全局选择 > 最新安装版本。 */
     fun resolveVersion(installed: List<String>, selected: String?, requested: String? = null): String? =
         requested?.trim()?.takeIf { it in installed }
@@ -133,7 +154,6 @@ object RuntimeManager {
     internal fun installBundled(bundle: BundledRuntime, progress: (Int) -> Unit): String =
         installPackage(bundle.source, bundle.manifest, bundle, progress)
 
-    @OptIn(ExperimentalPathApi::class)
     private fun installPackage(
         source: ArchiveSource, manifest: RuntimeManifest, bundled: BundledRuntime?, progress: (Int) -> Unit
     ): String {
@@ -149,23 +169,36 @@ object RuntimeManager {
             RuntimePackage.extract(source, manifest, payload, progress)
             if (bundled == null) require(backend.canImport(payload, manifest.version))
             else bundled.prepareCommit(payload)
+            sealContents(payload)
             progress(100) // 最后一次取消检查；之后必须完成提交或回滚。
-            if (bundled != null && Files.exists(destination)) {
-                Files.move(destination, backup)
+            // 移动目录可能需要写入 ..，仅在移动期间保留版本根目录的写权限。
+            val replace = bundled != null && Files.exists(destination)
+            if (replace) {
+                require(Files.isDirectory(destination, NOFOLLOW_LINKS))
+                check(destination.toFile().setWritable(true))
                 try {
-                    Files.move(payload, destination)
+                    Files.move(destination, backup)
                 } catch (e: Exception) {
-                    Files.move(backup, destination)
+                    destination.toFile().setReadOnly()
                     throw e
                 }
-                backup.deleteRecursively()
-            } else {
-                Files.move(payload, destination)
             }
+            try {
+                Files.move(payload, destination)
+                check(destination.toFile().setReadOnly()) { "Cannot make runtime read-only: $destination" }
+            } catch (e: Exception) {
+                if (Files.notExists(payload)) Files.move(destination, payload)
+                if (replace) {
+                    Files.move(backup, destination)
+                    check(destination.toFile().setReadOnly())
+                }
+                throw e
+            }
+            if (replace) deleteRuntimeTree(backup)
             return manifest.version
         } finally {
             // 若回滚也失败，保留原安装以便恢复。
-            if (Files.notExists(backup)) staging.deleteRecursively()
+            if (Files.notExists(backup)) deleteRuntimeTree(staging)
         }
     }
 
@@ -174,13 +207,12 @@ object RuntimeManager {
             game.runtime.takeIf { it.type == type }?.version?.trim()
         }
 
-    @OptIn(ExperimentalPathApi::class)
     fun remove(type: RuntimeType, version: String) {
         val installed = getInstalledRuntimes(type)
         val target = installed.single { it.version == version }
         val active = resolveVersion(installed.map { it.version }, getSelectedRuntimeVersion(type))
         check(version != active && version !in pinnedVersions(type))
-        target.rootPath.deleteRecursively()
+        deleteRuntimeTree(target.rootPath)
     }
 }
 

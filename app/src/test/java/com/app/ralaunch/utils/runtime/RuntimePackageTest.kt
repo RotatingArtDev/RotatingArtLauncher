@@ -11,6 +11,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,6 +33,18 @@ class RuntimePackageTest {
 
     @Before fun setup() {
         RuntimeManager.initialize(folder.newFolder("runtimes").toPath())
+    }
+
+    @After fun cleanup() {
+        RuntimeManager.deleteRuntimeTree(RuntimeManager.getRuntimesRootPath())
+    }
+
+    private fun assertReadOnly(root: java.nio.file.Path) {
+        Files.walk(root).use { paths ->
+            paths.forEach { path ->
+                assertFalse(path.toString(), Files.getPosixFilePermissions(path).any { it.name.endsWith("_WRITE") })
+            }
+        }
     }
 
     private fun archive(
@@ -71,12 +84,13 @@ class RuntimePackageTest {
     }
 
     @Test fun `preview writes nothing and nested import does not replace versions`() {
-        val source = archive()
+        val source = archive(files = libraries + "extra.dll")
         val metadata = RuntimePackage.preview(source, type)
         assertEquals("测试包", metadata.name)
         assertEquals("Test", metadata.author)
         assertEquals(0, RuntimeManager.getRuntimesRootPath().toFile().list()!!.size)
         assertEquals("10.0.16", RuntimeManager.install(source, metadata))
+        assertReadOnly(RuntimeManager.getRuntimeInstallPath(type, metadata.version))
         assertEquals(listOf("10.0.16"), RuntimeManager.getInstalledVersions(type))
         assertThrows(FileAlreadyExistsException::class.java) { RuntimeManager.install(source, metadata) }
     }
@@ -155,17 +169,21 @@ class RuntimePackageTest {
         assertEquals(progress.sorted(), progress)
         assertEquals(100, progress.last())
         assertEquals(BundledRuntime.Status.READY, bundle.status())
+        assertReadOnly(bundle.root)
         val update = bundle.copy(revision = "updated")
         assertEquals(BundledRuntime.Status.OUTDATED, update.status())
         assertThrows(java.util.concurrent.CancellationException::class.java) {
-            RuntimeManager.installBundled(update) { throw java.util.concurrent.CancellationException() }
+            RuntimeManager.installBundled(update) { if (it == 100) throw java.util.concurrent.CancellationException() }
         }
         assertEquals(BundledRuntime.Status.READY, bundle.status())
         assertFalse(RuntimeManager.getRuntimesRootPath().toFile().list()!!.any { it.startsWith(".import-") })
-        Files.write(bundle.root.resolve("host/fxr/${metadata.version}/libhostfxr.so"), byteArrayOf(1))
+        val hostfxr = bundle.root.resolve("host/fxr/${metadata.version}/libhostfxr.so")
+        assertTrue(hostfxr.toFile().setWritable(true))
+        Files.write(hostfxr, byteArrayOf(1))
         assertEquals(BundledRuntime.Status.CORRUPTED, bundle.status())
         assertEquals(metadata.version, RuntimeManager.installBundled(update) {})
         assertEquals(BundledRuntime.Status.READY, update.status())
+        assertReadOnly(bundle.root)
         assertEquals("keep", Files.readString(userFile))
         assertEquals(listOf(metadata.version), RuntimeManager.getInstalledVersions(type))
     }

@@ -14,6 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -27,6 +28,10 @@ import java.nio.file.Files
 @Config(application = Application::class, sdk = [35])
 class AssetsManagerTest {
     @get:Rule val folder = TemporaryFolder()
+
+    @After fun cleanup() {
+        RuntimeManager.deleteRuntimeTree(folder.root.toPath())
+    }
 
     @Test fun `startup joins active install and retries without storage permission`() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
@@ -46,7 +51,9 @@ class AssetsManagerTest {
         assertSame(first.await(), second)
         assertTrue(second.isComplete)
         assertTrue(AssetIntegrityChecker.checkIntegrity(context).isValid)
+        assertTrue(bundle.root.toFile().setWritable(true))
         val sentinel = Files.createFile(bundle.root.resolve("sentinel"))
+        assertTrue(bundle.root.toFile().setReadOnly())
         assertTrue(AssetsManager.install(context).isComplete)
         assertTrue(Files.exists(sentinel))
 
