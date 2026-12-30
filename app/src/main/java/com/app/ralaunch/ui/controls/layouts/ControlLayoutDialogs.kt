@@ -26,16 +26,17 @@ import java.nio.file.Path
 import kotlin.math.abs
 
 @Composable
-internal fun CreateLayoutDialog(
+internal fun LayoutNameDialog(
+    title: String,
+    initialName: String,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val defaultName = Strings.layouts.newLayoutButton
-    var name by remember(defaultName) { mutableStateOf(defaultName) }
+    var name by remember(initialName) { mutableStateOf(initialName) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(Strings.layouts.createLayout) },
+        title = { Text(title) },
         text = {
             OutlinedTextField(
                 value = name,
@@ -46,36 +47,7 @@ internal fun CreateLayoutDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(name) }) { Text(Strings.confirm) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(Strings.cancel) }
-        }
-    )
-}
-
-@Composable
-internal fun RenameLayoutDialog(
-    currentName: String,
-    onConfirm: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var name by remember { mutableStateOf(currentName) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(Strings.layouts.renameLayout) },
-        text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text(Strings.layouts.nameHint) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(name) }) { Text(Strings.confirm) }
+            TextButton(enabled = name.isNotBlank(), onClick = { onConfirm(name.trim()) }) { Text(Strings.confirm) }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(Strings.cancel) }

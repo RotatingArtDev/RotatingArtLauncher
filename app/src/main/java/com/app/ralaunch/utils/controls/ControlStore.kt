@@ -1,6 +1,8 @@
 package com.app.ralaunch.utils.controls
 
+import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.utils.JsonHttpRepositoryClient
+import com.app.ralaunch.utils.runtime.compareVersions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -16,7 +18,6 @@ import kotlin.io.path.deleteIfExists
 import kotlin.io.path.outputStream
 
 private const val STORE = "https://raw.githubusercontent.com/RotatingArtDev/RAL-ControlPacks/main"
-private val packId = Regex("[A-Za-z0-9_-]+")
 private val checksum = Regex("[0-9a-f]{64}")
 
 @Serializable
@@ -25,9 +26,7 @@ internal data class StorePack(
     val name: String,
     val author: String,
     val version: String,
-    val versionCode: Int,
     val description: String,
-    val category: String,
     val gameId: String,
     val tags: List<String>,
     val fileSize: Long,
@@ -35,14 +34,17 @@ internal data class StorePack(
     val hasPreview: Boolean
 ) {
     init {
-        require(packId.matches(id) && name.isNotBlank() && gameId.isNotBlank())
+        require(ControlPackInfo.isValidId(id) && name.isNotBlank() && gameId.isNotBlank())
         require(fileSize in 1..64L * 1024 * 1024 && checksum.matches(sha256))
     }
 
     val previewUrl get() = if (hasPreview) "$STORE/previews/$id.png" else null
 
+    fun isUpdateFor(installedVersion: String): Boolean =
+        ControlPackInfo.isValidVersion(version) && compareVersions(version, installedVersion) > 0
+
     fun matches(term: String): Boolean =
-        listOf(name, author, gameId, category, description).any { it.contains(term, ignoreCase = true) } ||
+        listOf(name, author, gameId, description).any { it.contains(term, ignoreCase = true) } ||
             tags.any { it.contains(term, ignoreCase = true) }
 }
 

@@ -380,7 +380,7 @@ class ControlPackManagerTest {
         manifest.deleteExisting()
         manifest.createDirectories().resolve("block").writeText("occupied")
         assertThrows(java.io.IOException::class.java) {
-            runBlocking { ControlPackManager.rename("pack_a", "New") }
+            runBlocking { ControlPackManager.updateInfo("pack_a", ControlPackManager.get("pack_a")!!.copy(name = "New")) }
         }
         assertEquals("Original", ControlPackManager.layout("pack_a")?.name)
         assertEquals("Original", ControlPackManager.get("pack_a")?.name)

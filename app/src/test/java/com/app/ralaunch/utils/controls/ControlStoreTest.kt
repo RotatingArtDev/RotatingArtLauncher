@@ -15,7 +15,7 @@ import kotlin.io.path.readText
 class ControlStoreTest {
     @get:Rule val temp = TemporaryFolder()
     private val pack = StorePack(
-        "pack-1", "Layout", "Author", "1.0", 1, "", "keyboard", "Celeste", listOf("Keyboard"), 3,
+        "pack-1", "Layout", "Author", "1.0.0", "", "Celeste", listOf("Keyboard"), 3,
         "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", false
     )
 
@@ -51,7 +51,8 @@ class ControlStoreTest {
             val zip = root.resolve("packs/${entry.id}.zip")
             zip.inputStream().use { entry.copyVerified(it, java.io.OutputStream.nullOutputStream()) }
             val info = ControlPackManager.install(zip, entry.id, false).getOrThrow()
-            assertEquals(entry.versionCode, info.versionCode)
+            assertEquals(entry.version, info.version)
+            assertEquals(entry.gameId, info.gameId)
             assertTrue(entry.id, ControlPackManager.layout(entry.id)!!.controls.isNotEmpty())
         }
     }

@@ -128,22 +128,6 @@ class ControlLayoutState {
         loadLayouts()
     }
 
-    suspend fun renameLayout(pack: ControlPackInfo, newName: String): Result<Unit> {
-        if (newName.isBlank()) {
-            return Result.failure(IllegalArgumentException(Strings.layouts.nameHint))
-        }
-
-        if (ControlPackManager.currentPacks.any { it.id != pack.id && it.name.equals(newName, ignoreCase = true) }) {
-            return Result.failure(IllegalArgumentException(Strings.layouts.nameExists))
-        }
-
-        return runCatching { ControlPackManager.rename(pack.id, newName) }
-            .onSuccess {
-                _uiState.update { state -> state.copy(showRenameDialogId = null) }
-                loadLayouts()
-            }
-    }
-
     suspend fun deleteLayout(pack: ControlPackInfo): Boolean {
         val deleted = ControlPackManager.remove(pack.id)
         if (deleted) {

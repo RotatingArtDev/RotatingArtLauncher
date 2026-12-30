@@ -96,6 +96,7 @@ internal fun MainPager(
     onEditGame: (String) -> Unit,
     onUpdateModLoader: (String) -> Unit,
     onControlStore: () -> Unit,
+    onEditLayout: (String) -> Unit,
     onAnnouncements: () -> Unit,
     onOpenSettings: (SettingsPage) -> Unit
 ) {
@@ -181,7 +182,7 @@ internal fun MainPager(
                             onEditGame, onUpdateModLoader, onAnnouncements, onImport = { select(MainTab.ImportGame) }
                         )
                         MainTab.ImportGame -> GameInstallScreen()
-                        MainTab.Controls -> ControlsScreen(onControlStore)
+                        MainTab.Controls -> ControlsScreen(onControlStore, onEditLayout)
                         MainTab.Plugins -> PluginsScreen()
                         MainTab.Settings -> SettingsScreen(onOpen = onOpenSettings)
                     }

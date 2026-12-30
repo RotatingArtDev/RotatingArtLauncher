@@ -29,17 +29,14 @@ data class ControlPackInfo(
     /** 版本号 (语义化版本) */
     val version: String = "1.0.0",
     
-    /** 版本代码 (用于比较更新) */
-    val versionCode: Int = 1,
-    
+    /** 游戏分类，使用基础游戏 ID；旧包和未分类的本地布局可为空。 */
+    val gameId: String = "",
+
     /** 控件包介绍/描述 */
     val description: String = "",
     
     /** 支持的设备类型: phone, tablet, all */
     val deviceType: String = "all",
-    
-    /** 所属分类ID */
-    val category: String = "all",
     
     /** 控件包标签 */
     val tags: List<String> = emptyList(),
@@ -76,6 +73,13 @@ data class ControlPackInfo(
     val isLocal: Boolean = true
 ) {
     companion object {
+        private val idPattern = Regex("[A-Za-z0-9_-]+")
+        fun isValidId(id: String): Boolean = idPattern.matches(id)
+
+        private val versionPattern = Regex("[0-9]+[.][0-9]+[.][0-9]+")
+        fun isValidVersion(version: String): Boolean =
+            versionPattern.matches(version) && version.split('.').all { it.toIntOrNull() != null }
+
         const val MANIFEST_FILE_NAME = "manifest.json"
         const val LAYOUT_FILE_NAME = "layout.json"
         const val ICON_FILE_NAME = "icon.png"

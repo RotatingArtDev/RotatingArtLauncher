@@ -43,7 +43,7 @@ internal fun ControlStoreScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val installed by ControlPackManager.packs.collectAsStateWithLifecycle(ControlPackManager.currentPacks)
-    val versions = remember(installed) { installed.associate { it.id to it.versionCode } }
+    val versions = remember(installed) { installed.associate { it.id to it.version } }
     var packs by remember { mutableStateOf(emptyList<StorePack>()) }
     var game by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -142,7 +142,7 @@ internal fun ControlStoreScreen(onBack: () -> Unit) {
 
     selected?.let { pack ->
         val local = versions[pack.id]
-        val update = local != null && local < pack.versionCode
+        val update = local != null && pack.isUpdateFor(local)
         val dismiss = {
             download?.cancel()
             download = null
@@ -215,7 +215,7 @@ internal fun ControlStoreScreen(onBack: () -> Unit) {
 @Composable
 private fun StoreList(
     packs: List<StorePack>,
-    versions: Map<String, Int>,
+    versions: Map<String, String>,
     emptyMessage: String?,
     onRetry: (() -> Unit)?,
     onSelect: (StorePack) -> Unit
@@ -248,7 +248,7 @@ private fun StoreList(
                 trailingContent = {
                     val (icon, label) = when {
                         local == null -> Icons.Default.Download to Strings.store.install
-                        local < pack.versionCode -> Icons.Default.SystemUpdateAlt to Strings.store.update
+                        pack.isUpdateFor(local) -> Icons.Default.SystemUpdateAlt to Strings.store.update
                         else -> Icons.Default.CheckCircle to Strings.store.installed
                     }
                     Icon(icon, label, tint = MaterialTheme.colorScheme.primary)

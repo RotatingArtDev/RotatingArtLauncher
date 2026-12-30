@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -31,6 +32,7 @@ internal fun SettingsSectionLabel(title: String) {
 @Composable
 internal fun SettingsEditField(
     label: String, value: String, enabled: Boolean = true, multiline: Boolean = false, error: String? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onChange: (String) -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -43,6 +45,7 @@ internal fun SettingsEditField(
         enabled = enabled,
         label = { Text(label) },
         singleLine = !multiline,
+        keyboardOptions = keyboardOptions,
         maxLines = if (multiline) 6 else 1,
         isError = error != null,
         supportingText = if (error != null) { { Text(error) } } else null,

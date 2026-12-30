@@ -29,11 +29,11 @@ import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.ui.controls.editor.ControlEditorActivity
 import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.ui.controls.layouts.ControlLayoutState
-import com.app.ralaunch.ui.controls.layouts.CreateLayoutDialog
+import com.app.ralaunch.ui.controls.layouts.LayoutNameDialog
+import com.app.ralaunch.utils.controls.ControlPackManager
 import com.app.ralaunch.ui.controls.layouts.LocalLayoutPreviewDialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
-import com.app.ralaunch.ui.controls.layouts.RenameLayoutDialog
 import com.app.ralaunch.ui.controls.layouts.exportPackToZip
 import com.app.ralaunch.ui.controls.layouts.importPackFromUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
  * 从 ControlLayoutComposeFragment 提取，去除 Fragment 依赖
  */
 @Composable
-fun ControlsScreen(onControlStore: () -> Unit) {
+fun ControlsScreen(onControlStore: () -> Unit, onEditLayout: (String) -> Unit) {
     val context = LocalContext.current
     val state = remember { ControlLayoutState() }
     val uiState by state.uiState.collectAsStateWithLifecycle()
@@ -86,7 +86,6 @@ fun ControlsScreen(onControlStore: () -> Unit) {
         quickSwitchIds = uiState.quickSwitchIds,
         showCreateDialog = uiState.showCreateDialog,
         showDeleteDialog = uiState.deleteDialogPack,
-        showRenameDialog = uiState.renameDialogPack,
         showMoreMenu = uiState.moreMenuPack,
         onLayoutSelect = state::showPreview,
         onCreateClick = state::showCreateDialog,
@@ -106,16 +105,8 @@ fun ControlsScreen(onControlStore: () -> Unit) {
         onSetDefault = { pack -> scope.launch { state.setDefaultLayout(pack) } },
         onShowMoreMenu = state::showMoreMenu,
         onDismissMoreMenu = state::dismissMoreMenu,
-        onRenameClick = state::showRenameDialog,
-        onRenameConfirm = { pack, name ->
-            scope.launch {
-                state.renameLayout(pack, name)
-                    .onFailure { error ->
-                        Toast.makeText(context, error.message ?: Strings.operationFailed, Toast.LENGTH_SHORT).show()
-                    }
-            }
-        },
-        onRenameDismiss = state::dismissRenameDialog,
+        onRename = state::showRenameDialog,
+        onEditInfo = { pack -> onEditLayout(pack.id) },
         onDeleteClick = state::showDeleteDialog,
         onDeleteConfirm = {
             scope.launch {
@@ -127,13 +118,34 @@ fun ControlsScreen(onControlStore: () -> Unit) {
         onDeleteDismiss = state::dismissDeleteDialog,
         onExportClick = { pack ->
             exportingPackId = pack.id
-            exportLauncher.launch("${pack.name}.zip")
+            exportLauncher.launch("${pack.id}.zip")
             state.dismissMoreMenu()
         },
         onControlStore = onControlStore,
         onImportClick = { importLauncher.launch(arrayOf("application/zip")) }
     )
     
+    uiState.renameDialogPack?.let { pack ->
+        LayoutNameDialog(
+            title = Strings.layouts.renameLayout,
+            initialName = pack.name,
+            onConfirm = { name ->
+                scope.launch {
+                    try {
+                        ControlPackManager.rename(pack.id, name)
+                        state.dismissRenameDialog()
+                        state.loadLayouts()
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Toast.makeText(context, e.message ?: Strings.operationFailed, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            },
+            onDismiss = state::dismissRenameDialog
+        )
+    }
+
     // 本地布局预览对话框
     uiState.previewPack?.let { pack ->
         LocalLayoutPreviewDialog(
@@ -165,7 +177,6 @@ private fun ControlLayoutScreen(
     quickSwitchIds: List<String>,
     showCreateDialog: Boolean,
     showDeleteDialog: ControlPackInfo?,
-    showRenameDialog: ControlPackInfo?,
     showMoreMenu: ControlPackInfo?,
     onLayoutSelect: (ControlPackInfo) -> Unit,
     onCreateClick: () -> Unit,
@@ -175,9 +186,8 @@ private fun ControlLayoutScreen(
     onSetDefault: (ControlPackInfo) -> Unit,
     onShowMoreMenu: (ControlPackInfo) -> Unit,
     onDismissMoreMenu: () -> Unit,
-    onRenameClick: (ControlPackInfo) -> Unit,
-    onRenameConfirm: (ControlPackInfo, String) -> Unit,
-    onRenameDismiss: () -> Unit,
+    onRename: (ControlPackInfo) -> Unit,
+    onEditInfo: (ControlPackInfo) -> Unit,
     onDeleteClick: (ControlPackInfo) -> Unit,
     onDeleteConfirm: (ControlPackInfo) -> Unit,
     onDeleteDismiss: () -> Unit,
@@ -206,7 +216,8 @@ private fun ControlLayoutScreen(
                 onSetDefault = onSetDefault,
                 onShowMoreMenu = onShowMoreMenu,
                 onDismissMoreMenu = onDismissMoreMenu,
-                onRenameClick = onRenameClick,
+                onRename = onRename,
+                onEditInfo = onEditInfo,
                 onDeleteClick = onDeleteClick,
                 onExportClick = onExportClick,
                 onCreateClick = onCreateClick,
@@ -219,14 +230,11 @@ private fun ControlLayoutScreen(
 
     // 对话框
     if (showCreateDialog) {
-        CreateLayoutDialog(onConfirm = onCreateConfirm, onDismiss = onCreateDismiss)
-    }
-
-    showRenameDialog?.let { pack ->
-        RenameLayoutDialog(
-            currentName = pack.name,
-            onConfirm = { onRenameConfirm(pack, it) },
-            onDismiss = onRenameDismiss
+        LayoutNameDialog(
+            title = Strings.layouts.createLayout,
+            initialName = Strings.layouts.newLayoutButton,
+            onConfirm = onCreateConfirm,
+            onDismiss = onCreateDismiss
         )
     }
 
@@ -265,7 +273,8 @@ private fun LayoutListPanel(
     onSetDefault: (ControlPackInfo) -> Unit,
     onShowMoreMenu: (ControlPackInfo) -> Unit,
     onDismissMoreMenu: () -> Unit,
-    onRenameClick: (ControlPackInfo) -> Unit,
+    onRename: (ControlPackInfo) -> Unit,
+    onEditInfo: (ControlPackInfo) -> Unit,
     onDeleteClick: (ControlPackInfo) -> Unit,
     onExportClick: (ControlPackInfo) -> Unit,
     onCreateClick: () -> Unit,
@@ -329,7 +338,8 @@ private fun LayoutListPanel(
                         onSetDefault = { onSetDefault(pack) },
                         onShowMoreMenu = { onShowMoreMenu(pack) },
                         onDismissMoreMenu = onDismissMoreMenu,
-                        onRenameClick = { onRenameClick(pack) },
+                        onRename = { onRename(pack) },
+                        onEditInfo = { onEditInfo(pack) },
                         onDeleteClick = { onDeleteClick(pack) },
                         onExportClick = { onExportClick(pack) }
                     )
@@ -423,7 +433,8 @@ private fun LayoutListItem(
     onSetDefault: () -> Unit,
     onShowMoreMenu: () -> Unit,
     onDismissMoreMenu: () -> Unit,
-    onRenameClick: () -> Unit,
+    onRename: () -> Unit,
+    onEditInfo: () -> Unit,
     onDeleteClick: () -> Unit,
     onExportClick: () -> Unit
 ) {
@@ -475,6 +486,16 @@ private fun LayoutListItem(
                 IconButton(onClick = onShowMoreMenu) {
                     Icon(Icons.Default.MoreVert, Strings.layouts.moreActions)
                 }
+                // Popup 是独立窗口，不能让它的退场动画跟随旧页面滑入编辑信息页。
+                var openingInfo by remember { mutableStateOf(false) }
+                if (openingInfo && !showMoreMenu) {
+                    LaunchedEffect(Unit) {
+                        withFrameNanos { }
+                        openingInfo = false
+                        onEditInfo()
+                    }
+                    return@Box
+                }
                 DropdownMenuPopup(
                     expanded = showMoreMenu,
                     onDismissRequest = onDismissMoreMenu
@@ -505,9 +526,18 @@ private fun LayoutListItem(
                         }
                         DropdownMenuItem(
                             shape = MenuDefaults.middleItemShape,
-                            text = { Text(Strings.layouts.renameLayout) },
-                            onClick = onRenameClick,
+                            text = { Text(Strings.layouts.rename) },
+                            onClick = onRename,
                             leadingIcon = { Icon(Icons.Default.DriveFileRenameOutline, null) }
+                        )
+                        DropdownMenuItem(
+                            shape = MenuDefaults.middleItemShape,
+                            text = { Text(Strings.layouts.editInfo) },
+                            onClick = {
+                                openingInfo = true
+                                onDismissMoreMenu()
+                            },
+                            leadingIcon = { Icon(Icons.Default.EditNote, null) }
                         )
                         DropdownMenuItem(
                             shape = MenuDefaults.middleItemShape,

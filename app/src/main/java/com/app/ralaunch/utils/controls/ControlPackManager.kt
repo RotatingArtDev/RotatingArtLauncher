@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.InputStream
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
@@ -175,14 +176,71 @@ object ControlPackManager {
         }
     }
 
-    /** 重命名控件包；manifest 总是更新，布局文件存在时同步更新其名称。 */
+    private fun checkedName(current: ControlPackInfo, input: String): String {
+        val name = input.trim()
+        require(name.isNotEmpty()) { Strings.layouts.nameHint }
+        if (name != current.name) {
+            require(packState.value.none { it.id != current.id && it.name.equals(name, ignoreCase = true) }) {
+                Strings.layouts.nameExists
+            }
+        }
+        return name
+    }
+
+    /** 快捷改名不校验或改写旧包的其他发布信息。 */
     suspend fun rename(id: String, newName: String) = withContext(Dispatchers.IO) {
         mutex.withLock {
-            require(newName.isNotBlank()) { "Control pack name must not be blank" }
             val current = requireNotNull(get(id)) { Strings.controlPack.notFound(id) }
-            val updated = current.copy(name = newName, updatedAt = System.currentTimeMillis())
-            storage.update(updated, layout(id)?.apply { name = newName })
+            val name = checkedName(current, newName)
+            if (name == current.name) return@withLock
+            val updated = current.copy(name = name, updatedAt = System.currentTimeMillis())
+            storage.update(updated, layout(id)?.apply { this.name = name })
             publishLocked(updated)
+        }
+    }
+
+    /** 仅合并可编辑的发布信息，保留当前包的资源路径和管理字段。 */
+    suspend fun updateInfo(
+        originalId: String,
+        info: ControlPackInfo,
+        removedPreviews: List<Path> = emptyList(),
+        newPreviews: List<() -> InputStream> = emptyList()
+    ) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val current = requireNotNull(get(originalId)) { Strings.controlPack.notFound(originalId) }
+            require(ControlPackInfo.isValidId(info.id)) { Strings.layouts.idHint }
+            require(originalId == info.id || get(info.id) == null) { Strings.layouts.idExists }
+            val name = checkedName(current, info.name)
+            require(ControlPackInfo.isValidVersion(info.version.trim())) { Strings.layouts.invalidVersion }
+            val updated = current.copy(
+                id = info.id, name = name, author = info.author.trim(), description = info.description,
+                version = info.version.trim(), gameId = info.gameId.trim(),
+                tags = info.tags.toList(),
+                updatedAt = System.currentTimeMillis()
+            )
+            val layout = if (name != current.name) layout(originalId)?.apply { this.name = updated.name } else null
+            storage.editPreviews(current, removedPreviews, newPreviews) { paths ->
+                val saved = updated.copy(previewImagePaths = paths)
+                saveInfoLocked(originalId, saved, layout)
+                publishLocked(saved, originalId)
+            }
+        }
+    }
+
+    private fun saveInfoLocked(originalId: String, updated: ControlPackInfo, layout: ControlLayout?) {
+        if (originalId == updated.id) {
+            storage.update(updated, layout)
+        } else {
+            val next = settings.copy(
+                selectedPackId = selectedPackId?.let { if (it == originalId) updated.id else it },
+                quickSwitchPackIds = settings.quickSwitchPackIds.map {
+                    if (it == originalId) updated.id else it
+                }.distinct()
+            )
+            storage.changeId(originalId, updated, layout) {
+                if (next != settings) storage.saveSettings(next)
+            }
+            settings = next
         }
     }
 
@@ -258,10 +316,10 @@ object ControlPackManager {
 
     // ========== 内部实现 ==========
 
-    /** 在 mutex 内调用；用同 id 新条目原位替换（或末尾追加）后按 id 字典序发布。 */
-    private fun publishLocked(updated: ControlPackInfo) {
+    /** 在 mutex 内调用；用新条目替换原 id（或末尾追加）后按 id 字典序发布。 */
+    private fun publishLocked(updated: ControlPackInfo, originalId: String = updated.id) {
         packState.value =
-            (packState.value.filterNot { it.id == updated.id } + updated).sortedBy { it.id }
+            (packState.value.filterNot { it.id == originalId } + updated).sortedBy { it.id }
     }
 
     /** 在 mutex 内调用；状态文件写入成功后才返回，异常传给变更操作的调用方。 */

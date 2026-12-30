@@ -1,5 +1,6 @@
 package com.app.ralaunch.utils.controls
 
+import android.graphics.BitmapFactory
 import com.app.ralaunch.config.AppConstants
 import com.app.ralaunch.jsonconfig.ControlPackManagerStateFlowJsonConfigGenerated
 import com.app.ralaunch.models.ControlLayout
@@ -7,8 +8,11 @@ import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.models.ControlPackManagerState
 import com.app.ralaunch.strings.StringsResource.Strings
 import timber.log.Timber
+import java.io.InputStream
+import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import java.util.UUID
 import kotlin.io.path.ExperimentalPathApi
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
@@ -16,6 +20,7 @@ import kotlin.io.path.createTempDirectory
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.deleteRecursively
+import kotlin.io.path.extension
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
@@ -104,6 +109,60 @@ internal class ControlPackStorage(val root: Path) {
         }
     }
 
+    /** 与元数据、ID 一起提交。只删除原包中确实用作预览的图片，不触碰图标和控件纹理。 */
+    fun editPreviews(
+        current: ControlPackInfo,
+        removed: List<Path>,
+        added: List<() -> InputStream>,
+        commit: (List<String>) -> Unit
+    ) {
+        if (removed.isEmpty() && added.isEmpty()) return commit(current.previewImagePaths)
+        val dir = directory(current.id)
+        val existing = previews(current).distinct()
+        val retained = (existing - removed.toSet()).map { dir.relativize(it).toString() }
+        val assets = dir.resolve(ControlPackInfo.ASSETS_DIR_NAME)
+        val icons = setOf(dir.resolve(ControlPackInfo.ICON_FILE_NAME), dir.resolve(current.iconPath).normalize())
+        val formats = setOf("jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif", "bmp", "img")
+        staged { work ->
+            val incoming = added.map { open ->
+                val file = work.resolve(UUID.randomUUID().toString())
+                val extension = try {
+                    open().use { Files.copy(it, file) }
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(file.toString(), bounds)
+                    require(bounds.outWidth > 0 && bounds.outHeight > 0)
+                    when (bounds.outMimeType) {
+                        "image/jpeg" -> "jpg"
+                        "image/png" -> "png"
+                        "image/webp" -> "webp"
+                        "image/gif" -> "gif"
+                        "image/heif", "image/heic" -> "heic"
+                        "image/avif" -> "avif"
+                        else -> "img"
+                    }
+                } catch (e: Exception) {
+                    throw IllegalArgumentException(Strings.game.iconReadFailed, e)
+                }
+                file to dir.resolve("preview_${file.fileName}.$extension")
+            }
+            val backup = work.resolve("previous").createDirectories()
+            val moved = mutableListOf<Pair<Path, Path>>()
+            try {
+                for (file in existing) {
+                    if (file !in removed || file.startsWith(assets) || file in icons) continue
+                    if (file.extension.lowercase() !in formats || file.toRealPath() != file) continue
+                    moved += file to file.moveTo(backup.resolve(moved.size.toString()))
+                }
+                for ((file, target) in incoming) moved += file to file.moveTo(target)
+                commit(retained + incoming.map { it.second.name })
+            } catch (e: Exception) {
+                for ((from, to) in moved.asReversed()) to.moveTo(from)
+                backup.deleteExisting()
+                throw e
+            }
+        }
+    }
+
     fun create(info: ControlPackInfo): Unit = staged { work ->
         val dir = work.resolve("new").createDirectories()
         info.saveTo(dir.resolve(ControlPackInfo.MANIFEST_FILE_NAME))
@@ -142,9 +201,36 @@ internal class ControlPackStorage(val root: Path) {
         }
     }
 
+    /** 先移出 installed 再改名，兼容大小写不敏感的存储。只备份可能改写的 JSON。 */
+    fun changeId(originalId: String, info: ControlPackInfo, layout: ControlLayout?, commit: () -> Unit) = staged { work ->
+        val source = directory(originalId)
+        val target = path(info.id)
+        val files = buildList {
+            add(ControlPackInfo.MANIFEST_FILE_NAME)
+            if (layout != null) add(ControlPackInfo.LAYOUT_FILE_NAME)
+        }
+        for (file in files) {
+            require(source.resolve(file).isRegularFile(NOFOLLOW_LINKS)) { Strings.controlPack.invalidManifest }
+            source.resolve(file).copyTo(work.resolve(file))
+        }
+        moveAside(source, work) { backup ->
+            require(!target.exists(NOFOLLOW_LINKS)) { Strings.layouts.idExists }
+            backup.moveTo(target)
+            try {
+                update(info, layout)
+                commit()
+            } catch (e: Exception) {
+                target.moveTo(backup)
+                for (file in files) work.resolve(file).moveTo(backup.resolve(file), overwrite = true)
+                throw e
+            }
+        }
+    }
+
     fun install(source: Path, expectedId: String?, replaceExisting: Boolean): ControlPackInfo = staged { work ->
         val next = work.resolve("new").createDirectories()
         val info = ControlPackArchive.extract(source, next)
+        require(ControlPackInfo.isValidId(info.id)) { Strings.layouts.idHint }
         require(expectedId == null || info.id == expectedId) { Strings.controlPack.invalidManifest }
         val target = path(info.id)
         if (target.exists(NOFOLLOW_LINKS)) {
@@ -157,15 +243,15 @@ internal class ControlPackStorage(val root: Path) {
     }
 
     fun remove(id: String, commit: () -> Unit) = staged { work ->
-        moveAside(directory(id), work, commit)
+        moveAside(directory(id), work) { commit() }
     }
 
-    private fun moveAside(dir: Path, work: Path, commit: () -> Unit) {
+    private fun moveAside(dir: Path, work: Path, commit: (Path) -> Unit) {
         val backup = dir.moveTo(work.resolve("previous"))
         try {
-            commit()
+            commit(backup)
         } catch (e: Exception) {
-            backup.moveTo(dir)
+            if (backup.exists(NOFOLLOW_LINKS)) backup.moveTo(dir)
             throw e
         }
     }
