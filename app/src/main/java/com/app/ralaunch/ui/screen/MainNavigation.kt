@@ -24,6 +24,7 @@ internal sealed interface MainRoute {
     @Serializable data class Settings(val page: SettingsPage) : MainRoute
     @Serializable data class Runtime(val type: RuntimeType, val page: RuntimePage) : MainRoute
     @Serializable data class UpdateModLoader(val gameId: String) : MainRoute
+    @Serializable data class LocalMods(val gameId: String) : MainRoute
     @Serializable data class EditGame(val gameId: String) : MainRoute
 }
 
@@ -32,6 +33,7 @@ internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: M
         MainPager(
             startTab = startTab,
             onUpdateModLoader = { id -> navController.navigate(MainRoute.UpdateModLoader(id)) },
+            onLocalMods = { id -> navController.navigate(MainRoute.LocalMods(id)) { launchSingleTop = true } },
             onEditGame = { id -> navController.navigate(MainRoute.EditGame(id)) },
             onEditLayout = { id -> navController.navigate(MainRoute.EditLayout(id)) },
             onControlStore = { navController.navigate(MainRoute.ControlStore) { launchSingleTop = true } },
@@ -68,6 +70,11 @@ internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: M
     }
     composable<MainRoute.UpdateModLoader> { entry ->
         ModLoaderUpdateScreen(entry.toRoute<MainRoute.UpdateModLoader>().gameId) {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
+    }
+    composable<MainRoute.LocalMods> { entry ->
+        LocalModsScreen(entry.toRoute<MainRoute.LocalMods>().gameId) {
             if (navController.currentBackStackEntry == entry) navController.popBackStack()
         }
     }

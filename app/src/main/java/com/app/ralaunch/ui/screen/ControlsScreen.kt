@@ -1,11 +1,9 @@
 package com.app.ralaunch.ui.screen
 
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -13,17 +11,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.app.ralaunch.strings.StringsResource.Strings
+import com.app.ralaunch.ui.component.QuickAction
+import com.app.ralaunch.ui.component.QuickActionListPadding
+import com.app.ralaunch.ui.component.QuickActionMenu
 import com.app.ralaunch.ui.component.SearchablePane
 import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.ui.controls.editor.ControlEditorActivity
@@ -221,11 +220,15 @@ private fun ControlLayoutScreen(
                 onDeleteClick = onDeleteClick,
                 onExportClick = onExportClick,
                 onCreateClick = onCreateClick,
-                onControlStore = onControlStore,
                 onImportClick = onImportClick,
                 modifier = Modifier.fillMaxSize()
             )
         }
+        QuickActionMenu(
+            QuickAction(Strings.store.title, Icons.Default.Storefront, onControlStore),
+            QuickAction(Strings.layouts.importLayout, Icons.Default.FileOpen, onImportClick),
+            QuickAction(Strings.layouts.newLayoutButton, Icons.Default.Add, onCreateClick)
+        )
     }
 
     // 对话框
@@ -278,7 +281,6 @@ private fun LayoutListPanel(
     onDeleteClick: (ControlPackInfo) -> Unit,
     onExportClick: (ControlPackInfo) -> Unit,
     onCreateClick: () -> Unit,
-    onControlStore: () -> Unit,
     onImportClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -318,11 +320,9 @@ private fun LayoutListPanel(
                 }
             }
         } else {
-            // 为标准 FAB 和菜单自带的底部边距留出滚动空间。
-            val fabClearance = 56.dp + 16.dp
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = fabClearance + 12.dp),
+                contentPadding = QuickActionListPadding,
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
             ) {
                 itemsIndexed(layouts, key = { _, pack -> pack.id }) { index, pack ->
@@ -345,74 +345,6 @@ private fun LayoutListPanel(
                     )
                 }
             }
-        }
-        LayoutFabMenu(
-            onCreateClick = onCreateClick,
-            onControlStore = onControlStore,
-            onImportClick = onImportClick,
-            modifier = Modifier.matchParentSize()
-        )
-    }
-}
-
-@Composable
-private fun LayoutFabMenu(
-    onCreateClick: () -> Unit,
-    onControlStore: () -> Unit,
-    onImportClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var expanded by remember { mutableStateOf(false) }
-    BackHandler(enabled = expanded) { expanded = false }
-
-    Box(modifier = modifier, contentAlignment = Alignment.BottomEnd) {
-        if (expanded) {
-            Box(Modifier.matchParentSize().pointerInput(Unit) {
-                detectTapGestures { expanded = false }
-            })
-        }
-        FloatingActionButtonMenu(
-            expanded = expanded,
-            button = {
-                ToggleFloatingActionButton(
-                    checked = expanded,
-                    onCheckedChange = { expanded = it }
-                ) {
-                    val icon by remember {
-                        derivedStateOf { if (checkedProgress > 0.5f) Icons.Default.Close else Icons.Default.Add }
-                    }
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = if (expanded) Strings.layouts.hideQuickActions else Strings.layouts.showQuickActions,
-                        modifier = Modifier.animateIcon({ checkedProgress })
-                    )
-                }
-            }
-        ) {
-            FloatingActionButtonMenuItem(
-                onClick = {
-                    expanded = false
-                    onControlStore()
-                },
-                text = { Text(Strings.store.title) },
-                icon = { Icon(Icons.Default.Storefront, contentDescription = null) }
-            )
-            FloatingActionButtonMenuItem(
-                onClick = {
-                    expanded = false
-                    onImportClick()
-                },
-                text = { Text(Strings.layouts.importLayout) },
-                icon = { Icon(Icons.Default.FileOpen, contentDescription = null) }
-            )
-            FloatingActionButtonMenuItem(
-                onClick = {
-                    expanded = false
-                    onCreateClick()
-                },
-                text = { Text(Strings.layouts.newLayoutButton) },
-                icon = { Icon(Icons.Default.Add, contentDescription = null) }
-            )
         }
     }
 }

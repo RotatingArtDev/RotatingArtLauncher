@@ -48,6 +48,15 @@ class MainNavigationTest {
     }
 
     @Test
+    fun localModsPreservesInstallationIdAndReturnsToPager() {
+        val route = MainRoute.LocalMods("Everest_蔚蓝 2")
+        controller.navigate(route)
+        assertEquals(route, controller.currentBackStackEntry?.toRoute<MainRoute.LocalMods>())
+        assertTrue(controller.popBackStack())
+        assertEquals(MainRoute.Home, controller.currentBackStackEntry?.toRoute<MainRoute.Home>())
+    }
+
+    @Test
     fun announcementsReturnToSinglePagerEntry() {
         controller.navigate(MainRoute.Announcements)
         assertEquals(MainRoute.Announcements, controller.currentBackStackEntry?.toRoute<MainRoute.Announcements>())

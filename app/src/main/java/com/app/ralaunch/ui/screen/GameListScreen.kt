@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -38,6 +39,7 @@ import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.ui.component.SearchablePane
 import com.app.ralaunch.utils.GameManager
 import com.app.ralaunch.utils.installer.GameInstaller
+import com.app.ralaunch.utils.mods.ModManager
 import java.io.File
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -67,6 +69,7 @@ import timber.log.Timber
 
 @Composable
 fun GameListScreen(
+    onLocalMods: (String) -> Unit,
     onEditGame: (String) -> Unit,
     onUpdateModLoader: (String) -> Unit,
     onAnnouncements: () -> Unit,
@@ -92,6 +95,7 @@ fun GameListScreen(
                     }
             }
         },
+        onModsClick = { onLocalMods(it.id) },
         onEditClick = { onEditGame(it.id) },
         onDeleteClick = { pendingDeletion = it },
         modifier = modifier
@@ -143,6 +147,7 @@ private fun GameListContent(
     onAnnouncements: () -> Unit,
     onImport: () -> Unit,
     onLaunchClick: (GameItem) -> Unit,
+    onModsClick: (GameItem) -> Unit,
     onEditClick: (GameItem) -> Unit,
     onUpdateClick: (GameItem) -> Unit,
     onDeleteClick: (GameItem) -> Unit,
@@ -189,6 +194,9 @@ private fun GameListContent(
                             }
                             GameActions(
                                 onLaunchClick = { onLaunchClick(game) },
+                                onModsClick = if (ModManager.supports(game)) {
+                                    { onModsClick(game) }
+                                } else null,
                                 onEditClick = { onEditClick(game) },
                                 onUpdateClick = if (GameInstaller.canUpdateModLoader(game)) {
                                     { onUpdateClick(game) }
@@ -207,6 +215,7 @@ private fun GameListContent(
 @Composable
 private fun GameActions(
     onLaunchClick: () -> Unit,
+    onModsClick: (() -> Unit)?,
     onEditClick: () -> Unit,
     onUpdateClick: (() -> Unit)?,
     onDeleteClick: () -> Unit
@@ -255,6 +264,17 @@ private fun GameActions(
                             onEditClick()
                         }
                     )
+                    if (onModsClick != null) {
+                        DropdownMenuItem(
+                            shape = MenuDefaults.middleItemShape,
+                            text = { Text(Strings.mods.title) },
+                            leadingIcon = { Icon(Icons.Outlined.Extension, null) },
+                            onClick = {
+                                expanded = false
+                                onModsClick()
+                            }
+                        )
+                    }
                     if (onUpdateClick != null) {
                         DropdownMenuItem(
                             shape = MenuDefaults.middleItemShape,
@@ -371,6 +391,7 @@ fun PreviewGameListContent() {
         onAnnouncements = {},
         onImport = {},
         onLaunchClick = {},
+        onModsClick = {},
         onEditClick = {},
         onUpdateClick = {},
         onDeleteClick = {}

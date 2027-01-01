@@ -3,8 +3,6 @@ package com.app.ralaunch.ui.controls.layouts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -16,12 +14,12 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlPackInfo
+import com.app.ralaunch.ui.component.DetailSheet
 import java.nio.file.Path
 import kotlin.math.abs
 
@@ -120,7 +118,6 @@ internal fun LocalLayoutPreviewDialog(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LayoutPreviewSheet(
     title: String,
@@ -131,46 +128,30 @@ internal fun LayoutPreviewSheet(
     preview: @Composable ColumnScope.(Dp) -> Unit,
     actions: @Composable ColumnScope.() -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceBright
-    ) {
-        val sidePadding = 16.dp
-        Column(
-            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Column(Modifier.padding(horizontal = sidePadding)) {
-                Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            preview(sidePadding)
-            if (tags.isNotEmpty()) {
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = sidePadding),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(tags.size) { index ->
-                        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
-                            Text(tags[index], Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelMedium)
-                        }
+    DetailSheet(title, subtitle, onDismiss) { sidePadding ->
+        preview(sidePadding)
+        if (tags.isNotEmpty()) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = sidePadding),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(tags.size) { index ->
+                    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
+                        Text(tags[index], Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
-            Column(
-                modifier = Modifier.padding(horizontal = sidePadding),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                if (description.isNotBlank()) {
-                    Text(description, style = MaterialTheme.typography.bodyMedium)
-                }
-                actions()
+        }
+        Column(
+            modifier = Modifier.padding(horizontal = sidePadding),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            if (description.isNotBlank()) {
+                Text(description, style = MaterialTheme.typography.bodyMedium)
             }
+            actions()
         }
     }
 }

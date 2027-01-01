@@ -93,6 +93,7 @@ private object KeepPageOnFocus : BringIntoViewSpec {
 @Composable
 internal fun MainPager(
     startTab: MainTab,
+    onLocalMods: (String) -> Unit,
     onEditGame: (String) -> Unit,
     onUpdateModLoader: (String) -> Unit,
     onControlStore: () -> Unit,
@@ -179,7 +180,7 @@ internal fun MainPager(
                 CompositionLocalProvider(LocalBringIntoViewSpec provides pageScrollSpec) {
                     when (tabs[page]) {
                         MainTab.Games -> GameListScreen(
-                            onEditGame, onUpdateModLoader, onAnnouncements, onImport = { select(MainTab.ImportGame) }
+                            onLocalMods, onEditGame, onUpdateModLoader, onAnnouncements, onImport = { select(MainTab.ImportGame) }
                         )
                         MainTab.ImportGame -> GameInstallScreen()
                         MainTab.Controls -> ControlsScreen(onControlStore, onEditLayout)

@@ -154,6 +154,7 @@ dependencies {
     implementation(libs.konfetti)
     implementation(libs.android.svg)
     implementation(libs.mozilla.rhino)
+    implementation(libs.snakeyaml)
 
     // Compressor / Decompressor
     implementation(libs.commons.compress)
