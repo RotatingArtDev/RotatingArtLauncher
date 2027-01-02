@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.utils.mods.LocalMod
 import com.app.ralaunch.utils.mods.LocalMods
+import com.app.ralaunch.utils.mods.ModManager
 import java.nio.file.FileAlreadyExistsException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +20,7 @@ import timber.log.Timber
 
 internal data class LocalModsState(
     val mods: List<LocalMod> = emptyList(),
+    val revision: Int = ModManager.revision.value,
     val busy: Boolean = false,
     val refreshing: Boolean = false,
     val message: String? = null
@@ -50,16 +52,16 @@ internal class LocalModsViewModel(open: () -> LocalMods) : ViewModel() {
         mutableState.value = previous.copy(busy = true, refreshing = refreshing, message = null)
         viewModelScope.launch {
             mutableState.value = try {
-                val mods = withContext(Dispatchers.IO) {
-                    store.action()
-                    store.list() // Re-evaluate dependencies against the complete enabled set.
+                val (revision, mods) = withContext(Dispatchers.IO) {
+                    if (!refreshing) ModManager.change { store.action() }
+                    ModManager.revision.value to store.list() // Re-evaluate dependencies against the complete enabled set.
                 }
-                LocalModsState(mods, message = if (importing) Strings.mods.imported else null)
+                LocalModsState(mods, revision, message = if (importing) Strings.mods.imported else null)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Timber.e(e, "Local mod operation failed")
-                previous.copy(message = when {
+                previous.copy(revision = ModManager.revision.value, message = when {
                     importing && e is FileAlreadyExistsException -> Strings.mods.duplicate
                     importing && e is IllegalArgumentException -> Strings.mods.invalidPackage
                     else -> Strings.mods.failed

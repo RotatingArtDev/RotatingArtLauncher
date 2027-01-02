@@ -38,12 +38,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.app.ralaunch.strings.StringsResource.Strings
 import kotlin.math.roundToInt
 
+internal val PaneSidePadding = 16.dp
 internal val PaneBottomPadding = PaddingValues(bottom = 12.dp)
 
 private val SearchFieldHeight = 45.dp
@@ -122,6 +124,8 @@ internal fun Pane(
     query: String = "",
     onQueryChange: (String) -> Unit = {},
     belowSearch: (@Composable () -> Unit)? = null,
+    onSearch: (() -> Unit)? = null,
+    sidePadding: Dp = PaneSidePadding,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val behavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -192,18 +196,18 @@ internal fun Pane(
                     layout(field.width, visible) { field.placeRelative(0, visible - field.height) }
                 }.graphicsLayer { alpha = search.fraction }
                     .padding(start = SearchPadding, top = SearchPadding, end = SearchPadding, bottom = bottomPadding)) {
-                    PaneSearchField(searchHint, query, onQueryChange, requester)
+                    PaneSearchField(searchHint, query, onQueryChange, requester, onSearch)
                 }
             }
             BackHandler(enabled = query.isNotEmpty()) { onQueryChange("") }
         }
         belowSearch?.invoke()
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), content = content)
+        Column(Modifier.fillMaxWidth().padding(horizontal = sidePadding), content = content)
     }
 }
 
 @Composable
-private fun PaneSearchField(hint: String, query: String, onChange: (String) -> Unit, requester: FocusRequester) {
+private fun PaneSearchField(hint: String, query: String, onChange: (String) -> Unit, requester: FocusRequester, submit: (() -> Unit)?) {
     val focus = LocalFocusManager.current
     val colors = MaterialTheme.colorScheme
     BasicTextField(
@@ -215,10 +219,11 @@ private fun PaneSearchField(hint: String, query: String, onChange: (String) -> U
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.onSurface),
         cursorBrush = SolidColor(colors.primary),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus(); submit?.invoke() }),
         decorationBox = { input ->
             Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Search, null)
+                if (submit == null) Icon(Icons.Outlined.Search, null)
+                else IconButton(onClick = { focus.clearFocus(); submit() }) { Icon(Icons.Outlined.Search, hint) }
                 Box(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                     if (query.isEmpty()) Text(hint, color = colors.onSurfaceVariant, maxLines = 1)
                     input()

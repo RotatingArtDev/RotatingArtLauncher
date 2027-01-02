@@ -4,6 +4,8 @@ import com.app.ralaunch.models.GameItem
 import com.app.ralaunch.utils.env.EnvVars
 import com.app.ralaunch.utils.env.baseEnvironment
 import com.app.ralaunch.utils.env.interpolate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
@@ -55,20 +57,33 @@ internal interface LocalMods {
 }
 
 internal object ModManager {
-    private val adapters = mapOf<String, (GameItem) -> LocalMods>(
-        "Everest" to { game -> EverestMods(everestDirectory(game)) }
+    private class Adapter(val remote: RemoteSource? = null, val open: (GameItem) -> LocalMods)
+
+    private val adapters = mapOf(
+        "Everest" to Adapter(EverestSource) { game -> EverestMods(everestDirectory(game)) }
     )
+    val sources = adapters.mapNotNull { (id, adapter) -> adapter.remote?.let { id to it } }.toMap()
+
+    private val changes = MutableStateFlow(0)
+    val revision = changes.asStateFlow()
+
+    // Different installations can share the same XDG directory. Serialize mutations, not downloads.
+    @Synchronized
+    fun change(action: () -> Unit) {
+        action()
+        changes.value++
+    }
 
     fun supports(game: GameItem) = game.modLoaderEnabled && game.gameId in adapters
 
     fun open(game: GameItem): LocalMods {
         require(supports(game))
-        return adapters.getValue(game.gameId)(game)
+        return adapters.getValue(game.gameId).open(game)
     }
 }
 
 // Resolve per installation, never per loader: two versions may share a loader but not its data.
-private fun everestDirectory(game: GameItem): Path {
+internal fun everestDirectory(game: GameItem): Path {
     val gameDir = Path(requireNotNull(game.gameExePathFull)).toRealPath().parent
     val base = baseEnvironment(gameDir)
     return everestDirectory(gameDir, base + game.gameEnvVars.interpolate(base))

@@ -24,14 +24,25 @@ internal sealed interface MainRoute {
     @Serializable data class Settings(val page: SettingsPage) : MainRoute
     @Serializable data class Runtime(val type: RuntimeType, val page: RuntimePage) : MainRoute
     @Serializable data class UpdateModLoader(val gameId: String) : MainRoute
+    @Serializable data object Plugins : MainRoute
     @Serializable data class LocalMods(val gameId: String) : MainRoute
+    @Serializable data class RemoteModDetails(val loader: String, val module: String, val gameId: String? = null) : MainRoute
+    @Serializable data object ModDownloads : MainRoute
     @Serializable data class EditGame(val gameId: String) : MainRoute
 }
 
 internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: MainTab = MainTab.Games) {
+    fun openDetails(loader: String, module: String, gameId: String?) {
+        navController.navigate(MainRoute.RemoteModDetails(loader, module, gameId)) { launchSingleTop = true }
+    }
+    fun openDownloads() {
+        navController.navigate(MainRoute.ModDownloads) { launchSingleTop = true }
+    }
     composable<MainRoute.Home> {
         MainPager(
             startTab = startTab,
+            onModDetails = ::openDetails,
+            onModDownloads = ::openDownloads,
             onUpdateModLoader = { id -> navController.navigate(MainRoute.UpdateModLoader(id)) },
             onLocalMods = { id -> navController.navigate(MainRoute.LocalMods(id)) { launchSingleTop = true } },
             onEditGame = { id -> navController.navigate(MainRoute.EditGame(id)) },
@@ -52,9 +63,16 @@ internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: M
         }
     }
     composable<MainRoute.Settings> { entry ->
-        SettingsDetailScreen(entry.toRoute<MainRoute.Settings>().page, onRuntime = {
-            navController.navigate(it) { launchSingleTop = true }
-        }) {
+        SettingsDetailScreen(
+            page = entry.toRoute<MainRoute.Settings>().page,
+            onRuntime = { navController.navigate(it) { launchSingleTop = true } },
+            onPlugins = { navController.navigate(MainRoute.Plugins) { launchSingleTop = true } }
+        ) {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
+    }
+    composable<MainRoute.Plugins> { entry ->
+        PluginsScreen {
             if (navController.currentBackStackEntry == entry) navController.popBackStack()
         }
     }
@@ -74,7 +92,18 @@ internal fun NavGraphBuilder.mainGraph(navController: NavController, startTab: M
         }
     }
     composable<MainRoute.LocalMods> { entry ->
-        LocalModsScreen(entry.toRoute<MainRoute.LocalMods>().gameId) {
+        LocalModsScreen(entry.toRoute<MainRoute.LocalMods>().gameId, onDetails = ::openDetails) {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
+    }
+    composable<MainRoute.RemoteModDetails> { entry ->
+        val route = entry.toRoute<MainRoute.RemoteModDetails>()
+        RemoteModDetailsScreen(route.loader, route.module, route.gameId, onDownloads = ::openDownloads) {
+            if (navController.currentBackStackEntry == entry) navController.popBackStack()
+        }
+    }
+    composable<MainRoute.ModDownloads> { entry ->
+        ModDownloadsScreen {
             if (navController.currentBackStackEntry == entry) navController.popBackStack()
         }
     }

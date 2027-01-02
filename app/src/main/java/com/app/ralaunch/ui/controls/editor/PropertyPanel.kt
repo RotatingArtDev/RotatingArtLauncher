@@ -419,7 +419,7 @@ internal fun PropertySection(title: String, content: PropertySectionScope.() -> 
     if (rows.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         SettingsSectionLabel(title)
-        rows.forEachIndexed { index, row -> SettingsSegment(index, rows.size, row) }
+        rows.forEachIndexed { index, row -> SettingsSegment(index, rows.size, content = row) }
     }
 }
 

@@ -1,6 +1,6 @@
 package com.app.ralaunch.utils.mods
 
-private val builtIns = setOf("Everest", "EverestCore", "API", "Celeste")
+internal val everestBuiltIns = setOf("Everest", "EverestCore", "API", "Celeste")
 
 /** Everest resolves dependencies by exact module name, not by archive name. */
 internal fun resolveEverestDependencies(mods: List<LocalMod>): List<LocalMod> {
@@ -10,10 +10,10 @@ internal fun resolveEverestDependencies(mods: List<LocalMod>): List<LocalMod> {
     fun resolve(dep: ModDependency): ModDependency {
         val providers = enabled[dep.name]
         val status = when {
-            dep.name in builtIns -> DependencyStatus.BuiltIn
+            dep.name in everestBuiltIns -> DependencyStatus.BuiltIn
             dep.name !in installed -> DependencyStatus.Missing
             providers == null -> DependencyStatus.Disabled
-            providers.any { compatible(dep.version, it.version) } -> DependencyStatus.Available
+            providers.any { everestCompatible(dep.version, it.version) } -> DependencyStatus.Available
             else -> DependencyStatus.Incompatible
         }
         return dep.copy(status = status)
@@ -27,16 +27,16 @@ internal fun resolveEverestDependencies(mods: List<LocalMod>): List<LocalMod> {
 }
 
 // EverestModuleMetadata defaults to 1.0. System.Version treats omitted build/revision as -1.
-private fun version(value: String?): List<Int>? {
+internal fun everestVersion(value: String?): List<Int>? {
     val parts = (value ?: "1.0").substringBefore('-').split('.')
     if (parts.size !in 2..4) return null
     return parts.map { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: return null }
 }
 
-private fun compatible(required: String?, installed: String?): Boolean {
-    val actual = version(installed) ?: return false
+internal fun everestCompatible(required: String?, installed: String?): Boolean {
+    val actual = everestVersion(installed) ?: return false
     if (actual[0] == 0 && actual[1] == 0) return true
-    val expected = version(required) ?: return false
+    val expected = everestVersion(required) ?: return false
     if (actual[0] != expected[0]) return false
     for (index in 1..3) {
         val comparison = (actual.getOrNull(index) ?: -1).compareTo(expected.getOrNull(index) ?: -1)

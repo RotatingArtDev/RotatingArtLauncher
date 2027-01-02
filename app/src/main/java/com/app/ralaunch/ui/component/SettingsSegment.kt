@@ -14,9 +14,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
-internal fun SettingsSegment(index: Int, count: Int, content: @Composable () -> Unit) {
+internal fun SettingsSegment(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = ListItemDefaults.segmentedShapes(index, count).shape,
         color = MaterialTheme.colorScheme.surfaceBright,
         content = content

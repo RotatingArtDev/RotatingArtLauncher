@@ -116,6 +116,32 @@ internal class EverestMods(private val directory: Path) : LocalMods {
         }
     }
 
+    /** Preserve the existing archive name (and hence blacklist state). Never replace a loose folder. */
+    fun installRemote(mod: RemoteMod, source: Path) {
+        directory.createDirectories()
+        require(directory.isDirectory(NOFOLLOW_LINKS))
+        withTempFile { temp ->
+            Files.copy(source, temp, REPLACE_EXISTING)
+            val modules = validateImport(temp)
+            val module = modules.single { it.name == mod.id }
+            require((module.version ?: "1.0").substringBefore('-') == mod.version.substringBefore('-'))
+            val names = modules.map { it.name }.toSet()
+            val matches = list().filter { local -> local.modules.any { it.name in names } }
+            if (matches.isEmpty()) {
+                val name = mod.id.replace(Regex("""[\p{Cntrl}/\\:*?"<>|]"""), "_").take(60)
+                require(name.isNotBlank())
+                Files.move(temp, directory.resolve("$name.zip"))
+            } else {
+                val local = matches.single()
+                val current = local.modules.single { it.name == mod.id }
+                if (!EverestSource.newer(mod.version, current.version)) return
+                val target = installed(local.id)
+                require(target.isRegularFile(NOFOLLOW_LINKS))
+                Files.move(temp, target, ATOMIC_MOVE, REPLACE_EXISTING)
+            }
+        }
+    }
+
     private inline fun withTempFile(action: (Path) -> Unit) {
         val temp = Files.createTempFile(directory, ".everest-", ".tmp")
         try {
@@ -149,14 +175,14 @@ internal class EverestMods(private val directory: Path) : LocalMods {
         zip.getInputStream(file).use { parse(it, file.crc) }
     }
 
-    private fun validateImport(path: Path) {
+    private fun validateImport(path: Path): List<ModModule> {
         ZipFile.builder().setPath(path).setIgnoreLocalFileHeader(true).get().use { zip ->
             for (file in zip.entries.asSequence()) {
                 val key = file.name.replace('\\', '/')
                 require(!file.isUnixSymlink && !key.startsWith('/') && ".." !in key.split('/') && ':' !in key)
             }
         }
-        requireNotNull(zipModules(path))
+        return requireNotNull(zipModules(path))
     }
 
     private fun parse(input: InputStream, crc: Long? = null): List<ModModule> {

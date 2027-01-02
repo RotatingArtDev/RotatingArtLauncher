@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Sync
@@ -75,7 +77,7 @@ import kotlinx.coroutines.launch
  *******************************************************************************/
 
 @Composable
-fun LauncherScreen() {
+fun LauncherScreen(onPlugins: () -> Unit) {
     val context = LocalContext.current
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -195,6 +197,18 @@ fun LauncherScreen() {
                             }
                         }
                     })
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+            SettingsSectionLabel(Strings.nav.pluginsTab)
+            SettingsGroup {
+                SettingItem(
+                    icon = Icons.Rounded.Extension,
+                    title = Strings.plugins.title,
+                    description = Strings.settings.launcher.pluginsDesc,
+                    onClick = onPlugins,
+                    trailingContent = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) }
+                )
             }
         }
 

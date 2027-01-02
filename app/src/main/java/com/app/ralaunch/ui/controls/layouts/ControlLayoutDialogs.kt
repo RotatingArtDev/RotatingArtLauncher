@@ -1,27 +1,21 @@
 package com.app.ralaunch.ui.controls.layouts
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.app.ralaunch.strings.StringsResource.Strings
 import com.app.ralaunch.models.ControlPackInfo
 import com.app.ralaunch.ui.component.DetailSheet
+import com.app.ralaunch.ui.component.PreviewPager
 import java.nio.file.Path
-import kotlin.math.abs
 
 @Composable
 internal fun LayoutNameDialog(
@@ -69,42 +63,16 @@ internal fun LocalLayoutPreviewDialog(
         description = pack.description,
         onDismiss = onDismiss,
         preview = { sidePadding ->
-            val pages = rememberPagerState { previewImages.size + 1 }
-            HorizontalPager(
-                state = pages,
-                modifier = Modifier.fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = sidePadding),
-                pageSpacing = sidePadding,
-                // 提前加载相邻页，避免滑动时创建原生控件或加载图片。
-                beyondViewportPageCount = 1,
-                overscrollEffect = null
-            ) { page ->
-                val pageModifier = Modifier.fillMaxWidth().aspectRatio(2f)
+            PreviewPager(previewImages.size + 1, sidePadding) { page, pageModifier ->
                 if (page == 0) {
                     LayoutPreview(pack, pageModifier)
                 } else {
                     AsyncImage(
                         model = previewImages[page - 1].toFile(),
                         contentDescription = Strings.layouts.previewImage,
-                        modifier = pageModifier.clip(MaterialTheme.shapes.large),
+                        modifier = pageModifier,
                         contentScale = ContentScale.Fit
                     )
-                }
-            }
-            if (previewImages.isNotEmpty()) {
-                Row(Modifier.align(Alignment.CenterHorizontally), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    repeat(pages.pageCount) { index ->
-                        val progress = 1f - abs(pages.getOffsetDistanceInPages(index)).coerceAtMost(1f)
-                        val color = lerp(
-                            MaterialTheme.colorScheme.outlineVariant,
-                            MaterialTheme.colorScheme.primary,
-                            progress
-                        )
-                        Box(
-                            Modifier.size(8.dp + 12.dp * progress, 8.dp)
-                                .background(color, MaterialTheme.shapes.extraLarge)
-                        )
-                    }
                 }
             }
         }

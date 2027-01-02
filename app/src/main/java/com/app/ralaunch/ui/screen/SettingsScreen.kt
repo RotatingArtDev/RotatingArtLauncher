@@ -62,7 +62,7 @@ private fun settingsCategories() = with(Strings.settings) {
         SettingCategory(SettingsPage.Runtime, Icons.Outlined.Storage, Strings.runtime.title,
             "${Strings.runtime.options} · ${Strings.runtime.versions}"),
         SettingCategory(SettingsPage.Launcher, Icons.Outlined.Rocket, launcher.title,
-            "${launcher.assets} · ${launcher.patches}"),
+            "${launcher.assets} · ${launcher.patches} · ${Strings.nav.pluginsTab}"),
         SettingCategory(SettingsPage.Advanced, Icons.Outlined.Code, advanced.title,
             "${advanced.logs} · ${advanced.debug}"),
         SettingCategory(SettingsPage.About, Icons.Outlined.Info, about.title,
@@ -105,7 +105,12 @@ internal fun SettingsScreen(onOpen: (SettingsPage) -> Unit) {
 }
 
 @Composable
-internal fun SettingsDetailScreen(page: SettingsPage, onRuntime: (MainRoute.Runtime) -> Unit, onBack: () -> Unit) {
+internal fun SettingsDetailScreen(
+    page: SettingsPage,
+    onRuntime: (MainRoute.Runtime) -> Unit,
+    onPlugins: () -> Unit,
+    onBack: () -> Unit
+) {
     val category = settingsCategories().first { it.page == page }
     Pane(category.title, onBack = onBack) {
         when (page) {
@@ -113,7 +118,7 @@ internal fun SettingsDetailScreen(page: SettingsPage, onRuntime: (MainRoute.Runt
             SettingsPage.Controls -> ControlSettingsScreen()
             SettingsPage.Game -> GameScreen()
             SettingsPage.Runtime -> RuntimeScreen(onRuntime)
-            SettingsPage.Launcher -> LauncherScreen()
+            SettingsPage.Launcher -> LauncherScreen(onPlugins)
             SettingsPage.Advanced -> AdvancedScreen()
             SettingsPage.About -> AboutScreen()
         }

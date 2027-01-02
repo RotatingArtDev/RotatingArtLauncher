@@ -8,13 +8,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.FileOpen
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.pullToRefresh
@@ -41,18 +39,28 @@ import com.app.ralaunch.ui.component.SearchablePane
 import com.app.ralaunch.ui.component.SettingsSegment
 import com.app.ralaunch.ui.component.Switch
 import com.app.ralaunch.utils.GameManager
-import com.app.ralaunch.utils.mods.DependencyStatus
 import com.app.ralaunch.utils.mods.LocalMod
-import com.app.ralaunch.utils.mods.ModDependency
 import com.app.ralaunch.utils.mods.ModManager
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun LocalModsScreen(gameId: String, onBack: () -> Unit) {
+internal fun LocalModsScreen(
+    gameId: String,
+    onDetails: (loader: String, module: String, gameId: String) -> Unit,
+    onBack: () -> Unit
+) {
+    val game = remember(gameId) { GameManager.get(gameId) }
+    val revision by ModManager.revision.collectAsStateWithLifecycle()
     val model = viewModel(key = gameId) {
-        LocalModsViewModel { ModManager.open(checkNotNull(GameManager.get(gameId))) }
+        LocalModsViewModel { ModManager.open(checkNotNull(game)) }
     }
     val state by model.state.collectAsStateWithLifecycle()
+    // Retain the last scan across detail navigation and defer changes during a local operation.
+    LaunchedEffect(revision, state.busy) {
+        if (state.revision != revision && !state.busy) {
+            model.refresh()
+        }
+    }
     val context = LocalContext.current
     val resolver = context.contentResolver
     LaunchedEffect(state.message) {
@@ -96,8 +104,7 @@ internal fun LocalModsScreen(gameId: String, onBack: () -> Unit) {
                             ModRow(
                                 mod, state.busy,
                                 onDetails = { selected = mod.id },
-                                onToggle = { model.setEnabled(mod.id, it) },
-                                onDelete = { deleting = mod.id }
+                                onToggle = { model.setEnabled(mod.id, it) }
                             )
                         }
                     }
@@ -120,6 +127,11 @@ internal fun LocalModsScreen(gameId: String, onBack: () -> Unit) {
             mod = mod,
             busy = state.busy,
             onToggle = { model.setEnabled(mod.id, it) },
+            onDelete = { deleting = mod.id },
+            onView = { module ->
+                selected = null
+                if (game != null) onDetails(game.gameId, module, gameId)
+            },
             onDismiss = { selected = null }
         )
     }
@@ -129,7 +141,7 @@ internal fun LocalModsScreen(gameId: String, onBack: () -> Unit) {
             title = { Text(Strings.delete) },
             text = { Text(Strings.mods.confirmDelete(id)) },
             confirmButton = {
-                TextButton(onClick = { deleting = null; model.remove(id) }) {
+                TextButton(onClick = { deleting = null; selected = null; model.remove(id) }) {
                     Text(Strings.delete, color = MaterialTheme.colorScheme.error)
                 }
             },
@@ -145,7 +157,7 @@ private fun ModIcon(mod: LocalMod, modifier: Modifier) {
 }
 
 @Composable
-private fun ModRow(mod: LocalMod, busy: Boolean, onDetails: () -> Unit, onToggle: (Boolean) -> Unit, onDelete: () -> Unit) {
+private fun ModRow(mod: LocalMod, busy: Boolean, onDetails: () -> Unit, onToggle: (Boolean) -> Unit) {
     val dependencies = mod.modules.sumOf { it.dependencies.size }
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onDetails)
@@ -159,8 +171,6 @@ private fun ModRow(mod: LocalMod, busy: Boolean, onDetails: () -> Unit, onToggle
             if (!mod.description.isNullOrBlank()) {
                 Text(mod.description, style = MaterialTheme.typography.bodySmall, maxLines = 2,
                     overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else if (mod.id != mod.name) {
-                Text(mod.id, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (mod.invalid) {
                 Text(Strings.mods.invalidPackage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
@@ -171,12 +181,9 @@ private fun ModRow(mod: LocalMod, busy: Boolean, onDetails: () -> Unit, onToggle
                         if (mod.hasIssues) Strings.mods.dependencyIssue else "${Strings.mods.dependencies} · $dependencies",
                         style = MaterialTheme.typography.labelMedium, color = tint
                     )
-                    Icon(Icons.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = tint)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(16.dp), tint = tint)
                 }
             }
-        }
-        IconButton(onClick = onDelete, enabled = !busy) {
-            Icon(Icons.Outlined.Delete, "${Strings.delete} ${mod.id}", tint = MaterialTheme.colorScheme.error)
         }
         Switch(mod.enabled, onToggle, Modifier.semantics { contentDescription = mod.id }, enabled = !busy)
     }
@@ -184,11 +191,18 @@ private fun ModRow(mod: LocalMod, busy: Boolean, onDetails: () -> Unit, onToggle
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ModDetailSheet(mod: LocalMod, busy: Boolean, onToggle: (Boolean) -> Unit, onDismiss: () -> Unit) {
+private fun ModDetailSheet(
+    mod: LocalMod,
+    busy: Boolean,
+    onToggle: (Boolean) -> Unit,
+    onDelete: () -> Unit,
+    onView: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
     val single = mod.modules.singleOrNull()
     DetailSheet(
         title = single?.label ?: mod.id,
-        subtitle = single?.let { mod.id },
+        subtitle = mod.id.takeIf { single != null && it != single.label },
         onDismiss = onDismiss,
         leadingContent = { ModIcon(mod, Modifier.size(56.dp)) }
     ) { padding ->
@@ -206,23 +220,36 @@ private fun ModDetailSheet(mod: LocalMod, busy: Boolean, onToggle: (Boolean) -> 
                 leadingContent = { Icon(Icons.Outlined.Extension, null) },
                 trailingContent = { Switch(mod.enabled, onCheckedChange = null, enabled = !busy) }
             ) { Text(Strings.mods.enable) }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                if (single != null) OnlineDetailsButton { onView(single.name) }
+                TextButton(onClick = onDelete, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                    Icon(Icons.Outlined.Delete, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                    Text(Strings.delete)
+                }
+            }
             if (mod.invalid) {
                 Text(Strings.mods.invalidPackage, color = MaterialTheme.colorScheme.error)
             } else if (mod.modules.isEmpty()) {
                 Text(Strings.mods.noManifest, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             for (module in mod.modules) {
-                Text(
-                    if (single == null) module.label else Strings.mods.dependencies,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                if (single != null && module.dependencies.isEmpty()) continue
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        if (single == null) module.label else Strings.mods.dependencies,
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    if (single == null) OnlineDetailsButton { onView(module.name) }
+                }
                 if (module.dependencies.isEmpty()) {
                     Text(Strings.mods.noDependencies, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                         module.dependencies.forEachIndexed { index, dep ->
-                            DependencyRow(dep, ListItemDefaults.segmentedShapes(index, module.dependencies.size), colors)
+                            DependencyRow(dep, ListItemDefaults.segmentedShapes(index, module.dependencies.size), colors, onView)
                         }
                     }
                 }
@@ -231,29 +258,11 @@ private fun ModDetailSheet(mod: LocalMod, busy: Boolean, onToggle: (Boolean) -> 
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun DependencyRow(dep: ModDependency, shapes: ListItemShapes, colors: ListItemColors) {
-    val status = when (dep.status) {
-        DependencyStatus.Available -> Strings.mods.available
-        DependencyStatus.BuiltIn -> Strings.mods.builtIn
-        DependencyStatus.Missing -> Strings.mods.missing
-        DependencyStatus.Disabled -> Strings.mods.disabled
-        DependencyStatus.Incompatible -> Strings.mods.incompatible
+private fun OnlineDetailsButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(18.dp))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(Strings.remote.view)
     }
-    val icon = when {
-        dep.hasIssue -> Icons.Outlined.WarningAmber
-        dep.status == DependencyStatus.Available -> Icons.Outlined.CheckCircle
-        dep.status == DependencyStatus.BuiltIn -> Icons.Outlined.Extension
-        else -> Icons.Outlined.Info
-    }
-    val type = if (dep.optional) Strings.mods.optional else Strings.mods.required
-    SegmentedListItem(
-        shapes = shapes,
-        colors = colors,
-        leadingContent = { Icon(icon, null, tint = if (dep.hasIssue) MaterialTheme.colorScheme.error else LocalContentColor.current) },
-        supportingContent = {
-            Text("$type · $status", color = if (dep.hasIssue) MaterialTheme.colorScheme.error else LocalContentColor.current)
-        }
-    ) { Text(listOfNotNull(dep.name, dep.version).joinToString(" ")) }
 }

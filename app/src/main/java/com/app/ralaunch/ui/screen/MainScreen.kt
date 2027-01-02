@@ -59,7 +59,7 @@ import kotlin.math.abs
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  *******************************************************************************/
 
-enum class MainTab { Games, ImportGame, Controls, Plugins, Settings }
+enum class MainTab { Games, ImportGame, Controls, RemoteMods, Settings }
 
 internal fun shouldFadeBetweenTabs(source: Int, target: Int): Boolean =
     abs(target - source) > 2
@@ -94,6 +94,8 @@ private object KeepPageOnFocus : BringIntoViewSpec {
 internal fun MainPager(
     startTab: MainTab,
     onLocalMods: (String) -> Unit,
+    onModDetails: (loader: String, module: String, gameId: String?) -> Unit,
+    onModDownloads: () -> Unit,
     onEditGame: (String) -> Unit,
     onUpdateModLoader: (String) -> Unit,
     onControlStore: () -> Unit,
@@ -148,7 +150,7 @@ internal fun MainPager(
                         MainTab.Games -> TabDestination(Strings.nav.gamesTab, Icons.Filled.Gamepad, Icons.Outlined.Gamepad)
                         MainTab.ImportGame -> TabDestination(Strings.nav.importTab, Icons.Filled.Download, Icons.Outlined.Download)
                         MainTab.Controls -> TabDestination(Strings.nav.controlsTab, Icons.Filled.Tune, Icons.Outlined.Tune)
-                        MainTab.Plugins -> TabDestination(Strings.nav.pluginsTab, Icons.Filled.Extension, Icons.Outlined.Extension)
+                        MainTab.RemoteMods -> TabDestination(Strings.remote.tab, Icons.Filled.Extension, Icons.Outlined.Extension)
                         MainTab.Settings -> TabDestination(Strings.nav.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
                     }
                     val selected = pager.targetPage == route.ordinal
@@ -184,7 +186,7 @@ internal fun MainPager(
                         )
                         MainTab.ImportGame -> GameInstallScreen()
                         MainTab.Controls -> ControlsScreen(onControlStore, onEditLayout)
-                        MainTab.Plugins -> PluginsScreen()
+                        MainTab.RemoteMods -> RemoteModsScreen(onDetails = onModDetails, onDownloads = onModDownloads)
                         MainTab.Settings -> SettingsScreen(onOpen = onOpenSettings)
                     }
                 }

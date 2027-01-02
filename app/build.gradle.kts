@@ -155,6 +155,7 @@ dependencies {
     implementation(libs.android.svg)
     implementation(libs.mozilla.rhino)
     implementation(libs.snakeyaml)
+    implementation(libs.lz4)
 
     // Compressor / Decompressor
     implementation(libs.commons.compress)

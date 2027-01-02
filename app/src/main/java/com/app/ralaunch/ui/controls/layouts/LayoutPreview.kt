@@ -7,7 +7,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -27,7 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.withContext
 
-// 与编辑画布保持一致，避免浅色主题下白色按键不可见。
+// 编辑画布使用深色，避免浅色主题下白色按键不可见。
 internal val ControlCanvasColor = Color(0xFF25272D)
 
 @Composable
@@ -37,8 +36,7 @@ internal fun LayoutPreview(pack: ControlPackInfo, modifier: Modifier = Modifier)
     val canvasHeight = minOf(metrics.widthPixels, metrics.heightPixels)
     val description = Strings.layouts.previewImage
     Box(
-        modifier.clip(MaterialTheme.shapes.large).background(ControlCanvasColor)
-            .semantics { contentDescription = description },
+        modifier.background(ControlCanvasColor).semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
         key(pack.id, pack.updatedAt, canvasWidth, canvasHeight) {

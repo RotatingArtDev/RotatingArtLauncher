@@ -93,7 +93,7 @@ import java.nio.file.Files
  * 直连管理器，反馈用 Toast，风格与 [GameListScreen] 一致。
  */
 @Composable
-fun PluginsScreen(modifier: Modifier = Modifier) {
+fun PluginsScreen(modifier: Modifier = Modifier, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -160,6 +160,7 @@ fun PluginsScreen(modifier: Modifier = Modifier) {
             }
         },
         onDeleteClick = { pendingDeletion = it },
+        onBack = onBack,
         modifier = modifier
     )
 
@@ -215,7 +216,8 @@ fun PluginsContent(
     onRefreshClick: () -> Unit,
     onEnabledChange: (ModuleItem, Boolean) -> Unit,
     onDeleteClick: (ModuleItem) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -224,6 +226,7 @@ fun PluginsContent(
         SearchablePane(
             title = Strings.plugins.title,
             hint = Strings.nav.searchPlugins,
+            onBack = onBack,
             items = modules,
             matches = { module, term ->
                 module.name.contains(term, ignoreCase = true) || module.id.contains(term, ignoreCase = true) ||

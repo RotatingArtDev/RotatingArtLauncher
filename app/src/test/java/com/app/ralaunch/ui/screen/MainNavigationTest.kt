@@ -57,6 +57,39 @@ class MainNavigationTest {
     }
 
     @Test
+    fun remoteDetailsAllowBrowsingWithoutAnInstallation() {
+        val details = MainRoute.RemoteModDetails("Everest", "蔚蓝/a b?x=1&y=2#%25")
+        controller.navigate(details)
+        assertEquals(details, controller.currentBackStackEntry?.toRoute<MainRoute.RemoteModDetails>())
+        assertTrue(controller.popBackStack())
+        assertEquals(MainRoute.Home, controller.currentBackStackEntry?.toRoute<MainRoute.Home>())
+    }
+
+    @Test
+    fun downloadsReturnThroughDetailsToTheSelectedInstallation() {
+        val local = MainRoute.LocalMods("Everest_蔚蓝 2")
+        val details = MainRoute.RemoteModDetails("Everest", "Missing Dependency", local.gameId)
+        controller.navigate(local)
+        controller.navigate(details)
+        controller.navigate(MainRoute.ModDownloads)
+        assertEquals(MainRoute.ModDownloads, controller.currentBackStackEntry?.toRoute<MainRoute.ModDownloads>())
+        assertTrue(controller.popBackStack())
+        assertEquals(details, controller.currentBackStackEntry?.toRoute<MainRoute.RemoteModDetails>())
+        assertTrue(controller.popBackStack())
+        assertEquals(local, controller.currentBackStackEntry?.toRoute<MainRoute.LocalMods>())
+    }
+
+    @Test
+    fun pluginManagerReturnsToLauncherSettings() {
+        val launcher = MainRoute.Settings(SettingsPage.Launcher)
+        controller.navigate(launcher)
+        controller.navigate(MainRoute.Plugins)
+        assertEquals(MainRoute.Plugins, controller.currentBackStackEntry?.toRoute<MainRoute.Plugins>())
+        assertTrue(controller.popBackStack())
+        assertEquals(launcher, controller.currentBackStackEntry?.toRoute<MainRoute.Settings>())
+    }
+
+    @Test
     fun announcementsReturnToSinglePagerEntry() {
         controller.navigate(MainRoute.Announcements)
         assertEquals(MainRoute.Announcements, controller.currentBackStackEntry?.toRoute<MainRoute.Announcements>())
